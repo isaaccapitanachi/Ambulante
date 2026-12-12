@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 140 140" fill="none" role="img" aria-label="Isotipo Ambulante estilo grabado">
+  <defs>
+    <!-- Textura sutil de tinta impresa / linograbado en papel algodón -->
+    <filter id="linocutInk" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.065" numOctaves="2" seed="7" result="noise"/>
+      <feDisplacementMap in="SourceGraphic" in2="noise" scale="1.6" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+  </defs>
+
+  <g filter="url(#linocutInk)" stroke="#C83223" stroke-linecap="round" stroke-linejoin="round">
+    <!-- Destellos/espinas sueltas alrededor del toldo (guiño al trazo vivo del cactus) -->
+    <path d="M22 28 L17 24 M34 15 L32 10 M54 11 L53 6 M72 10 L72 5 M90 11 L92 6 M108 16 L111 11 M119 28 L124 24" stroke-width="2.6"/>
+
+    <!-- TOLDO DE MERCADO estilo grabado en una tinta con nervaduras en negativo -->
+    <!-- Silueta principal del toldo con ligero pulso orgánico -->
+    <path d="M 21 53 C 25 40, 30 28, 36 21 C 56 19.5, 84 19.5, 104 21 C 110 29, 115 41, 119 53" fill="#FBF8F1" stroke-width="4.8"/>
+
+    <!-- Franjas interiores y líneas de gubia / achurado en cada gajo del toldo -->
+    <path d="M 48 21 L 41 53 M 70 20.5 L 70 53 M 92 21 L 99 53" stroke-width="4.2"/>
+    <!-- Líneas finas de textura grabada dentro de los paños (efecto doble trazo del cactus) -->
+    <path d="M 35 30 L 31 44 M 59 27 L 56 44 M 81 27 L 84 44 M 105 30 L 109 44" stroke-width="2.2" stroke-dasharray="6 4"/>
+
+    <!-- Festones / ondas del borde inferior del toldo -->
+    <path d="M 21 53 C 21 63, 39 63, 41 53 C 43 63, 68 63, 70 53 C 72 63, 97 63, 99 53 C 101 63, 119 63, 119 53" fill="#FBF8F1" stroke-width="4.6"/>
+    <!-- Segundo labio interior sutil en los festones -->
+    <path d="M 27 56 C 30 59, 34 59, 36 56 M 51 56 C 55 59, 60 59, 64 56 M 78 56 C 82 59, 87 59, 91 56 M 105 56 C 108 59, 112 59, 114 56" stroke-width="2"/>
+
+    <!-- ESTRELLA DE LOTERÍA / DESTELLO CODI debajo del toldo (estilo tinta a mano) -->
+    <g transform="translate(70 89)">
+      <!-- Rayos cortos estilo grabado / espinas radiales -->
+      <path d="M 0 -29 L 0 -23 M 0 23 L 0 28 M -30 0 L -24 0 M 24 0 L 30 0" stroke-width="3.2"/>
+      <path d="M -21 -20 L -15 -14 M 21 -20 L 15 -14 M -21 20 L -15 14 M 21 20 L 15 14" stroke-width="2.6"/>
+      <path d="M -32 -10 L -27 -8 M 32 -10 L 27 -8 M -32 10 L -27 8 M 32 10 L 27 8" stroke-width="2.1"/>
+
+      <!-- Cuerpo exterior de la estrella de 4 puntas tallada a mano -->
+      <path d="M 0 -20 C 2 -11, 5 -5, 20 0 C 6 5, 2 11, 0 20 C -2 11, -6 5, -20 0 C -6 -5, -2 -11, 0 -20 Z" fill="#FBF8F1" stroke-width="4.6"/>
+      <!-- Facetas/nervaduras internas grabadas (negativo + trazo) -->
+      <path d="M 0 -13 L 0 13 M -13 0 L 13 0" stroke-width="2.2"/>
+      <circle cx="0" cy="0" r="3.4" fill="#C83223" stroke="none"/>
+    </g>
+
+    <!-- BASE GRUESA A PINCEL (guiño directo a la línea roja bajo el cactus de Saint·No) -->
+    <path d="M 19 124.5 C 46 122.2, 94 122.6, 121 124.8" stroke-width="5.6"/>
+    <path d="M 36 131.5 C 58 130.4, 82 130.6, 104 131.6" stroke-width="2.2" opacity="0.75"/>
+  </g>
+</svg>

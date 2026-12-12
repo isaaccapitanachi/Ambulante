@@ -1,0 +1,75 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 260 274" fill="none" role="img" aria-label="Ambulante — Insignia arqueada">
+  <defs>
+    <filter id="woodcutArch" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.06" numOctaves="2" seed="14" result="noise"/>
+      <feDisplacementMap in="SourceGraphic" in2="noise" scale="1.25" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+  </defs>
+
+  <!-- Marco arqueado estilo etiqueta impresa / nicho Casa Palma -->
+  <path d="M 12 130 A 118 118 0 0 1 248 130 L 248 250 Q 248 262 236 262 L 24 262 Q 12 262 12 250 Z"
+        fill="#FBF8F1" stroke="#1A1715" stroke-width="3"/>
+  <path d="M 20 130 A 110 110 0 0 1 240 130 L 240 246 Q 240 254 232 254 L 28 254 Q 20 254 20 246 Z"
+        fill="none" stroke="#1A1715" stroke-width="1.2"/>
+
+  <!-- Pequeñas estrellas de grabado flanqueando el arranque del arco -->
+  <path d="M 36 123 L 38.2 127.8 L 43 130 L 38.2 132.2 L 36 137 L 33.8 132.2 L 29 130 L 33.8 127.8 Z" fill="#C83223"/>
+  <path d="M 224 123 L 226.2 127.8 L 231 130 L 226.2 132.2 L 224 137 L 221.8 132.2 L 217 130 L 221.8 127.8 Z" fill="#C83223"/>
+
+  <!-- AMBULANTE ARQUEADO (mismas letras talladas a mano colocadas sobre el arco R=82) -->
+  <g filter="url(#woodcutArch)" fill="#1A1715">
+    <!-- A1 -->
+    <g transform="translate(60.21 86.96) rotate(-58.34) scale(0.415) translate(-155.50 -53.25)">
+      <path fill-rule="evenodd" d="M 152 24 L 161 24 L 176 82 L 163 82 L 159.5 67 L 149.5 68 L 146 82 L 135 82 Z M 155.5 39 L 151.5 57 L 158.5 56.5 Z"/>
+    </g>
+    <!-- M -->
+    <g transform="translate(74.51 69.63) rotate(-42.59) scale(0.415) translate(-204.50 -53.25)">
+      <path d="M 182 24 L 195 24 L 204.5 52 L 214.5 23.5 L 227 24 L 228 82 L 216 82 L 215.5 45 L 204.5 72 L 193.5 46 L 192.5 82 L 181 82 Z"/>
+    </g>
+    <!-- B -->
+    <g transform="translate(93.29 56.68) rotate(-26.60) scale(0.415) translate(-254.25 -53.25)">
+      <path fill-rule="evenodd" d="M 236 24 L 257 24 C 267 24, 271 31, 271 38.5 C 271 45, 267 49.5, 261.5 51.5 C 269 53.5, 273.5 59.5, 273.5 67 C 273.5 76.5, 267 82, 256 82 L 235 82 Z M 247.5 34.5 L 247.5 46.5 L 254.5 46.5 C 258 46.5, 259.5 44, 259.5 40.5 C 259.5 36.5, 257.5 34.5, 254 34.5 Z M 247.5 56.5 L 247.5 71 L 255.5 71 C 259.5 71, 261.5 68.5, 261.5 63.8 C 261.5 59, 259.5 56.5, 255 56.5 Z"/>
+    </g>
+    <!-- U -->
+    <g transform="translate(112.88 49.81) rotate(-12.05) scale(0.415) translate(-299.50 -53.25)">
+      <path d="M 280 24 L 292.5 24 L 292 61.5 C 292 68.5, 294.5 71.5, 299 71.5 C 303.5 71.5, 306 68.5, 306 61 L 306.5 24 L 319 24 L 318 62.5 C 318 76.5, 310.5 83, 299 83 C 287.5 83, 280 76.5, 280 62 Z"/>
+    </g>
+    <!-- L -->
+    <g transform="translate(132.76 48.05) rotate(1.93) scale(0.415) translate(-343.00 -53.25)">
+      <path d="M 327 24 L 339.5 24 L 339 70 L 360 67.5 L 358.5 82 L 326 82 Z"/>
+    </g>
+    <!-- A2 -->
+    <g transform="translate(150.48 50.60) rotate(14.46) scale(0.415) translate(-382.00 -53.25)">
+      <path fill-rule="evenodd" d="M 378 23.5 L 387.5 24 L 403 82 L 390 82 L 386.5 67.5 L 376 67 L 372.5 82 L 361 82 Z M 382 39.5 L 378 56.5 L 385 57 Z"/>
+    </g>
+    <!-- N -->
+    <g transform="translate(170.47 58.68) rotate(29.57) scale(0.415) translate(-429.00 -53.25)">
+      <path d="M 409 24 L 420.5 24 L 437.5 57 L 437.5 24 L 449.5 24 L 449 82 L 438 82 L 421 48 L 420.5 82 L 408.5 82 Z"/>
+    </g>
+    <!-- T -->
+    <g transform="translate(187.33 71.37) rotate(44.36) scale(0.415) translate(-475.00 -53.25)">
+      <path d="M 454 24.5 L 496 23.5 L 494.5 37 L 481.5 36.5 L 481 82 L 468.5 82 L 469 36.5 L 455.5 37 Z"/>
+    </g>
+    <!-- E -->
+    <g transform="translate(200.15 87.55) rotate(58.82) scale(0.415) translate(-520.00 -53.25)">
+      <path d="M 502 24 L 539 23.5 L 537 39 L 516 36 L 516 47.5 L 532.5 53 L 516 59 L 516 69.5 L 539 66.5 L 538 82 L 501 82 Z"/>
+    </g>
+  </g>
+
+  <!-- ISOTIPO PROTAGÓNICO DENTRO DEL NICHO ARQUEADO -->
+  <g transform="translate(46.1 84) scale(1.19)" filter="url(#woodcutArch)" stroke="#C83223" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M22 28 L17 24 M34 15 L32 10 M54 11 L53 6 M72 10 L72 5 M90 11 L92 6 M108 16 L111 11 M119 28 L124 24" stroke-width="2.6"/>
+    <path d="M 21 53 C 25 40, 30 28, 36 21 C 56 19.5, 84 19.5, 104 21 C 110 29, 115 41, 119 53" fill="#FBF8F1" stroke-width="4.7"/>
+    <path d="M 48 21 L 41 53 M 70 20.5 L 70 53 M 92 21 L 99 53" stroke-width="4.1"/>
+    <path d="M 35 30 L 31 44 M 59 27 L 56 44 M 81 27 L 84 44 M 105 30 L 109 44" stroke-width="2.1" stroke-dasharray="6 4"/>
+    <path d="M 21 53 C 21 63, 39 63, 41 53 C 43 63, 68 63, 70 53 C 72 63, 97 63, 99 53 C 101 63, 119 63, 119 53" fill="#FBF8F1" stroke-width="4.5"/>
+    <g transform="translate(70 89)">
+      <path d="M 0 -29 L 0 -23 M 0 23 L 0 28 M -30 0 L -24 0 M 24 0 L 30 0" stroke-width="3.2"/>
+      <path d="M -21 -20 L -15 -14 M 21 -20 L 15 -14 M -21 20 L -15 14 M 21 20 L 15 14" stroke-width="2.6"/>
+      <path d="M 0 -20 C 2 -11, 5 -5, 20 0 C 6 5, 2 11, 0 20 C -2 11, -6 5, -20 0 C -6 -5, -2 -11, 0 -20 Z" fill="#FBF8F1" stroke-width="4.5"/>
+      <path d="M 0 -13 L 0 13 M -13 0 L 13 0" stroke-width="2.2"/>
+      <circle cx="0" cy="0" r="3.4" fill="#C83223" stroke="none"/>
+    </g>
+    <path d="M 19 124.5 C 46 122.2, 94 122.6, 121 124.8" stroke-width="5.4"/>
+  </g>
+</svg>

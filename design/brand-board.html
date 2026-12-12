@@ -1,0 +1,986 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ambulante — Identidad Visual & Brand Board</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Fraunces:opsz,wght@9..144,600;9..144,700;9..144,800;9..144,900&family=IBM+Plex+Mono:wght@500;600;700&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="./tokens.css" />
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+    }
+    .page-wrap {
+      max-width: 1240px;
+      margin: 0 auto;
+      padding: 28px 20px 64px;
+    }
+    .section-heading {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 12px;
+      border-bottom: 2px solid var(--borde-tinta);
+      padding-bottom: 8px;
+      margin: 44px 0 20px;
+    }
+    .section-heading h2 {
+      font-family: var(--font-display);
+      font-size: 1.6rem;
+      font-weight: 800;
+      margin: 0;
+      letter-spacing: -0.01em;
+    }
+    .section-num {
+      font-family: var(--font-mono);
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: var(--rojo-barro);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+    }
+
+    /* Hero Brand Sheet (doble marco de imprenta sin sombra) */
+    .hero-sheet {
+      background: var(--papel-card);
+      border: 1.5px solid var(--borde-tinta);
+      outline: 1px solid var(--borde-kraft);
+      outline-offset: 4px;
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+    }
+    .hero-body {
+      padding: 28px 24px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+
+    /* Asset & Logo Lockup showcase */
+    .lockups-top {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 16px;
+      margin-bottom: 16px;
+    }
+    .lockups-bottom {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+      margin-bottom: 16px;
+    }
+    .assets-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 16px;
+    }
+    @media (max-width: 820px) {
+      .lockups-top, .lockups-bottom {
+        grid-template-columns: 1fr;
+      }
+    }
+    .asset-card {
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      min-height: 196px;
+    }
+    .asset-card.tall {
+      min-height: 244px;
+    }
+    .asset-preview {
+      flex: 1;
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 4px 0;
+    }
+    .asset-card img {
+      max-width: 100%;
+      max-height: 120px;
+      object-fit: contain;
+    }
+    .asset-card.tall img {
+      max-height: 172px;
+    }
+    .asset-caption {
+      width: 100%;
+      border-top: 1px solid var(--borde-sutil);
+      padding-top: 8px;
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      color: var(--tinta-suave);
+    }
+
+    /* Palette tiles (Talavera inspired grid: 2 balanced rows of 5 on desktop) */
+    .palette-grid {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 14px;
+    }
+    @media (max-width: 960px) {
+      .palette-grid {
+        grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+      }
+    }
+    .swatch {
+      background: var(--papel-card);
+      border: 1px solid var(--borde-tinta);
+      border-radius: var(--radius-md);
+      overflow: hidden;
+      cursor: pointer;
+      transition: transform 0.08s ease, border-color 0.12s ease;
+    }
+    .swatch:hover { border-color: var(--rojo-barro); }
+    .swatch:active { transform: scale(0.985); }
+    .swatch-color {
+      height: 76px;
+      border-bottom: 1px solid var(--borde-tinta);
+      display: flex;
+      align-items: flex-end;
+      justify-content: flex-end;
+      padding: 8px 10px;
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      font-weight: 700;
+    }
+    .swatch-info {
+      padding: 10px 12px;
+    }
+    .swatch-name {
+      font-weight: 700;
+      font-size: 0.9rem;
+      margin-bottom: 2px;
+    }
+    .swatch-role {
+      font-size: 0.78rem;
+      color: var(--tinta-suave);
+      line-height: 1.35;
+    }
+
+    /* Typography specimen */
+    .typo-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 16px;
+    }
+    .typo-card { padding: 20px; }
+    .typo-label {
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      font-weight: 700;
+      color: var(--azul-talavera);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      margin-bottom: 10px;
+    }
+
+    /* Mobile prototypes row */
+    .phones-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(310px, 375px));
+      gap: 24px;
+      justify-content: center;
+      align-items: start;
+    }
+    @media (max-width: 1080px) {
+      .phones-grid {
+        grid-template-columns: repeat(auto-fit, minmax(310px, 375px));
+      }
+    }
+    .phone-column-label {
+      font-family: var(--font-mono);
+      font-size: 0.76rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--tinta-suave);
+      margin-bottom: 10px;
+      text-align: center;
+    }
+    .phone-frame {
+      background: var(--papel-base);
+      border: 4px solid var(--tinta-negro);
+      outline: 1px solid var(--borde-kraft);
+      outline-offset: 4px;
+      border-radius: 30px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      min-height: 670px;
+    }
+    .app-header {
+      background: var(--papel-card);
+      padding: 12px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1.5px solid var(--borde-tinta);
+    }
+    .app-brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .app-brand img {
+      width: 30px;
+      height: 30px;
+    }
+    .app-brand span {
+      font-family: var(--font-display);
+      font-weight: 900;
+      font-size: 1.12rem;
+      letter-spacing: 0.04em;
+    }
+    .app-content {
+      padding: 14px;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    /* Product cards (Screen 1) */
+    .products-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    .prod-card {
+      background: var(--papel-card);
+      border: 1px solid var(--borde-kraft);
+      border-radius: var(--radius-md);
+      padding: 10px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      min-height: 118px;
+      transition: background-color 0.12s ease, border-color 0.12s ease, transform 0.08s ease;
+      user-select: none;
+    }
+    .prod-card:hover { border-color: var(--borde-tinta); }
+    .prod-card:active { transform: scale(0.985); }
+    .prod-card.selected {
+      border-color: var(--rojo-barro);
+      outline: 1px solid var(--rojo-barro);
+      outline-offset: -2px;
+      background: var(--papel-selected);
+    }
+    .prod-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      color: var(--tinta-suave);
+      padding-bottom: 6px;
+      border-bottom: 1px dashed var(--borde-sutil);
+    }
+    .stock-low {
+      background: linear-gradient(transparent 54%, rgba(224, 152, 25, 0.34) 54%);
+      color: var(--oro-texto);
+      padding: 0 3px;
+      font-family: var(--font-mono);
+      font-weight: 700;
+    }
+    .prod-name {
+      font-weight: 700;
+      font-size: 0.94rem;
+      line-height: 1.2;
+      margin: 6px 0 4px;
+    }
+    .prod-bottom {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-top: 4px;
+    }
+    .prod-price {
+      font-family: var(--font-mono);
+      font-weight: 700;
+      font-size: 1rem;
+      color: var(--tinta-negro);
+    }
+    .qty-badge {
+      display: inline-flex;
+      align-items: stretch;
+      background: var(--rojo-barro);
+      color: #fff;
+      border: 1px solid var(--borde-tinta);
+      border-radius: 4px;
+      font-family: var(--font-mono);
+      font-size: 0.76rem;
+      font-weight: 700;
+      overflow: hidden;
+    }
+    .qty-count {
+      padding: 2px 7px;
+      border-left: 1px solid rgba(255, 255, 255, 0.28);
+      border-right: 1px solid rgba(255, 255, 255, 0.28);
+      display: inline-flex;
+      align-items: center;
+    }
+    .qty-btn {
+      background: transparent;
+      border: none;
+      color: #fff;
+      font-weight: 800;
+      cursor: pointer;
+      padding: 2px 6px;
+      font-size: 0.85rem;
+    }
+    .checkout-bar {
+      margin-top: auto;
+      background: var(--papel-card);
+      border-top: 2px solid var(--borde-tinta);
+      padding: 12px 14px;
+    }
+    .checkout-summary {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      margin-bottom: 10px;
+    }
+    .bottom-nav {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      background: var(--papel-card);
+      border-top: 1.5px solid var(--borde-tinta);
+    }
+    .nav-item {
+      padding: 10px 4px;
+      text-align: center;
+      font-size: 0.74rem;
+      font-weight: 700;
+      color: var(--tinta-suave);
+      border-right: 1px solid var(--borde-sutil);
+    }
+    .nav-item:last-child { border-right: none; }
+    .nav-item.active {
+      background: var(--azul-talavera);
+      color: #fff;
+    }
+
+    /* Screen 2: CoDi state switcher */
+    .state-switcher {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      background: var(--papel-kraft);
+      padding: 4px;
+      border: 1px solid var(--borde-kraft);
+      border-radius: var(--radius-md);
+    }
+    .state-btn {
+      border: 1px solid transparent;
+      background: transparent;
+      border-radius: 6px;
+      padding: 6px 4px;
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      font-weight: 700;
+      cursor: pointer;
+      color: var(--tinta-suave);
+    }
+    .state-btn.active {
+      background: var(--papel-card);
+      border-color: var(--borde-tinta);
+      color: var(--tinta-negro);
+    }
+    .ticket-top {
+      background: var(--azul-talavera);
+      color: #fff;
+      padding: 14px 16px;
+      text-align: center;
+    }
+    .ticket-top.paid { background: var(--verde-nopal); }
+    .ticket-top.expired { background: #595148; }
+    .ticket-amount {
+      font-family: var(--font-mono);
+      font-size: 2.05rem;
+      font-weight: 700;
+      line-height: 1.1;
+      margin: 4px 0 2px;
+    }
+    .ticket-body {
+      padding: 16px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+    }
+    .pulse-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--oro-cempasuchil);
+      display: inline-block;
+      animation: pulse 1.3s infinite;
+    }
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.4; transform: scale(0.8); }
+    }
+
+    /* Screen 3: Sales & Inventory */
+    .sales-banner {
+      background: var(--verde-nopal);
+      color: #FBF8F1;
+      border: 1.5px solid var(--borde-tinta);
+      outline: 1px solid rgba(251, 248, 241, 0.35);
+      outline-offset: -5px;
+      border-radius: var(--radius-md);
+      padding: 16px 18px;
+    }
+    .sales-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 12px;
+      border-bottom: 1px dashed var(--borde-sutil);
+    }
+    .sales-row:last-child { border-bottom: none; }
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      background: var(--tinta-negro);
+      color: var(--papel-base);
+      padding: 10px 16px;
+      border-radius: var(--radius-md);
+      font-family: var(--font-mono);
+      font-size: 0.8rem;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease;
+    }
+    .toast.show { opacity: 1; }
+
+    /* Print / PDF Brand Book layout (3 clean landscape pages) */
+    @page {
+      size: 13.5in 9.8in;
+      margin: 0;
+    }
+    @media print {
+      * {
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+      body {
+        background-color: var(--papel-base) !important;
+      }
+      .page-wrap {
+        max-width: 1220px;
+        padding: 28px 36px 28px;
+      }
+      .hero-body {
+        padding: 18px 20px;
+      }
+      .hero-body img {
+        max-width: 390px !important;
+      }
+      .section-heading {
+        margin: 22px 0 14px;
+      }
+      .print-break-before {
+        break-before: page;
+        page-break-before: always;
+        padding-top: 24px;
+        margin-top: 0 !important;
+      }
+      .lockups-top {
+        grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+        gap: 14px;
+        margin-bottom: 14px;
+      }
+      .lockups-bottom, .assets-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+        gap: 14px;
+        margin-bottom: 14px;
+      }
+      .asset-card {
+        min-height: 148px;
+        padding: 14px;
+        break-inside: avoid;
+      }
+      .asset-card.tall {
+        min-height: 196px;
+      }
+      .asset-card img {
+        max-height: 92px;
+      }
+      .asset-card.tall img {
+        max-height: 136px;
+      }
+      .palette-grid {
+        grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
+      }
+      .phones-grid {
+        grid-template-columns: repeat(3, 368px) !important;
+        gap: 22px;
+      }
+      .phone-frame, .swatch, .typo-card {
+        break-inside: avoid;
+      }
+      .toast { display: none !important; }
+    }
+  </style>
+</head>
+<body class="bg-papel">
+  <div class="page-wrap">
+
+    <!-- HERO BRAND SHEET -->
+    <section class="hero-sheet">
+      <div class="cenefa-talavera"></div>
+      <div class="hero-body">
+        <img src="./assets/logo-ambulante-primary.svg" alt="Logo Ambulante" style="width: 100%; max-width: 460px;" />
+      </div>
+    </section>
+
+    <!-- 01. SISTEMA DE LOGO Y ASSETS VECTORIALES -->
+    <div class="section-heading">
+      <h2>Sistema de Logo y Assets SVG</h2>
+      <span class="section-num">01 / Versiones y Sellos</span>
+    </div>
+    <div class="lockups-top">
+      <div class="card-etiqueta asset-card tall">
+        <div class="asset-preview"><img src="./assets/logo-ambulante-primary.svg" alt="Logotipo horizontal" /></div>
+        <div class="asset-caption"><span>primary.svg</span><span>Horizontal · Navbar</span></div>
+      </div>
+      <div class="card-etiqueta asset-card tall">
+        <div class="asset-preview"><img src="./assets/logo-ambulante-stacked.svg" alt="Logotipo apilado centrado" /></div>
+        <div class="asset-caption"><span>stacked.svg</span><span>Apilado · Portada</span></div>
+      </div>
+      <div class="card-etiqueta asset-card tall">
+        <div class="asset-preview"><img src="./assets/logo-ambulante-arched.svg" alt="Insignia arqueada Ambulante" /></div>
+        <div class="asset-caption"><span>arched.svg</span><span>Arqueado · Sello</span></div>
+      </div>
+    </div>
+    <div class="lockups-bottom">
+      <div class="card-etiqueta asset-card">
+        <div class="asset-preview"><img src="./assets/logo-ambulante-wordmark.svg" alt="Wordmark Ambulante" /></div>
+        <div class="asset-caption"><span>logo-ambulante-wordmark.svg</span><span>Wordmark · Header compacto</span></div>
+      </div>
+      <div class="card-etiqueta asset-card">
+        <div class="asset-preview"><img src="./assets/isotipo-ambulante.svg" alt="Isotipo Ambulante" /></div>
+        <div class="asset-caption"><span>isotipo-ambulante.svg</span><span>Isotipo · Favicon / PWA</span></div>
+      </div>
+    </div>
+    <div class="assets-grid">
+      <div class="card-etiqueta asset-card">
+        <div class="asset-preview"><img src="./assets/sello-pagado.svg" alt="Sello Pagado" /></div>
+        <div class="asset-caption"><span>sello-pagado.svg</span><span>Webhook Paid</span></div>
+      </div>
+      <div class="card-etiqueta asset-card">
+        <div class="asset-preview"><img src="./assets/icon-estrella-loteria.svg" alt="Estrella Lotería" /></div>
+        <div class="asset-caption"><span>icon-estrella-loteria.svg</span><span>Acento Lotería</span></div>
+      </div>
+    </div>
+
+    <!-- 02. PALETA CROMÁTICA -->
+    <div class="section-heading print-break-before">
+      <h2>Paleta Cromática</h2>
+      <span class="section-num">02 / Color & Semántica</span>
+    </div>
+    <div class="palette-grid" id="paletteGrid"></div>
+
+    <!-- 03. SISTEMA TIPOGRÁFICO -->
+    <div class="section-heading">
+      <h2>Sistema Tipográfico</h2>
+      <span class="section-num">03 / Google Fonts</span>
+    </div>
+    <div class="typo-grid">
+      <div class="card-etiqueta typo-card">
+        <div class="typo-label">Display / Marca · Fraunces</div>
+        <div style="font-family: var(--font-display); font-size: 2.1rem; font-weight: 900; line-height: 1.05; margin-bottom: 10px;">
+          AMBULANTE
+        </div>
+        <div style="font-family: var(--font-display); font-size: 1.15rem; font-weight: 700; color: var(--tinta-suave);">
+          Sin terminal, sin comisión, sin efectivo.
+        </div>
+      </div>
+      <div class="card-etiqueta typo-card">
+        <div class="typo-label">Interfaz Móvil · DM Sans</div>
+        <div style="font-size: 1.15rem; font-weight: 700; margin-bottom: 6px;">
+          Tacos al pastor · Agua de horchata
+        </div>
+        <div style="font-size: 0.92rem; color: var(--tinta-suave); line-height: 1.5;">
+          Claridad instantánea para tocar con una sola mano bajo luz solar directa. Objetivos táctiles ≥48px.
+        </div>
+      </div>
+      <div class="card-etiqueta typo-card">
+        <div class="typo-label">Precios & Etiquetas · IBM Plex Mono</div>
+        <div class="precio-mono" style="font-size: 1.9rem; font-weight: 700; color: var(--verde-nopal); margin-bottom: 6px;">
+          $57.00 MXN
+        </div>
+        <div class="precio-mono" style="font-size: 0.82rem; color: var(--tinta-suave);">
+          REF #6963392 · 0% COMISIÓN · 09:42
+        </div>
+      </div>
+    </div>
+
+    <!-- 04. PROTOTIPO INTERACTIVO DE LAS 3 PANTALLAS MÓVILES -->
+    <div class="section-heading print-break-before">
+      <h2>Prototipo Móvil (375px)</h2>
+      <span class="section-num">04 / Pantallas del MVP</span>
+    </div>
+    <div class="phones-grid">
+
+      <!-- PANTALLA 1: VENDER -->
+      <div>
+        <div class="phone-column-label">Pantalla 1 · Vender (interactiva)</div>
+        <div class="phone-frame">
+          <div class="cenefa-talavera" style="height: 11px; background-size: auto 11px;"></div>
+          <div class="app-header">
+            <div class="app-brand">
+              <img src="./assets/isotipo-ambulante.svg" alt="" />
+              <img src="./assets/logo-ambulante-wordmark.svg" alt="AMBULANTE" style="width: auto; height: 17px;" />
+            </div>
+            <span class="marca-subrayado" style="color: var(--verde-nopal); font-size: 0.65rem;">★ 0% COMISIÓN</span>
+          </div>
+          <div class="app-content">
+            <div style="display: flex; justify-content: space-between; align-items: baseline;">
+              <div style="font-family: var(--font-display); font-weight: 800; font-size: 1.18rem;">¿Qué vas a cobrar?</div>
+              <span class="precio-mono" style="font-size: 0.72rem; color: var(--tinta-suave);">Toca para sumar</span>
+            </div>
+            <div class="products-grid" id="productsGrid"></div>
+          </div>
+          <div class="checkout-bar">
+            <div class="checkout-summary">
+              <span id="cartCount" style="font-size: 0.85rem; color: var(--tinta-suave); font-weight: 600;">3 artículos</span>
+              <span id="cartTotal" class="precio-mono" style="font-size: 1.35rem; font-weight: 700;">$57.00 MXN</span>
+            </div>
+            <button class="btn-cobrar" id="cobrarBtn" type="button">
+              Cobrar $57.00 con CoDi
+            </button>
+          </div>
+          <div class="bottom-nav">
+            <div class="nav-item active">Vender</div>
+            <div class="nav-item">Productos</div>
+            <div class="nav-item">Ventas</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- PANTALLA 2: COBRO CODI (PENDIENTE / PAGADO / EXPIRADO) -->
+      <div>
+        <div class="phone-column-label">Pantalla 2 · Cobro CoDi (3 estados)</div>
+        <div class="phone-frame">
+          <div class="cenefa-talavera" style="height: 11px; background-size: auto 11px;"></div>
+          <div class="app-header">
+            <span style="font-weight: 700; font-size: 0.9rem;">← Volver</span>
+            <span class="precio-mono" style="font-size: 0.74rem; color: var(--azul-talavera); font-weight: 700;">COBRO CODI · SPEI</span>
+          </div>
+          <div class="app-content">
+            <div class="state-switcher" role="tablist">
+              <button class="state-btn active" data-state="pending" type="button">Pendiente</button>
+              <button class="state-btn" data-state="paid" type="button">Pagado ★</button>
+              <button class="state-btn" data-state="expired" type="button">Expirado</button>
+            </div>
+
+            <div class="ticket-codi" id="codiTicket"></div>
+          </div>
+          <div class="bottom-nav">
+            <div class="nav-item active">Vender</div>
+            <div class="nav-item">Productos</div>
+            <div class="nav-item">Ventas</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- PANTALLA 3: VENTAS DEL DÍA E INVENTARIO -->
+      <div>
+        <div class="phone-column-label">Pantalla 3 · Ventas del Día e Inventario</div>
+        <div class="phone-frame">
+          <div class="cenefa-talavera" style="height: 11px; background-size: auto 11px;"></div>
+          <div class="app-header">
+            <div style="font-family: var(--font-display); font-weight: 800; font-size: 1.12rem;">Corte del día</div>
+            <span class="precio-mono" style="font-size: 0.72rem; color: var(--tinta-suave);">SÁB 12 DIC</span>
+          </div>
+          <div class="app-content">
+            <div class="sales-banner">
+              <div class="precio-mono" style="font-size: 0.72rem; letter-spacing: 0.08em; opacity: 0.9;">VENDIDO HOY (CONFIRMADO)</div>
+              <div class="precio-mono" style="font-size: 2rem; font-weight: 700; margin: 4px 0 8px;">$485.00 MXN</div>
+              <div style="display: flex; justify-content: space-between; font-size: 0.8rem; border-top: 1px solid rgba(251,248,241,0.3); padding-top: 8px;">
+                <span>9 cobros CoDi</span>
+                <span class="precio-mono" style="font-weight: 700;">$0.00 comisión</span>
+              </div>
+            </div>
+
+            <div class="card-etiqueta" style="overflow: hidden;">
+              <div style="background: var(--papel-kraft); padding: 8px 12px; border-bottom: 1.5px solid var(--borde-tinta); display: flex; justify-content: space-between; font-family: var(--font-mono); font-size: 0.72rem; font-weight: 700;">
+                <span>ÚLTIMAS VENTAS</span>
+                <span>SPEI</span>
+              </div>
+              <div class="sales-row">
+                <div>
+                  <div style="font-weight: 700; font-size: 0.9rem;">2 Tacos pastor, 1 Horchata</div>
+                  <div class="precio-mono" style="font-size: 0.72rem; color: var(--tinta-suave);">14:22 · #6963392 · Pagada</div>
+                </div>
+                <div class="precio-mono" style="font-weight: 700; color: var(--verde-nopal);">+$57.00</div>
+              </div>
+              <div class="sales-row">
+                <div>
+                  <div style="font-weight: 700; font-size: 0.9rem;">3 Gringas, 2 Jamaica</div>
+                  <div class="precio-mono" style="font-size: 0.72rem; color: var(--tinta-suave);">14:08 · #6963104 · Pagada</div>
+                </div>
+                <div class="precio-mono" style="font-weight: 700; color: var(--verde-nopal);">+$145.00</div>
+              </div>
+              <div class="sales-row">
+                <div>
+                  <div style="font-weight: 700; font-size: 0.9rem;">Prueba jurado CoDi</div>
+                  <div class="precio-mono" style="font-size: 0.72rem; color: var(--tinta-suave);">13:55 · #6962980 · Pagada</div>
+                </div>
+                <div class="precio-mono" style="font-weight: 700; color: var(--verde-nopal);">+$0.01</div>
+              </div>
+            </div>
+
+            <div class="card-etiqueta" style="padding: 12px;">
+              <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+                <span style="font-family: var(--font-mono); font-size: 0.72rem; font-weight: 700; color: var(--azul-talavera);">ALERTA DE INVENTARIO</span>
+                <span class="stock-low" style="font-size: 0.74rem;">▲ Quedan 2</span>
+              </div>
+              <div style="display: flex; justify-content: space-between; font-size: 0.88rem; font-weight: 600;">
+                <span>Agua de horchata (1L)</span>
+                <span class="precio-mono">2 pzas</span>
+              </div>
+            </div>
+          </div>
+          <div class="bottom-nav">
+            <div class="nav-item">Vender</div>
+            <div class="nav-item">Productos</div>
+            <div class="nav-item active">Ventas</div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <div class="toast" id="toast">Copiado</div>
+
+  <script>
+    const PALETTE = [
+      { name: 'Papel Algodón', hex: '#F6F1E6', role: 'Fondo principal cálido, ideal al sol', lightText: false },
+      { name: 'Papel Tarjeta', hex: '#FBF8F1', role: 'Superficie de etiquetas y tickets', lightText: false },
+      { name: 'Papel Kraft', hex: '#EAE0CC', role: 'Cabeceras, chips e inputs secundarios', lightText: false },
+      { name: 'Tinta Carbón', hex: '#1A1715', role: 'Texto principal y bordes 1.5px (AAA)', lightText: true },
+      { name: 'Rojo Barro', hex: '#C63A27', role: 'CTA principal "Cobrar con CoDi"', lightText: true },
+      { name: 'Azul Talavera', hex: '#1B3B7B', role: 'Confianza SPEI/CoDi, cenefa y nav', lightText: true },
+      { name: 'Verde Nopal', hex: '#1E6B3A', role: 'PAGADO, 0% comisión, éxito webhook', lightText: true },
+      { name: 'Oro Cempasúchil', hex: '#E09819', role: 'Estado pending y alerta stock bajo', lightText: false },
+      { name: 'Rosa Mexicano', hex: '#B8296B', role: 'Acento editorial puntual de marca', lightText: true },
+      { name: 'Cielo Lotería', hex: '#4E8FA8', role: 'Acento informativo estilo La Estrella', lightText: false }
+    ];
+
+    const toast = document.getElementById('toast');
+    let toastTimer;
+    function showToast(msg) {
+      toast.textContent = msg;
+      toast.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toast.classList.remove('show'), 1600);
+    }
+
+    const paletteGrid = document.getElementById('paletteGrid');
+    PALETTE.forEach(c => {
+      const el = document.createElement('div');
+      el.className = 'swatch';
+      el.innerHTML = `
+        <div class="swatch-color" style="background:${c.hex}; color:${c.lightText ? '#FBF8F1' : '#1A1715'};">${c.hex}</div>
+        <div class="swatch-info">
+          <div class="swatch-name">${c.name}</div>
+          <div class="swatch-role">${c.role}</div>
+        </div>
+      `;
+      el.addEventListener('click', () => {
+        navigator.clipboard?.writeText(c.hex);
+        showToast(`Copiado ${c.hex} (${c.name})`);
+      });
+      paletteGrid.appendChild(el);
+    });
+
+    // Interactive Screen 1 products
+    const PRODUCTS = [
+      { id: '01', name: 'Taco al pastor', price: 18.5, stock: 28, qty: 2 },
+      { id: '02', name: 'Agua horchata', price: 20.0, stock: 2, qty: 1 },
+      { id: '03', name: 'Gringa queso', price: 35.0, stock: 14, qty: 0 },
+      { id: '04', name: 'Elote preparado', price: 30.0, stock: 11, qty: 0 },
+      { id: '05', name: 'Quesadilla', price: 25.0, stock: 19, qty: 0 },
+      { id: '06', name: 'Prueba CoDi', price: 0.01, stock: 99, qty: 0 }
+    ];
+
+    let currentTotal = 57.0;
+    let currentState = 'pending';
+
+    function formatMXN(n) {
+      return '$' + n.toFixed(2);
+    }
+
+    function renderProducts() {
+      const grid = document.getElementById('productsGrid');
+      grid.innerHTML = '';
+      let total = 0;
+      let count = 0;
+
+      PRODUCTS.forEach((p, idx) => {
+        total += p.price * p.qty;
+        count += p.qty;
+        const card = document.createElement('div');
+        card.className = 'prod-card' + (p.qty > 0 ? ' selected' : '');
+        card.innerHTML = `
+          <div class="prod-top">
+            <span>N.º ${p.id}</span>
+            ${p.stock <= 3 ? `<span class="stock-low">▲ ${p.stock} disp</span>` : `<span>${p.stock} disp</span>`}
+          </div>
+          <div class="prod-name">${p.name}</div>
+          <div class="prod-bottom">
+            <span class="prod-price">${formatMXN(p.price)}</span>
+            ${p.qty > 0 ? `
+              <span class="qty-badge">
+                <button class="qty-btn" data-dec="${idx}" type="button">−</button>
+                <span class="qty-count">${p.qty}</span>
+                <button class="qty-btn" data-inc="${idx}" type="button">+</button>
+              </span>` : `<span class="precio-mono" style="font-size:0.75rem; color:var(--rojo-barro); font-weight:700;">+ Agregar</span>`}
+          </div>
+        `;
+        card.addEventListener('click', (e) => {
+          if (e.target.dataset.dec !== undefined) {
+            PRODUCTS[idx].qty = Math.max(0, PRODUCTS[idx].qty - 1);
+          } else {
+            PRODUCTS[idx].qty = Math.min(PRODUCTS[idx].stock, PRODUCTS[idx].qty + 1);
+          }
+          renderProducts();
+        });
+        grid.appendChild(card);
+      });
+
+      currentTotal = total || 0.01;
+      document.getElementById('cartCount').textContent = `${count} ${count === 1 ? 'artículo' : 'artículos'}`;
+      document.getElementById('cartTotal').textContent = `${formatMXN(total)} MXN`;
+      document.getElementById('cobrarBtn').textContent = count > 0
+        ? `Cobrar ${formatMXN(total)} con CoDi`
+        : 'Selecciona productos';
+      renderTicket();
+    }
+
+    document.getElementById('cobrarBtn').addEventListener('click', () => {
+      currentState = 'pending';
+      updateSwitcherButtons();
+      renderTicket();
+      showToast('QR CoDi actualizado en Pantalla 2');
+    });
+
+    // Screen 2 interactive states
+    function sampleQrSvg() {
+      // Visual QR placeholder for preview only (real app renders payment.qr_image_data_url from pey)
+      return `
+        <svg width="176" height="176" viewBox="0 0 29 29" fill="#1A1715" aria-label="Vista previa QR CoDi">
+          <rect width="29" height="29" fill="#FFFFFF"/>
+          <path d="M1 1h7v7H1zM2 2v5h5V2zM3 3h3v3H3z"/>
+          <path d="M21 1h7v7h-7zM22 2v5h5V2zM23 3h3v3h-3z"/>
+          <path d="M1 21h7v7H1zM2 22v5h5v-5zM3 23h3v3H3z"/>
+          <path d="M10 1h2v2h-2zM14 1h3v2h-3zM10 5h4v2h-4zM16 4h3v3h-3zM10 9h2v4h-2zM14 9h3v2h-3zM19 10h2v3h-2zM23 10h5v2h-5zM1 10h3v2H1zM6 10h2v4H6zM2 14h3v4H2zM8 15h4v2H8zM13 13h5v3h-5zM20 15h3v3h-3zM25 14h3v4h-3zM10 19h3v3h-3zM15 18h3v4h-3zM20 20h4v2h-4zM26 20h2v3h-2zM10 24h2v4h-2zM14 24h4v3h-4zM20 24h3v4h-3zM25 25h3v3h-3z"/>
+        </svg>
+      `;
+    }
+
+    function renderTicket() {
+      const el = document.getElementById('codiTicket');
+      const itemsText = PRODUCTS.filter(p => p.qty > 0).map(p => `${p.qty}× ${p.name}`).join(', ') || 'Prueba Ambulante';
+
+      if (currentState === 'pending') {
+        el.innerHTML = `
+          <div class="ticket-top">
+            <div class="precio-mono" style="font-size:0.7rem; letter-spacing:0.1em; opacity:0.9;">ESCANEA CON TU APP BANCARIA</div>
+            <div class="ticket-amount">${formatMXN(currentTotal)} <span style="font-size:0.95rem;">MXN</span></div>
+            <div style="font-size:0.8rem; opacity:0.92;">${itemsText}</div>
+          </div>
+          <div class="ticket-body">
+            <div class="qr-quiet-zone">${sampleQrSvg()}</div>
+            <div style="width: 100%; display: flex; justify-content: space-between; align-items: center; padding: 9px 2px; border-top: 1px dashed var(--borde-kraft); border-bottom: 1px dashed var(--borde-kraft); font-family: var(--font-mono); font-size: 0.74rem; font-weight: 700; color: var(--oro-texto);">
+              <span style="display: inline-flex; align-items: center; gap: 6px;"><span class="pulse-dot"></span> ESPERANDO PAGO</span>
+              <span>09:42</span>
+            </div>
+            <div style="font-size:0.8rem; color:var(--tinta-suave); line-height:1.4; max-width:26ch;">
+              <strong>Sin comisión:</strong> el dinero va directo de la cuenta del cliente a tu banco vía SPEI.
+            </div>
+          </div>
+        `;
+      } else if (currentState === 'paid') {
+        el.innerHTML = `
+          <div class="ticket-top paid">
+            <div class="precio-mono" style="font-size:0.7rem; letter-spacing:0.1em;">WEBHOOK VERIFICADO · SPEI</div>
+            <div class="ticket-amount">${formatMXN(currentTotal)} <span style="font-size:0.95rem;">MXN</span></div>
+            <div style="font-size:0.8rem;">${itemsText}</div>
+          </div>
+          <div class="ticket-body" style="padding: 20px 16px;">
+            <img src="./assets/sello-pagado.svg" alt="Sello Pagado" class="animate-stamp" style="width: 156px; height: 156px;" />
+            <div style="font-weight: 700; font-size: 0.96rem; color: var(--verde-nopal);">
+              Venta registrada e inventario descontado
+            </div>
+            <div class="precio-mono" style="font-size: 0.74rem; color: var(--tinta-suave);">
+              TXN: 01M9KQ8XG1J96S · COMISIÓN $0.00
+            </div>
+            <button class="btn-cobrar" style="background: var(--verde-nopal); min-height: 48px;" type="button" onclick="currentState='pending'; updateSwitcherButtons(); renderTicket();">
+              Nueva venta
+            </button>
+          </div>
+        `;
+      } else {
+        el.innerHTML = `
+          <div class="ticket-top expired">
+            <div class="precio-mono" style="font-size:0.7rem; letter-spacing:0.1em;">QR EXPIRADO</div>
+            <div class="ticket-amount">${formatMXN(currentTotal)} <span style="font-size:0.95rem;">MXN</span></div>
+            <div style="font-size:0.8rem;">${itemsText}</div>
+          </div>
+          <div class="ticket-body" style="padding: 26px 16px;">
+            <img src="./assets/icon-estrella-loteria.svg" alt="" style="width: 72px; opacity: 0.65; filter: grayscale(0.6);" />
+            <div style="font-family: var(--font-display); font-weight: 800; font-size: 1.15rem;">
+              Este cobro expiró sin pagarse
+            </div>
+            <div style="font-size: 0.84rem; color: var(--tinta-suave); line-height: 1.45;">
+              No se registró ninguna venta y tus existencias siguen intactas.
+            </div>
+            <button class="btn-cobrar" style="min-height: 48px;" type="button" onclick="currentState='pending'; updateSwitcherButtons(); renderTicket();">
+              Generar nuevo QR CoDi
+            </button>
+          </div>
+        `;
+      }
+    }
+
+    function updateSwitcherButtons() {
+      document.querySelectorAll('.state-btn').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.state === currentState);
+      });
+    }
+
+    document.querySelectorAll('.state-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        currentState = btn.dataset.state;
+        updateSwitcherButtons();
+        renderTicket();
+      });
+    });
+
+    renderProducts();
+  </script>
+</body>
+</html>

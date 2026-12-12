@@ -21,5 +21,8 @@ build/
 *.sqlite
 *.sqlite3
 
+# Local agent skills (machine-local)
+.agents/
+
 # macOS
 .DS_Store
