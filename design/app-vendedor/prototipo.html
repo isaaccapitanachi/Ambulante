@@ -1,0 +1,4503 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#d6006f">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Ambulante">
+<meta name="application-name" content="Ambulante">
+<title>Ambulante · Cobra con CoDi</title>
+<meta name="claude:search" content="Vista previa móvil de Ambulante, app para vendedores ambulantes que cobran con CoDi sin comisión: se eligen productos con botones grandes, se ve el total, se genera un QR de cobro con cuenta regresiva y pasa a Pagada en verde; también hay alta de productos con precio y existencias y un resumen de ventas del día. Estilo mexicano con papel picado, rosa mexicano, verde y amarillo.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,700;9..40,800&family=Alfa+Slab+One&display=swap" rel="stylesheet">
+<style>
+/* Ambulante · frontend del vendedor — diseño móvil primero (estilo QRiosos) */
+:root{color-scheme:light dark;
+  --bg:light-dark(#ffffff,#1a0f1f);--ink:light-dark(#1d1433,#fff3f8);--soft:light-dark(#54475e,#e0c9d8);
+  --rosa:#d6006f;--rosa-osc:light-dark(#9e0052,#ff7ab8);--rosa-cla:#ffc2df;
+  /* Un solo color: todo es rosa mexicano sobre blanco y negro (verde/amarillo apuntan al rosa) */
+  --amarillo:var(--rosa);--verde:var(--rosa);--crema:light-dark(#fdedf5,#2a1020);
+  --line:light-dark(#d9d0de,#4a3556);--fuerte:light-dark(#1d1433,#fff3f8);--err:var(--rosa-osc);
+  --btn:light-dark(#d6006f,#ff4fa3);--btnink:light-dark(#fff,#1d1433);--fondo:light-dark(#f3eef5,#0f0813)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{margin:0;background:var(--fondo);color:var(--ink);font:16px/1.5 "DM Sans",system-ui,sans-serif}
+h1,h2,h3{font-family:"Alfa Slab One",Georgia,serif;font-weight:400;line-height:1.1;margin:0 0 .3em}
+h1{font-size:30px}h2{font-size:22px}h3{font-size:18px}
+p{margin:0 0 1em;color:var(--soft)}
+[hidden]{display:none!important}
+
+/* marco de la app: pantalla completa en el celular, centrada en compu */
+.app{position:relative;max-width:440px;min-height:100%;margin:0 auto;background:var(--bg);display:flex;flex-direction:column;
+  padding-bottom:env(safe-area-inset-bottom)}
+@media(min-width:600px){body{padding:24px 0}.app{min-height:calc(100% - 48px);border:2px solid var(--fuerte);box-shadow:10px 10px 0 var(--rosa);overflow:hidden}}
+
+.picado{height:16px;flex:none;background:conic-gradient(from 135deg at 50% 0,var(--c,var(--rosa)) 90deg,transparent 0) 0 0/20px 16px repeat-x;border-top:5px solid var(--c,var(--rosa))}
+.picado.v{--c:var(--verde)}
+
+/* barra superior */
+.top{position:sticky;top:0;z-index:5;background:var(--bg);display:flex;align-items:center;gap:10px;padding:10px 16px;border-bottom:1px solid var(--line)}
+.logo{display:flex;align-items:center;gap:8px;font-family:"Alfa Slab One",serif;font-size:20px;text-decoration:none;color:inherit}
+.logo svg{width:30px;height:30px}
+.avatar{margin-left:auto;width:40px;height:40px;border-radius:50%;border:0;background:var(--verde);color:#fff;font:700 15px "DM Sans",sans-serif;cursor:pointer}
+
+main{flex:1;padding:20px 16px 300px}
+
+/* pasos */
+.pasos{display:flex;gap:6px;margin:0 0 18px;padding:0;list-style:none}
+.pasos li{flex:1;height:6px;background:var(--line);border-radius:3px;font-size:0}
+.pasos li.activo{background:var(--rosa)}.pasos li.hecho{background:var(--verde)}
+.paso-txt{font-size:13px;font-weight:500;color:var(--soft);margin:0 0 4px}
+
+/* formularios */
+.campo{margin-bottom:14px}
+label{display:block;font-weight:500;font-size:14px;margin-bottom:6px}
+input,select,textarea{width:100%;font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1.5px solid var(--line);padding:12px 14px;min-height:50px;border-radius:12px;appearance:none}
+select{background-image:linear-gradient(45deg,transparent 50%,currentColor 0),linear-gradient(-45deg,transparent 50%,currentColor 0);background-position:right 20px center,right 14px center;background-size:6px 6px;background-repeat:no-repeat;padding-right:40px}
+textarea{min-height:84px;resize:vertical}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--rosa);box-shadow:0 0 0 3px color-mix(in srgb,var(--rosa) 25%,transparent)}
+.campo.mal input,.campo.mal select,.campo.mal textarea{border-color:var(--err)}
+.msg{display:block;font-size:13px;color:var(--err);margin-top:4px}
+.msg:empty{display:none}
+.dos{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+
+.btn{display:flex;justify-content:center;align-items:center;gap:8px;width:100%;min-height:52px;padding:12px 20px;background:var(--btn);color:var(--btnink);font:inherit;font-weight:700;border:0;border-radius:14px;cursor:pointer;text-decoration:none}
+.btn:active{transform:scale(.98)}
+.btn.alt{background:transparent;color:var(--ink);border:1.5px solid var(--line)}
+.btn:disabled{opacity:.6}
+button:focus-visible,a:focus-visible{outline:3px solid var(--fuerte);outline-offset:2px}
+
+/* botón fijo abajo */
+.abajo{position:fixed;left:0;right:0;bottom:0;z-index:6;padding:12px 16px calc(12px + env(safe-area-inset-bottom));background:linear-gradient(transparent,var(--bg) 30%)}
+.abajo>*{max-width:408px;margin:0 auto}
+
+.aviso{padding:12px 14px;border-radius:12px;background:var(--crema);margin:0 0 14px;font-size:15px}
+.aviso.error{background:color-mix(in srgb,var(--err) 14%,var(--bg));color:var(--err)}
+
+/* catálogo */
+.hola{display:flex;align-items:flex-end;justify-content:space-between;gap:10px;margin-bottom:12px}
+.hola h1{font-size:26px;margin:0}
+.cuenta{font-size:14px;color:var(--soft);white-space:nowrap}
+.chips{display:flex;gap:8px;overflow-x:auto;margin:0 -16px 14px;padding:2px 16px 6px;scrollbar-width:none}
+.chips button{flex:none;min-height:40px;padding:0 16px;border-radius:20px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;font-size:15px;cursor:pointer}
+.chips button[aria-pressed=true]{background:var(--fuerte);color:var(--bg);border-color:var(--fuerte)}
+.cat h3{margin:18px 0 8px;font-size:17px;display:flex;align-items:center;gap:8px}
+.cat h3::before{content:"";width:6px;height:18px;background:var(--rosa);border-radius:3px}
+.lista{list-style:none;padding:0;margin:0;display:grid;gap:10px}
+.item{display:flex;align-items:center;gap:12px;border:1.5px solid var(--line);border-radius:16px;padding:12px;background:var(--bg);cursor:pointer;width:100%;text-align:left;font:inherit;color:inherit}
+.item:active{background:var(--crema)}
+.ico{flex:none;width:48px;height:48px;border-radius:12px;display:grid;place-items:center;font-family:"Alfa Slab One",serif;font-size:20px;color:#fff}
+.item .txt{flex:1}
+.item .desc{display:block;font-weight:500;line-height:1.3}
+.item .meta{display:block;font-size:13px;color:var(--soft);margin-top:2px}
+.item .precio{font-weight:700;white-space:nowrap}
+.vacio{text-align:center;padding:40px 16px;color:var(--soft)}
+.vacio svg{width:120px;height:auto;margin-bottom:8px}
+.compartir{margin-top:24px;padding:14px;border-radius:16px;background:var(--crema);font-size:14px}
+.compartir b{display:block;margin-bottom:4px}
+.compartir code{display:block;font-size:12px;overflow-wrap:anywhere;margin-bottom:10px;color:var(--soft)}
+.compartir .btn{min-height:44px;width:auto;display:inline-flex}
+
+/* botón flotante */
+.fab{position:fixed;right:max(16px,calc(50% - 204px));bottom:calc(20px + env(safe-area-inset-bottom));z-index:6;width:auto;border-radius:30px;padding:0 22px;box-shadow:0 6px 18px color-mix(in srgb,var(--rosa) 45%,transparent)}
+
+/* hoja inferior */
+.velo{position:fixed;inset:0;z-index:9;background:rgb(0 0 0/.45);display:flex;align-items:flex-end;justify-content:center}
+.hoja{width:100%;max-width:440px;max-height:92vh;overflow-y:auto;background:var(--bg);border-radius:22px 22px 0 0;padding:10px 16px calc(16px + env(safe-area-inset-bottom));animation:sube .22s ease-out}
+.hoja::before{content:"";display:block;width:44px;height:5px;border-radius:3px;background:var(--line);margin:0 auto 14px}
+.hoja-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.hoja-top h2{margin:0}
+.x{width:44px;height:44px;border-radius:50%;border:0;background:var(--fondo);color:var(--ink);font-size:20px;cursor:pointer}
+.tipos{display:flex;flex-wrap:wrap;gap:8px}
+.tipos label{margin:0;position:relative}
+.tipos input{position:absolute;opacity:0;width:1px;height:1px;min-height:0}
+.tipos span{display:inline-flex;align-items:center;min-height:40px;padding:0 14px;border-radius:20px;border:1.5px solid var(--line);font-weight:500;font-size:15px;cursor:pointer}
+.tipos input:checked+span{background:var(--fuerte);color:var(--bg);border-color:var(--fuerte)}
+.tipos input:focus-visible+span{outline:3px solid var(--fuerte);outline-offset:2px}
+.acc{display:grid;gap:10px;margin-top:6px}
+.borrar{background:transparent;color:var(--err);border:1.5px solid currentColor}
+@keyframes sube{from{transform:translateY(100%)}}
+
+/* menú del avatar */
+.menu{position:absolute;right:16px;top:58px;z-index:8;background:var(--bg);border:1.5px solid var(--line);border-radius:14px;padding:12px;min-width:220px;box-shadow:0 10px 30px rgb(0 0 0/.15)}
+.menu p{margin:0 0 10px;font-size:14px}
+.menu .btn{min-height:44px}
+
+.toast{position:fixed;left:50%;top:84px;transform:translateX(-50%);z-index:10;background:var(--fuerte);color:var(--bg);padding:10px 18px;border-radius:22px;font-size:15px;max-width:90vw}
+@media(prefers-reduced-motion:reduce){.hoja{animation:none}}
+
+/* ---- Ambulante ---- */
+.demo{background:var(--crema);color:var(--rosa-osc);text-align:center;font-size:13px;font-weight:700;padding:6px 12px}
+.pila{display:grid;gap:6px}
+.btn.link{background:none;color:var(--ink);text-decoration:underline;min-height:44px;font-weight:500}
+.btn.chico{min-height:36px;font-size:14px}
+.btn.grande{min-height:58px;font-size:18px}
+.btn small{font-weight:500;opacity:.85}
+.nota{background:var(--crema);border-radius:12px;padding:10px 12px;font-size:14px}
+.sub{font-size:14px}
+.mt{margin-top:28px}
+.estado{font-size:13px}
+
+/* rejilla de venta */
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.tile{position:relative;width:100%;height:100%;display:flex;flex-direction:column;align-items:flex-start;gap:4px;min-height:124px;padding:12px;border-radius:18px;border:2px solid var(--line);background:var(--bg);color:inherit;font:inherit;text-align:left;cursor:pointer;touch-action:manipulation}
+.tile:active{transform:scale(.97)}
+.tile .ico{width:40px;height:40px;font-size:17px;border-radius:10px}
+.tile .nom{font-weight:700;line-height:1.2;margin-top:2px}
+.tile .pre{font-size:15px}
+.tile .st{font-size:12px;color:var(--soft)}
+.tile.en{border-color:var(--rosa);background:color-mix(in srgb,var(--rosa) 7%,var(--bg))}
+.tile:disabled{opacity:.45;cursor:not-allowed}
+.badge{position:absolute;top:8px;right:8px;min-width:30px;height:30px;padding:0 8px;border-radius:15px;background:var(--rosa);color:#fff;font-weight:700;display:grid;place-items:center}
+.menos{position:absolute;bottom:8px;right:8px;width:40px;height:40px;border-radius:50%;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);font-size:22px;line-height:1;cursor:pointer}
+
+/* carrito fijo */
+.carrito{position:fixed;left:0;right:0;bottom:calc(64px + env(safe-area-inset-bottom));z-index:6;padding:10px 12px 8px;pointer-events:none}
+.carrito-in{max-width:416px;margin:0 auto;background:var(--fuerte);color:var(--bg);border-radius:20px;padding:12px;pointer-events:auto;box-shadow:0 8px 24px rgb(0 0 0/.2);display:grid;gap:6px}
+.carrito-res{display:flex;justify-content:space-between;align-items:baseline;padding:0 4px}
+.carrito-res b{font-family:"Alfa Slab One",serif;font-size:28px;font-weight:400}
+.carrito .btn.link{color:var(--bg);min-height:32px}
+.carrito .btn:disabled{opacity:.5}
+
+/* barra inferior */
+.tabs{position:fixed;left:0;right:0;bottom:0;z-index:7;display:flex;justify-content:center;background:var(--bg);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+.tabs button{flex:1;max-width:147px;min-height:64px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;border:0;background:none;color:var(--soft);font:inherit;font-size:13px;font-weight:500;cursor:pointer}
+.tabs svg{width:24px;height:24px}
+.tabs [aria-current=page]{color:var(--rosa)}
+.fab{bottom:calc(80px + env(safe-area-inset-bottom))}
+
+/* productos */
+.prod{display:flex;align-items:center;gap:12px}
+.prod .txt{flex:1}
+.prod .ok{color:var(--verde)}.prod .bajo{color:var(--err)}
+.lista .item{display:flex}
+
+/* paso +/- */
+.paso{display:flex;gap:6px}
+.paso button{flex:none;width:50px;min-height:50px;border-radius:12px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);font-size:22px;cursor:pointer}
+.paso input{text-align:center}
+
+/* ventas */
+.kpi{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:10px;margin:8px 0 6px}
+.kpi>div{border-radius:18px;padding:14px}
+.kpi span{display:block;font-size:14px;font-weight:500}
+.kpi b{display:block;font-family:"Alfa Slab One",serif;font-weight:400;font-size:clamp(26px,8vw,34px);line-height:1.1;overflow-wrap:anywhere}
+.kpi-total{background:var(--verde);color:#fff}
+.kpi-n{background:var(--crema)}
+.ventas,.stock{list-style:none;padding:0;margin:0;display:grid;gap:8px}
+.ventas li{border:1.5px solid var(--line);border-radius:14px;padding:10px 12px;display:grid;grid-template-columns:auto 1fr auto;gap:2px 12px;align-items:baseline}
+.ventas .hr{font-weight:700}
+.ventas .art{grid-column:2/4;font-size:14px;color:var(--soft)}
+.ventas .mto{font-weight:700}
+.stock li{display:flex;justify-content:space-between;gap:12px;padding:8px 2px;border-bottom:1px solid var(--line)}
+.stock .bajo{color:var(--err);font-weight:700}
+
+/* pantalla de cobro */
+.cobro-velo{align-items:stretch}
+.cobro{width:100%;max-width:440px;background:var(--bg);display:flex;flex-direction:column;overflow-y:auto;padding:8px 20px calc(20px + env(safe-area-inset-bottom))}
+.cobro-top{display:flex;justify-content:flex-end}
+.c-estado{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:6px}
+.c-estado p{margin:0}
+.c-lbl{font-weight:500}
+.c-monto{font-family:"Alfa Slab One",serif;font-size:46px;line-height:1.05;color:var(--ink)!important}
+.qr{background:#fff;padding:12px;border-radius:18px;border:3px solid var(--fuerte);margin:10px 0;width:min(78vw,300px);aspect-ratio:1}
+.qr img{display:block;width:100%;height:100%;image-rendering:pixelated}
+.c-espera{display:flex;align-items:center;gap:8px;font-weight:700;color:var(--ink)!important}
+.punto{width:12px;height:12px;border-radius:50%;background:var(--amarillo);animation:late 1.2s infinite}
+.c-tiempo b{font-variant-numeric:tabular-nums;color:var(--ink)}
+.c-spei{font-size:14px;font-weight:700;color:var(--verde)!important;background:color-mix(in srgb,var(--verde) 12%,var(--bg));padding:6px 12px;border-radius:16px}
+.c-ref{font-size:12px}
+.c-ok{background:var(--verde);color:#fff;margin:-8px -20px calc(-20px - env(safe-area-inset-bottom));padding:20px}
+.c-ok h2{font-size:40px;color:#fff}
+.c-ok p{color:#fff!important}
+.c-ok .c-monto{color:#fff!important}
+.sello{width:96px;height:96px;border-radius:50%;background:#fff;color:var(--verde);display:grid;place-items:center;margin-bottom:8px;font:400 52px "Alfa Slab One",serif;animation:pop .35s ease-out}
+.sello svg{width:60px;height:60px}
+.sello.mal{background:var(--crema);color:var(--err)}
+.btn.blanco{background:#fff;color:var(--verde);margin-top:16px}
+#cExpirada .btn{margin-top:8px}
+.spin{width:48px;height:48px;border-radius:50%;border:5px solid var(--line);border-top-color:var(--rosa);animation:gira 1s linear infinite}
+@keyframes late{50%{opacity:.25}}
+@keyframes gira{to{transform:rotate(1turn)}}
+@keyframes pop{from{transform:scale(.4)}}
+@media(prefers-reduced-motion:reduce){.punto,.spin,.sello{animation:none}}
+
+/* ventanita de detalle */
+.detalle .hoja-top{margin-bottom:0}
+.d-cab{display:flex;gap:16px;align-items:center;margin-bottom:16px}
+.d-ico{width:84px;height:84px;border-radius:20px;font-size:38px}
+.d-cab h2{font-size:26px;margin:0 0 4px}
+.d-cab p{margin:0}
+.d-precio{font-family:"Alfa Slab One",serif;font-size:24px;color:var(--rosa)!important}
+.d-stock{font-size:14px}
+.d-desc{background:var(--crema);border-radius:16px;padding:14px 16px;margin-bottom:16px}
+.d-desc h3{font-size:15px;margin:0 0 4px}
+.d-desc p{margin:0;color:var(--ink);white-space:pre-line}
+.d-desc p.vacia{color:var(--soft);font-style:italic}
+.d-cant{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;font-weight:700}
+.d-cant output{min-width:56px;display:grid;place-items:center;font:400 24px "Alfa Slab One",serif}
+
+/* empleados */
+.mt-s{margin-top:14px}
+.emp .ico{border-radius:50%;font-size:16px}
+.emp .meta{text-transform:none}
+.ocu{display:inline-block;font-size:12px;font-weight:700;padding:2px 10px;border-radius:12px;background:var(--crema);color:var(--ink);white-space:nowrap}
+
+/* categorías e IDs */
+.cats-cab{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:6px 0 10px}
+.cats-cab h2{margin:0}
+.cats-cab .btn{width:auto;padding:0 14px}
+.cats{display:flex;gap:10px;overflow-x:auto;margin:0 -16px;padding:2px 16px 8px;scrollbar-width:none}
+.cat-card{flex:none;width:160px;text-align:left;border:1.5px solid var(--line);border-left:6px solid var(--c);border-radius:14px;padding:10px 12px;background:var(--bg);color:inherit;font:inherit;cursor:pointer}
+.cat-card b{display:block;line-height:1.2}
+.cat-card span{display:block;font-size:13px;color:var(--soft)}
+.cat-card .n{margin-top:4px;font-weight:700;color:var(--ink)}
+.idc{white-space:nowrap;font:700 11px/1 ui-monospace,Menlo,monospace;background:var(--fuerte);color:var(--bg);padding:3px 6px;border-radius:5px;letter-spacing:.02em}
+.tile .idc{margin-top:auto}
+.grupo h3{margin:18px 0 8px;font-size:17px;display:flex;align-items:center;gap:8px}
+.grupo h3::before{content:"";width:6px;height:18px;background:var(--c,var(--rosa));border-radius:3px}
+.grupo h3 small{font:500 13px "DM Sans",sans-serif;color:var(--soft)}
+.grupo:first-child h3{margin-top:4px}
+.d-id{margin-top:6px!important;font-size:13px}
+.d-id code{font:700 13px ui-monospace,Menlo,monospace;background:var(--fuerte);color:var(--bg);padding:3px 8px;border-radius:6px}
+.c-items{font:700 13px ui-monospace,Menlo,monospace;color:var(--soft)!important;margin-top:-4px!important}
+
+/* quién vende */
+.quien{display:flex;align-items:center;gap:10px;width:100%;margin:0 0 12px;padding:8px 12px;border-radius:16px;border:1.5px solid var(--line);background:var(--crema);color:inherit;font:inherit;text-align:left;cursor:pointer;min-height:56px}
+.qv-ico{width:40px;height:40px;border-radius:50%;font-size:15px}
+.qv-txt{flex:1;line-height:1.2}
+.qv-txt small{display:block;font-size:12px;color:var(--soft)}
+.qv-cambiar{font-size:14px;font-weight:700;color:var(--rosa)}
+.item[aria-current=true]{border-color:var(--rosa);background:color-mix(in srgb,var(--rosa) 7%,var(--bg))}
+.c-vende{font-size:14px;font-weight:700}
+.porv{display:grid;gap:10px}
+.pv{border:1.5px solid var(--line);border-radius:16px;padding:12px}
+.pv-top{display:flex;align-items:center;gap:10px}
+.pv-top .ico{width:40px;height:40px;border-radius:50%;font-size:15px}
+.pv-top div{flex:1;line-height:1.2}
+.pv-top small{display:block;font-size:13px;color:var(--soft)}
+.pv-top b.t{font-family:"Alfa Slab One",serif;font-weight:400;font-size:20px}
+.pv ul{list-style:none;margin:8px 0 0;padding:8px 0 0;border-top:1px dashed var(--line);display:grid;gap:4px;font-size:14px}
+.pv li{display:flex;justify-content:space-between;gap:8px}
+.ventas .quienv{grid-column:2/4;font-size:13px;color:var(--soft)}
+
+/* invitar / unirse */
+.fila-emp{display:flex;gap:8px;align-items:stretch}
+.fila-emp .item{flex:1}
+.qr-btn{width:64px;flex:none;border-radius:16px;font-family:ui-monospace,Menlo,monospace}
+.qr-inv{margin:6px auto 12px}
+.enlace{display:block;font-size:12px;overflow-wrap:anywhere;background:var(--crema);padding:10px 12px;border-radius:12px;margin-bottom:10px}
+.unir{min-height:60vh;display:flex;flex-direction:column;justify-content:center;text-align:center;gap:6px}
+.unir-persona{display:flex;flex-direction:column;align-items:center;gap:6px;margin:10px 0}
+.unir-persona .ico{width:88px;height:88px;border-radius:50%;font-size:34px}
+.unir-persona b{font-size:22px}
+.quien:disabled{cursor:default;opacity:1}
+
+/* inventario */
+.kpi3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:4px 0 12px}
+.kpi3>div{background:var(--crema);border-radius:14px;padding:10px 12px}
+.kpi3 span{display:block;font-size:13px;font-weight:500}
+.kpi3 b{display:block;font:400 clamp(18px,5.5vw,24px)/1.15 "Alfa Slab One",serif;overflow-wrap:anywhere}
+.kpi3 .alerta{background:color-mix(in srgb,var(--err) 12%,var(--bg))}
+.kpi3 .alerta b{color:var(--err)}
+.buscar{margin:0 0 10px}
+.fila-inv{display:flex;gap:8px;align-items:stretch}
+.fila-inv .item{flex:1}
+.ent-btn{width:56px;flex:none;border-radius:16px;font-size:24px;padding:0}
+.barra{display:block;height:6px;border-radius:3px;background:var(--line);margin-top:6px;overflow:hidden}
+.barra i{display:block;height:100%;background:var(--verde)}
+.barra.bajo i{background:var(--err)}
+.meta .bajo{color:var(--err);font-weight:700}
+.cat-card .pz{font-size:12px}
+
+/* ---------- negocio: horario, abrir/cerrar y corte ---------- */
+.negocio{border:2px solid var(--line);border-radius:18px;padding:12px;margin:4px 0 12px;display:grid;gap:10px;background:var(--crema)}
+.negocio[data-abierto="true"]{background:color-mix(in srgb,var(--verde) 10%,var(--bg));border-color:color-mix(in srgb,var(--verde) 45%,transparent)}
+.ng-top{display:flex;align-items:center;gap:10px}
+.ng-punto{width:14px;height:14px;border-radius:50%;flex:none;background:var(--rosa-osc);box-shadow:0 0 0 4px color-mix(in srgb,var(--rosa-osc) 20%,transparent)}
+.negocio[data-abierto="true"] .ng-punto{background:var(--verde);box-shadow:0 0 0 4px color-mix(in srgb,var(--verde) 25%,transparent)}
+.ng-txt{flex:1;line-height:1.25;min-width:0}
+.ng-txt b{display:block;font-size:17px}
+.ng-txt small{display:block;font-size:14px;color:var(--soft)}
+.ng-top .btn{width:auto;padding:0 14px}
+.ng-aviso{margin:0;font-size:14px;font-weight:600;color:var(--rosa-osc)}
+.negocio[data-abierto="true"] .ng-aviso{color:var(--rosa-osc)}
+.cuadre{border-radius:14px;padding:12px;display:grid;gap:4px;font-size:14px;margin:8px 0}
+.cuadre>b{font-size:17px}
+.cuadre.ok{background:color-mix(in srgb,var(--verde) 14%,var(--bg));border:1.5px solid var(--verde)}
+.cuadre.mal{background:var(--bg);border:2px dashed var(--rosa-osc)}
+.pv-chk{margin:8px 0 0;padding-top:8px;border-top:1px dashed var(--line);font-size:14px;font-weight:600}
+.pv-chk.ok{color:var(--verde)}.pv-chk.mal{color:var(--rosa-osc)}
+.cortes{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.corte-it{width:100%;display:flex;align-items:center;gap:10px;text-align:left;border:1.5px solid var(--line);border-radius:14px;padding:10px 12px;background:var(--bg);color:inherit;font:inherit;cursor:pointer}
+.corte-it>span:first-child{flex:1;line-height:1.25}
+.corte-it small{display:block;font-size:13px;color:var(--soft)}
+.corte-it .ok{color:var(--verde);font-weight:700}.corte-it .mal{color:var(--rosa-osc);font-weight:700}
+#veloCorte h3{font-size:17px;margin:14px 0 8px}
+
+/* ---------- intro: elegir papel y bienvenida (inspiración: plantilla oscura tipo "Black+") ---------- */
+.intro{position:fixed;inset:0;z-index:50;background:#0b0a0d;color:#f5f1f7;overflow:hidden auto;display:flex;flex-direction:column;
+  background-image:radial-gradient(60% 40% at 85% 0%,color-mix(in srgb,var(--rosa) 35%,transparent),transparent 70%),radial-gradient(50% 35% at 0% 100%,color-mix(in srgb,var(--rosa) 22%,transparent),transparent 70%)}
+.intro::before{content:"";position:absolute;inset:0;pointer-events:none;opacity:.07;background-image:linear-gradient(#fff 1px,transparent 1px),linear-gradient(90deg,#fff 1px,transparent 1px);background-size:44px 44px;mask-image:radial-gradient(70% 60% at 50% 40%,#000,transparent)}
+.intro-in{position:relative;flex:1;width:100%;max-width:460px;margin:0 auto;padding:calc(28px + env(safe-area-inset-top)) 22px calc(24px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:18px}
+.in-chip{align-self:flex-start;margin:0;font-size:12px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;padding:7px 12px;border:1px solid #ffffff2e;border-radius:99px;background:#ffffff0d}
+.in-tit{font-family:"DM Sans",system-ui,sans-serif;font-weight:800;letter-spacing:-.035em;font-size:clamp(38px,11vw,52px);line-height:1;margin:6px 0 4px;color:#fff}
+.in-tit.grande{font-size:clamp(40px,min(13vw,7.5dvh),68px)}
+.in-tit em{font-style:normal;color:var(--rosa)}
+.in-sub{margin:0;font-size:17px;color:#cfc6d4;max-width:30ch}
+.in-pie{margin:auto 0 0;text-align:center;font-size:13px;color:#8d8394}
+.pal{display:inline-block;opacity:0;filter:blur(12px);transform:translateY(.45em);animation:palEntra .8s cubic-bezier(.2,.7,.2,1) forwards;animation-delay:calc(var(--d) * 110ms + 150ms)}
+.anima{opacity:0;transform:translateY(22px);animation:sube .8s cubic-bezier(.2,.7,.2,1) forwards;animation-delay:calc(var(--d) * 110ms + 150ms)}
+@keyframes palEntra{to{opacity:1;filter:blur(0);transform:none}}
+@keyframes sube{to{opacity:1;transform:none}}
+.brillo{background:linear-gradient(100deg,var(--rosa) 20%,#ff7ab8 40%,var(--rosa-cla) 50%,#ff7ab8 60%,var(--rosa) 80%);background-size:250% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:palEntra .8s cubic-bezier(.2,.7,.2,1) forwards,brillo 3.2s linear 1.2s infinite;animation-delay:calc(var(--d) * 110ms + 150ms),1.4s}
+@keyframes brillo{from{background-position:100% 0}to{background-position:-150% 0}}
+.roles{display:grid;gap:12px;margin-top:8px}
+.rol{display:flex;align-items:center;gap:14px;width:100%;text-align:left;padding:18px 16px;border-radius:22px;border:1px solid #ffffff24;background:linear-gradient(180deg,#ffffff12,#ffffff06);color:#fff;font:inherit;cursor:pointer;transition:transform .2s,border-color .2s,background .2s}
+.rol:hover,.rol:focus-visible{border-color:var(--rosa);background:linear-gradient(180deg,color-mix(in srgb,var(--rosa) 22%,transparent),#ffffff06);outline:none}
+.rol:active{transform:scale(.98)}
+.rol-ico{flex:none;width:52px;height:52px;border-radius:16px;display:grid;place-items:center;background:var(--rosa);color:#fff}
+#rolCliente .rol-ico{background:#ffffff1a}
+.rol-ico svg{width:28px;height:28px}
+.rol-txt{flex:1;line-height:1.3}
+.rol-txt b{display:block;font-size:19px;letter-spacing:-.01em}
+.rol-txt small{display:block;font-size:14px;color:#c9bfce;margin-top:2px}
+.rol-ir{font-size:22px;transition:transform .2s}
+.rol:hover .rol-ir{transform:translateX(4px)}
+.bienv{gap:min(14px,1.8dvh);padding-top:calc(14px + env(safe-area-inset-top))}
+.marquee{position:relative;overflow:hidden;border-bottom:1px solid #ffffff1f;padding:10px 0;flex:none;font-size:13px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:#d9cfe0}
+.mq-in{display:flex;gap:28px;width:max-content;animation:mq 16s linear infinite}
+.mq-in span::after{content:"✦";margin-left:28px;color:var(--rosa)}
+@keyframes mq{to{transform:translateX(-50%)}}
+.cel{align-self:center;height:min(300px,32dvh);aspect-ratio:190/300;border-radius:34px;padding:9px;background:linear-gradient(160deg,#3a3340,#151218);box-shadow:0 30px 60px -20px color-mix(in srgb,var(--rosa) 55%,transparent),inset 0 0 0 1px #ffffff26;margin:6px 0}
+.cel.anima{animation:sube .9s cubic-bezier(.2,.7,.2,1) forwards,flota 4s ease-in-out 1.8s infinite}
+@keyframes flota{50%{transform:translateY(-8px)}}
+.cel-pant{height:100%;border-radius:26px;background:#fff;color:#1d1433;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;position:relative;overflow:hidden}
+.cel-pant small{font-size:11px;color:#6b5f73}
+.cel-pant b{font-family:"Alfa Slab One",serif;font-weight:400;font-size:clamp(18px,3dvh,26px)}
+.cel-qr{width:46%;aspect-ratio:1;margin-bottom:22%}.cel-qr svg{width:100%;height:100%;display:block}
+.cel-ok{position:absolute;bottom:16px;background:var(--verde);color:#fff;font-weight:700;font-size:13px;padding:6px 12px;border-radius:99px;opacity:0;transform:scale(.6);animation:okPop .5s cubic-bezier(.3,1.6,.5,1) 2.4s forwards}
+@keyframes okPop{to{opacity:1;transform:none}}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border:1px solid #ffffff1f;border-radius:18px;overflow:hidden}
+.stats>div{padding:12px 8px;text-align:center;border-left:1px solid #ffffff1f}
+.stats>div:first-child{border-left:0}
+.stats b{font-family:"DM Sans",sans-serif;font-weight:800;font-size:24px;letter-spacing:-.02em}
+.stats small{display:block;font-size:12px;color:#a99fb0}
+.in-cta{margin-top:auto;position:sticky;bottom:calc(12px + env(safe-area-inset-bottom));z-index:2;display:flex;justify-content:center;gap:8px;box-shadow:0 10px 30px -8px color-mix(in srgb,var(--rosa) 70%,transparent)}
+.ola{position:fixed;z-index:60;width:40px;height:40px;border-radius:50%;background:var(--bg);pointer-events:none;transform:scale(0);left:50%;top:50%}
+.ola.va{transition:transform .75s cubic-bezier(.7,0,.2,1);transform:scale(60)}
+.intro.sale{transition:opacity .35s ease .55s;opacity:0}
+/* el formulario de registro entra escalonado después de la bienvenida */
+#vRegistro.entra>:not(form){opacity:0;transform:translateY(18px);animation:sube .6s cubic-bezier(.2,.7,.2,1) forwards}
+#vRegistro.entra>*:nth-child(2){animation-delay:.08s}#vRegistro.entra>*:nth-child(3){animation-delay:.16s}
+#vRegistro.entra .campo{opacity:0;transform:translateY(18px);animation:sube .6s cubic-bezier(.2,.7,.2,1) forwards}
+#vRegistro.entra .campo:nth-child(1){animation-delay:.22s}#vRegistro.entra .campo:nth-child(2){animation-delay:.29s}#vRegistro.entra .campo:nth-child(3){animation-delay:.36s}#vRegistro.entra .campo:nth-child(4){animation-delay:.43s}#vRegistro.entra .campo:nth-child(5){animation-delay:.5s}
+@media(prefers-reduced-motion:reduce){.pal,.anima,.brillo,.cel.anima,.cel-ok,#vRegistro.entra>:not(form),#vRegistro.entra .campo{animation:none!important;opacity:1!important;filter:none!important;transform:none!important}.brillo{color:var(--rosa)}.mq-in{animation:none}.ola.va{transition:none}}
+
+/* ---------- QR de cobro: entra como tarjeta en 3D, con brillo (inspiración: plantilla "Montra") ---------- */
+#cPendiente{perspective:1100px}
+#cPendiente .qr{position:relative;overflow:hidden;transform-style:preserve-3d;will-change:transform;box-shadow:0 24px 50px -18px color-mix(in srgb,var(--rosa) 55%,transparent)}
+#cPendiente .qr.llega{animation:qrLlega 1s cubic-bezier(.2,.8,.2,1) both,qrFlota 7s ease-in-out 1.1s infinite}
+#cPendiente .qr::after{content:"";position:absolute;inset:-40%;pointer-events:none;background:linear-gradient(115deg,transparent 42%,#ffffffcc 50%,transparent 58%);transform:translateX(-120%)}
+#cPendiente .qr.llega::after{animation:qrBrillo 1.2s ease-in-out .75s,qrBrillo 1.2s ease-in-out 5s}
+@keyframes qrLlega{
+  0%{opacity:0;transform:translateY(70px) rotateX(58deg) rotateZ(-9deg) scale(.82)}
+  55%{opacity:1;transform:translateY(-8px) rotateX(-7deg) rotateZ(1.5deg) scale(1.03)}
+  80%{transform:translateY(2px) rotateX(2deg) rotateZ(-.4deg) scale(.995)}
+  100%{opacity:1;transform:none}}
+@keyframes qrFlota{0%,100%{transform:rotateX(0) rotateY(0) translateY(0)}30%{transform:rotateX(3deg) rotateY(-4deg) translateY(-4px)}70%{transform:rotateX(-2deg) rotateY(4deg) translateY(-2px)}}
+@keyframes qrBrillo{from{transform:translateX(-120%)}to{transform:translateX(120%)}}
+@media(prefers-reduced-motion:reduce){#cPendiente .qr.llega,#cPendiente .qr.llega::after{animation:none}}
+
+/* ---------- aura rosa al registrar datos (inspiración: plantilla "Nexagent", aura azul → rosa) ---------- */
+.aura{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden;opacity:0;transition:opacity .8s ease}
+body.con-aura .aura{opacity:1}
+body.con-aura main>section{position:relative;z-index:1}
+body.con-aura .abajo{background:linear-gradient(transparent,color-mix(in srgb,var(--bg) 80%,transparent) 35%);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+.aura i{position:absolute;border-radius:50%;filter:blur(70px);mix-blend-mode:multiply;opacity:.26}
+.aura i:nth-child(1){width:70vmax;height:70vmax;left:-30vmax;top:-25vmax;background:radial-gradient(circle,var(--rosa) 0,transparent 65%);animation:auraA 14s ease-in-out infinite alternate}
+.aura i:nth-child(2){width:60vmax;height:60vmax;right:-28vmax;top:20vh;background:radial-gradient(circle,#ff7ab8 0,transparent 65%);animation:auraB 17s ease-in-out infinite alternate}
+.aura i:nth-child(3){width:55vmax;height:55vmax;left:-10vmax;bottom:-32vmax;background:radial-gradient(circle,#ffc2df 0,var(--rosa) 30%,transparent 65%);animation:auraC 12s ease-in-out infinite alternate}
+.aura b{position:absolute;left:50%;top:38%;width:110vmax;height:110vmax;margin:-55vmax 0 0 -55vmax;border-radius:50%;opacity:.09;filter:blur(40px);
+  background:conic-gradient(from 0deg,transparent 0 20%,var(--rosa) 30%,transparent 42% 62%,#ff7ab8 72%,transparent 85%);animation:auraGira 22s linear infinite}
+@media(prefers-color-scheme:dark){.aura i{mix-blend-mode:screen;opacity:.35}}
+@keyframes auraA{to{transform:translate(18vmax,14vmax) scale(1.15)}}
+@keyframes auraB{to{transform:translate(-16vmax,-10vmax) scale(.9)}}
+@keyframes auraC{to{transform:translate(14vmax,-12vmax) scale(1.2)}}
+@keyframes auraGira{to{transform:rotate(360deg)}}
+/* el campo que estás llenando respira con un halo rosa */
+body.con-aura .campo input:focus,body.con-aura .campo textarea:focus{animation:halo 2.2s ease-in-out infinite}
+@keyframes halo{0%,100%{box-shadow:0 0 0 3px color-mix(in srgb,var(--rosa) 25%,transparent),0 0 18px 0 color-mix(in srgb,var(--rosa) 18%,transparent)}50%{box-shadow:0 0 0 5px color-mix(in srgb,var(--rosa) 30%,transparent),0 0 34px 6px color-mix(in srgb,var(--rosa) 30%,transparent)}}
+@media(prefers-reduced-motion:reduce){.aura i,.aura b,body.con-aura .campo input:focus,body.con-aura .campo textarea:focus{animation:none}}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="demo" id="bandaDemo" hidden>Modo demo: cobros simulados, sin dinero real.</div>
+  <div class="picado"></div>
+  <header class="top">
+    <a class="logo" href="./">
+      <svg viewBox="0 0 512 512" aria-hidden="true"><rect width="512" height="512" rx="110" fill="#d6006f"/><polygon points="126,130 386,130 432,245 80,245" fill="#ffffff"/>
+  <polygon points="191,130 256,130 256,245 168,245" fill="#ffc2df"/><polygon points="321,130 386,130 432,245 344,245" fill="#ffc2df"/>
+  <path d="M80 245a44 44 0 0 0 88 0zM256 245a44 44 0 0 0 88 0z" fill="#ffffff"/><path d="M168 245a44 44 0 0 0 88 0zM344 245a44 44 0 0 0 88 0z" fill="#ffc2df"/>
+  <rect x="116" y="112" width="280" height="22" rx="11" fill="#ffffff"/>
+  <path d="M256 310C263 348 273 358 312 365C273 372 263 382 256 420C249 382 239 372 200 365C239 358 249 348 256 310Z" fill="#ffffff"/>
+  <path d="M256 290v-8M256 448v-8M178 365h-8M342 365h-8" stroke="#ffffff" stroke-width="10" stroke-linecap="round"/></svg>
+      Ambulante
+    </a>
+    <button class="avatar" id="avatar" type="button" aria-label="Mi cuenta y conexión" aria-expanded="false">?</button>
+  </header>
+  <div class="menu" id="menu" hidden>
+    <p id="menuNombre"></p>
+    <p class="estado" id="menuEstado"></p>
+    <button class="btn alt" id="abrirEquipo" type="button">Empleados</button>
+    <button class="btn alt" id="instalarApp" type="button" hidden>Instalar app en este celular</button>
+    <button class="btn alt" id="abrirConexion" type="button">Conexión con el servidor</button>
+    <button class="btn alt" id="salir" type="button">Cambiar vendedor</button>
+  </div>
+
+  <main>
+    <div class="aura" id="aura" aria-hidden="true"><i></i><i></i><i></i><b></b></div>
+    <section id="vCargando" hidden><div class="c-estado" style="min-height:50vh"><div class="spin" aria-hidden="true"></div><p>Cargando tu puesto…</p></div></section>
+
+    <!-- UNIRSE A UN EQUIPO (al escanear el QR de invitación) -->
+    <section id="vUnir" hidden aria-labelledby="unirTit">
+      <div class="unir">
+        <h1 id="unirTit">Te invitaron a un equipo</h1>
+        <p id="unirTxt"></p>
+        <div class="unir-persona" id="unirPersona">
+          <span class="ico" id="unirIco" aria-hidden="true"></span>
+          <b id="unirNombre"></b>
+          <span class="ocu" id="unirOcu"></span>
+        </div>
+        <p class="sub">Vas a vender a tu nombre y verás los mismos productos y ventas que el resto del equipo.</p>
+        <button class="btn grande" id="unirEntrar" type="button">Entrar al equipo</button>
+      </div>
+    </section>
+
+    <!-- REGISTRO (primer uso) -->
+    <section id="vRegistro" hidden aria-labelledby="tRegistro">
+      <h1 id="tRegistro">Registra tu puesto</h1>
+      <p>Tus datos para empezar a cobrar con CoDi, sin comisiones.</p>
+      <div class="aviso" id="yaHayDuenio" hidden>
+        <p style="margin:0 0 8px">Este puesto ya está registrado. Si eres empleado, escanea el QR que te muestre el dueño.</p>
+        <button class="btn alt" id="soyDuenio" type="button">Entrar como dueño</button>
+      </div>
+      <form id="formRegistro" novalidate>
+        <div class="campo"><label for="nombre">Nombre(s)</label><input id="nombre" name="nombre" autocomplete="given-name" enterkeyhint="next"><span class="msg" data-para="nombre"></span></div>
+        <div class="campo"><label for="apellidoPaterno">Apellido paterno</label><input id="apellidoPaterno" name="apellidoPaterno" autocomplete="family-name" enterkeyhint="next"><span class="msg" data-para="apellidoPaterno"></span></div>
+        <div class="campo"><label for="apellidoMaterno">Apellido materno</label><input id="apellidoMaterno" name="apellidoMaterno" enterkeyhint="next"><span class="msg" data-para="apellidoMaterno"></span></div>
+        <div class="campo"><label for="correo">Correo</label><input id="correo" name="correo" type="email" autocomplete="email" autocapitalize="off" enterkeyhint="next"><span class="msg" data-para="correo"></span></div>
+        <div class="campo"><label for="celular">Celular (10 dígitos)</label><input id="celular" name="celular" type="tel" inputmode="numeric" autocomplete="tel-national" maxlength="12" enterkeyhint="done"><span class="msg" data-para="celular"></span></div>
+        <div class="abajo">
+          <div class="pila">
+            <button class="btn" type="submit">Empezar a vender</button>
+            <button class="btn link" type="button" id="saltar">Probar sin registrarme</button>
+          </div>
+        </div>
+      </form>
+    </section>
+
+    <!-- EMPLEADOS (después del registro y desde el menú) -->
+    <section id="vEquipo" hidden aria-labelledby="tEquipo">
+      <h1 id="tEquipo">Tu equipo</h1>
+      <p>Registra a quienes te ayudan en el puesto. Puedes hacerlo después desde tu cuenta.</p>
+      <button class="btn alt grande" id="nuevoEmp" type="button">+ Registrar empleado</button>
+      <ul class="lista mt-s" id="listaEmpleados"></ul>
+      <div class="abajo"><button class="btn" id="continuarEquipo" type="button">Continuar a vender</button></div>
+    </section>
+
+    <!-- VENDER -->
+    <section id="vVender" hidden aria-labelledby="tVender">
+      <div class="hola"><h1 id="tVender">Vender</h1><span class="cuenta" id="hoyMini"></span></div>
+      <div class="negocio" id="negocio" data-abierto="false">
+        <div class="ng-top">
+          <span class="ng-punto" aria-hidden="true"></span>
+          <div class="ng-txt"><b id="ngEstado">Negocio cerrado</b><small id="ngHorario">Horario: 08:00 a 18:00</small></div>
+          <button class="btn alt chico" id="ngHorarioBtn" type="button">Horario</button>
+        </div>
+        <p class="ng-aviso" id="ngAviso" hidden></p>
+        <button class="btn" id="ngAccion" type="button">Abrir negocio</button>
+      </div>
+      <button class="quien" id="quienVende" type="button" aria-haspopup="dialog">
+        <span class="ico qv-ico" id="qvIco" aria-hidden="true"></span>
+        <span class="qv-txt"><small>Está vendiendo</small><b id="qvNombre"></b></span>
+        <span class="qv-cambiar">Cambiar</span>
+      </button>
+      <div class="chips" id="chipsVender" role="group" aria-label="Filtrar por categoría"></div>
+      <div id="gridVender"></div>
+    </section>
+
+    <!-- PRODUCTOS -->
+    <section id="vProductos" hidden aria-labelledby="tProductos">
+      <div class="hola"><h1 id="tProductos">Inventario</h1><span class="cuenta" id="cuentaProd"></span></div>
+      <div class="kpi3">
+        <div><span>Piezas</span><b id="invPiezas">0</b></div>
+        <div><span>Valor</span><b id="invValor">$0</b></div>
+        <div class="alerta"><span>Por surtir</span><b id="invBajo">0</b></div>
+      </div>
+      <p class="nota" id="notaProductos" hidden></p>
+      <div class="cats-cab"><h2>Categorías</h2><button class="btn alt chico" id="nuevaCat" type="button">+ Agregar categoría</button></div>
+      <div class="cats" id="listaCats"></div>
+      <div class="cats-cab mt"><h2>Existencias</h2></div>
+      <input class="buscar" id="buscarInv" type="search" placeholder="Buscar por nombre o ID" aria-label="Buscar en el inventario" autocomplete="off">
+      <div class="chips" id="chipsInv" role="group" aria-label="Filtrar existencias">
+        <button type="button" data-inv="todo" aria-pressed="true">Todo</button>
+        <button type="button" data-inv="bajo" aria-pressed="false">Por acabarse</button>
+        <button type="button" data-inv="agotado" aria-pressed="false">Agotados</button>
+      </div>
+      <div id="listaProductos"></div>
+      <button class="btn fab" id="nuevoProd" type="button">+ Agregar al inventario</button>
+    </section>
+
+    <!-- VENTAS DEL DÍA -->
+    <section id="vVentas" hidden aria-labelledby="tVentas">
+      <h1 id="tVentas">Ventas de hoy</h1>
+      <div class="kpi">
+        <div class="kpi-total"><span>Total vendido</span><b id="totalHoy">$0.00</b></div>
+        <div class="kpi-n"><span>Ventas</span><b id="nHoy">0</b></div>
+      </div>
+      <p class="sub">Solo cuentan los cobros confirmados por el banco.</p>
+      <h2 class="mt">Por vendedor</h2>
+      <div class="porv" id="porVendedor"></div>
+      <h2 class="mt">Todas las ventas</h2>
+      <div class="chips" id="chipsVentas" role="group" aria-label="Filtrar por vendedor"></div>
+      <ul class="ventas" id="listaVentas"></ul>
+      <h2 class="mt">Cortes de caja</h2>
+      <ul class="cortes" id="listaCortes"></ul>
+      <h2 class="mt">Existencias</h2>
+      <ul class="stock" id="listaStock"></ul>
+    </section>
+  </main>
+
+  <!-- carrito (pantalla Vender) -->
+  <div class="carrito" id="carrito" hidden>
+    <div class="carrito-in">
+      <div class="carrito-res"><span id="carritoN">0 artículos</span><b id="carritoTotal">$0.00</b></div>
+      <button class="btn grande" id="cobrar" type="button" disabled>Cobrar con CoDi <small>(sin comisión)</small></button>
+      <button class="btn link chico" id="vaciar" type="button">Vaciar</button>
+    </div>
+  </div>
+
+  <nav class="tabs" id="tabs" hidden aria-label="Secciones">
+    <button type="button" data-vista="vVender" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h2l2.4 11h10.2L20 7H7" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="9" cy="19.5" r="1.6" fill="currentColor"/><circle cx="17" cy="19.5" r="1.6" fill="currentColor"/></svg>Vender</button>
+    <button type="button" data-vista="vProductos"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8l8-4 8 4v8l-8 4-8-4z M4 8l8 4 8-4 M12 12v8" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>Inventario</button>
+    <button type="button" data-vista="vVentas"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>Ventas</button>
+  </nav>
+</div>
+
+<!-- Hoja: producto -->
+<div class="velo" id="veloProd" hidden>
+  <div class="hoja" role="dialog" aria-modal="true" aria-labelledby="tHojaProd">
+    <div class="hoja-top"><h2 id="tHojaProd">Nuevo producto</h2><button class="x" data-cerrar type="button" aria-label="Cerrar">✕</button></div>
+    <div class="aviso error" id="avisoProd" hidden role="alert"></div>
+    <form id="formProd" novalidate>
+      <div class="dos">
+        <div class="campo"><label for="pId">ID del producto</label><input id="pId" name="id" maxlength="20" autocapitalize="characters" autocomplete="off" placeholder="TAC-001" enterkeyhint="next"><span class="msg" data-para="id"></span></div>
+        <div class="campo"><label for="pCat">Categoría</label><select id="pCat" name="categoria_id"></select><span class="msg" data-para="categoria_id"></span></div>
+      </div>
+      <div class="campo"><label for="pNombre">Nombre</label><input id="pNombre" name="name" maxlength="120" placeholder="Ej. Taco al pastor" enterkeyhint="next"><span class="msg" data-para="name"></span></div>
+      <div class="dos">
+        <div class="campo"><label for="pPrecio">Precio (MXN)</label><input id="pPrecio" name="price" type="number" min="0.01" step="0.01" inputmode="decimal" placeholder="$ 0.00" enterkeyhint="next"><span class="msg" data-para="price"></span></div>
+        <div class="campo"><label for="pStock">Existencias</label>
+          <div class="paso"><button type="button" data-stock="-1" aria-label="Quitar una">−</button><input id="pStock" name="stock" type="number" min="0" step="1" inputmode="numeric" value="0"><button type="button" data-stock="1" aria-label="Agregar una">+</button></div>
+          <span class="msg" data-para="stock"></span></div>
+      </div>
+      <div class="campo"><label for="pMin">Avisarme cuando queden (mínimo)</label><input id="pMin" name="stock_min" type="number" min="0" step="1" inputmode="numeric" value="5"><span class="msg" data-para="stock_min"></span></div>
+      <div class="campo"><label for="pDesc">Descripción (qué es, qué lleva)</label><textarea id="pDesc" name="description" maxlength="300" placeholder="Ej. Tortilla de maíz con carne al pastor, piña, cebolla y cilantro"></textarea><span class="msg" data-para="description"></span></div>
+      <div class="acc">
+        <button class="btn" type="submit" id="guardarProd">Agregar</button>
+        <button class="btn borrar" type="button" id="borrarProd" hidden>Borrar producto</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Ventanita: ¿quién vende? -->
+<div class="velo" id="veloQuien" hidden>
+  <div class="hoja" role="dialog" aria-modal="true" aria-labelledby="tQuien">
+    <div class="hoja-top"><h2 id="tQuien">¿Quién está vendiendo?</h2><button class="x" data-cerrar type="button" aria-label="Cerrar">✕</button></div>
+    <p class="sub">Cada cobro queda a nombre de esta persona.</p>
+    <ul class="lista" id="listaQuien"></ul>
+    <button class="btn alt mt-s" id="quienNuevoEmp" type="button">+ Registrar empleado</button>
+  </div>
+</div>
+
+<!-- Ventanita: entrada de mercancía -->
+<div class="velo" id="veloEntrada" hidden>
+  <div class="hoja" role="dialog" aria-modal="true" aria-labelledby="tEntrada">
+    <div class="hoja-top"><h2 id="tEntrada">Entrada de mercancía</h2><button class="x" data-cerrar type="button" aria-label="Cerrar">✕</button></div>
+    <p id="entradaInfo"></p>
+    <form id="formEntrada" novalidate>
+      <div class="campo"><label for="eCant">¿Cuántas piezas llegaron?</label>
+        <div class="paso"><button type="button" data-ent="-1" aria-label="Una menos">−</button><input id="eCant" name="cantidad" type="number" min="1" step="1" inputmode="numeric" value="10"><button type="button" data-ent="1" aria-label="Una más">+</button></div>
+        <span class="msg" data-para="cantidad"></span></div>
+      <p class="sub" id="entradaQueda"></p>
+      <div class="acc"><button class="btn" type="submit" id="guardarEntrada">Sumar al inventario</button></div>
+    </form>
+  </div>
+</div>
+
+<!-- Ventanita: horario del negocio -->
+<div class="velo" id="veloHorario" hidden>
+  <div class="hoja" role="dialog" aria-modal="true" aria-labelledby="tHorario">
+    <div class="hoja-top"><h2 id="tHorario">Horario del negocio</h2><button class="x" data-cerrar type="button" aria-label="Cerrar">✕</button></div>
+    <p class="sub">A esta hora abres y cierras. Al llegar la hora de cierre la app te recuerda hacer el corte.</p>
+    <form id="formHorario" novalidate>
+      <div class="dos">
+        <div class="campo"><label for="hAbre">Abre</label><input id="hAbre" name="abre" type="time" value="08:00"><span class="msg" data-para="abre"></span></div>
+        <div class="campo"><label for="hCierra">Cierra</label><input id="hCierra" name="cierra" type="time" value="18:00"><span class="msg" data-para="cierra"></span></div>
+      </div>
+      <div class="acc"><button class="btn" type="submit" id="guardarHorario">Guardar horario</button></div>
+    </form>
+  </div>
+</div>
+
+<!-- Ventanita: corte de caja -->
+<div class="velo" id="veloCorte" hidden>
+  <div class="hoja" role="dialog" aria-modal="true" aria-labelledby="tCorte">
+    <div class="hoja-top"><h2 id="tCorte">Corte de caja</h2><button class="x" data-cerrar type="button" aria-label="Cerrar">✕</button></div>
+    <p class="sub" id="corteRango"></p>
+    <div id="corteCuerpo"><p class="sub">Calculando…</p></div>
+    <div class="acc">
+      <button class="btn" type="button" id="confirmarCorte">Cerrar negocio y guardar corte</button>
+    </div>
+  </div>
+</div>
+
+<!-- Ventanita: categoría -->
+<div class="velo" id="veloCat" hidden>
+  <div class="hoja" role="dialog" aria-modal="true" aria-labelledby="tHojaCat">
+    <div class="hoja-top"><h2 id="tHojaCat">Agregar categoría</h2><button class="x" data-cerrar type="button" aria-label="Cerrar">✕</button></div>
+    <form id="formCat" novalidate>
+      <div class="campo"><label for="cNombre">Nombre de la categoría</label><input id="cNombre" name="nombre" maxlength="60" placeholder="Ej. Tacos, Bebidas, Dulces" enterkeyhint="next"><span class="msg" data-para="nombre"></span></div>
+      <div class="campo"><label for="cMarca">Marca</label><input id="cMarca" name="marca" maxlength="60" placeholder="Ej. Casera, Jarritos, De la Rosa" enterkeyhint="next"><span class="msg" data-para="marca"></span></div>
+      <div class="campo"><label for="cDesc">Descripción</label><textarea id="cDesc" name="descripcion" maxlength="300" placeholder="Ej. Tacos de maíz hechos al momento"></textarea><span class="msg" data-para="descripcion"></span></div>
+      <div class="acc">
+        <button class="btn" type="submit" id="guardarCat">Agregar categoría</button>
+        <button class="btn borrar" type="button" id="borrarCat" hidden>Borrar categoría</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Ventanita: registrar / editar empleado -->
+<div class="velo" id="veloEmp" hidden>
+  <div class="hoja" role="dialog" aria-modal="true" aria-labelledby="tHojaEmp">
+    <div class="hoja-top"><h2 id="tHojaEmp">Registrar empleado</h2><button class="x" data-cerrar type="button" aria-label="Cerrar">✕</button></div>
+    <form id="formEmp" novalidate>
+      <div class="campo"><label for="eNombre">Nombre(s)</label><input id="eNombre" name="nombre" autocomplete="off" enterkeyhint="next"><span class="msg" data-para="nombre"></span></div>
+      <div class="dos">
+        <div class="campo"><label for="ePaterno">Apellido paterno</label><input id="ePaterno" name="apellidoPaterno" autocomplete="off" enterkeyhint="next"><span class="msg" data-para="apellidoPaterno"></span></div>
+        <div class="campo"><label for="eMaterno">Apellido materno</label><input id="eMaterno" name="apellidoMaterno" autocomplete="off" enterkeyhint="next"><span class="msg" data-para="apellidoMaterno"></span></div>
+      </div>
+      <div class="campo"><label for="eCelular">Celular (10 dígitos)</label><input id="eCelular" name="celular" type="tel" inputmode="numeric" maxlength="12" autocomplete="off" enterkeyhint="next"><span class="msg" data-para="celular"></span></div>
+      <div class="campo"><label for="eCorreo">Correo electrónico</label><input id="eCorreo" name="correo" type="email" autocapitalize="off" autocomplete="off" enterkeyhint="next"><span class="msg" data-para="correo"></span></div>
+      <div class="campo"><label for="eOcupacion">Ocupación</label><input id="eOcupacion" name="ocupacion" list="ocupaciones" placeholder="Ej. Cajero, Taquero, Ayudante" enterkeyhint="done"><datalist id="ocupaciones"><option value="Cajero"><option value="Taquero"><option value="Cocinero"><option value="Ayudante"><option value="Mesero"><option value="Repartidor"></datalist><span class="msg" data-para="ocupacion"></span></div>
+      <div class="acc">
+        <button class="btn" type="submit" id="guardarEmp">Registrar</button>
+        <button class="btn alt" type="button" id="invitarEmp" hidden>Mostrar QR de invitación</button>
+        <button class="btn borrar" type="button" id="borrarEmp" hidden>Dar de baja</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Ventanita: QR de invitación al equipo -->
+<div class="velo" id="veloInvitar" hidden>
+  <div class="hoja" role="dialog" aria-modal="true" aria-labelledby="tInvitar">
+    <div class="hoja-top"><h2 id="tInvitar">Invita a tu empleado</h2><button class="x" data-cerrar type="button" aria-label="Cerrar">✕</button></div>
+    <p>Pídele que lo escanee con la cámara de su celular. Se abrirá la app y entrará directo a tu equipo.</p>
+    <div class="qr qr-inv"><img id="qrInvitar" alt="QR de invitación al equipo"></div>
+    <p class="sub">O mándale este enlace:</p>
+    <code class="enlace" id="linkInvitar"></code>
+    <div class="acc"><button class="btn alt" id="copiarInvitar" type="button">Copiar enlace</button></div>
+  </div>
+</div>
+
+<!-- Ventanita: detalle del producto al venderlo -->
+<div class="velo" id="veloDetalle" hidden>
+  <div class="hoja detalle" role="dialog" aria-modal="true" aria-labelledby="dNombre">
+    <div class="hoja-top"><span></span><button class="x" data-cerrar type="button" aria-label="Cerrar">✕</button></div>
+    <div class="d-cab">
+      <span class="ico d-ico" id="dIco" aria-hidden="true"></span>
+      <div>
+        <h2 id="dNombre"></h2>
+        <p class="d-precio" id="dPrecio"></p>
+        <p class="d-stock" id="dStock"></p>
+        <p class="d-id"><code id="dId"></code> <span id="dCat"></span></p>
+      </div>
+    </div>
+    <div class="d-desc">
+      <h3>Descripción</h3>
+      <p id="dDesc"></p>
+    </div>
+    <div class="d-cant">
+      <span>Cantidad</span>
+      <div class="paso"><button type="button" id="dMenos" aria-label="Uno menos">−</button><output id="dCant">1</output><button type="button" id="dMas" aria-label="Uno más">+</button></div>
+    </div>
+    <div class="acc">
+      <button class="btn grande" type="button" id="dAgregar">Agregar</button>
+      <button class="btn borrar" type="button" id="dQuitar" hidden>Quitar del carrito</button>
+    </div>
+  </div>
+</div>
+
+<!-- Pantalla de cobro CoDi -->
+<div class="velo cobro-velo" id="veloCobro" hidden>
+  <div class="cobro" role="dialog" aria-modal="true" aria-labelledby="cMonto">
+    <div class="cobro-top"><button class="x" id="cerrarCobro" type="button" aria-label="Cerrar">✕</button></div>
+
+    <div id="cCargando" class="c-estado">
+      <div class="spin" aria-hidden="true"></div>
+      <p>Generando QR CoDi…</p>
+    </div>
+
+    <div id="cPendiente" class="c-estado" hidden>
+      <p class="c-lbl">Total a cobrar</p>
+      <p class="c-monto" id="cMonto">$0.00</p>
+      <div class="qr"><img id="cQR" alt="Código QR CoDi para pagar"></div>
+      <p class="c-items" id="cItems"></p>
+      <p class="c-vende" id="cVende"></p>
+      <p class="c-espera"><span class="punto" aria-hidden="true"></span><span id="cEspera">Esperando pago…</span></p>
+      <p class="c-tiempo">El QR vence en <b id="cTiempo">10:00</b></p>
+      <p class="c-spei">Pago directo vía SPEI · 0% comisión</p>
+      <p class="c-ref" id="cRef"></p>
+    </div>
+
+    <div id="cPagada" class="c-estado c-ok" hidden>
+      <div class="sello" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+      <h2>¡Pagada!</h2>
+      <p class="c-monto" id="cMontoOk"></p>
+      <p id="cOkDet"></p>
+      <p id="cOkVende"></p>
+      <button class="btn grande blanco" id="nuevaVenta" type="button">Nueva venta</button>
+    </div>
+
+    <div id="cExpirada" class="c-estado" hidden>
+      <div class="sello mal" aria-hidden="true">!</div>
+      <h2 id="cMalTit">QR expirado</h2>
+      <p id="cMalTxt">No se registró la venta. Puedes generar un QR nuevo con el mismo carrito.</p>
+      <button class="btn grande" id="otroQR" type="button">Generar otro QR</button>
+      <button class="btn alt" id="volver" type="button">Volver al carrito</button>
+    </div>
+  </div>
+</div>
+
+<!-- Hoja: conexión -->
+<div class="velo" id="veloConexion" hidden>
+  <div class="hoja" role="dialog" aria-modal="true" aria-labelledby="tCon">
+    <div class="hoja-top"><h2 id="tCon">Conexión</h2><button class="x" data-cerrar type="button" aria-label="Cerrar">✕</button></div>
+    <form id="formConexion" novalidate>
+      <div class="campo"><label for="apiUrl">URL del backend</label><input id="apiUrl" name="api" type="url" autocapitalize="off" placeholder="https://tu-backend.com"><span class="msg" data-para="api"></span></div>
+      <p class="sub" id="conEstado"></p>
+      <div class="acc">
+        <button class="btn" type="submit">Guardar y probar</button>
+        <button class="btn alt" type="button" id="usarDemo">Usar modo demo</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Intro: elegir papel y bienvenida al vendedor -->
+<section class="intro" id="vRol" hidden aria-labelledby="tRol">
+  <div class="intro-in">
+    <p class="in-chip anima" style="--d:0">Ambulante · Cobros CoDi</p>
+    <h1 class="in-tit" id="tRol"><span class="pal" style="--d:1">¿Cómo</span> <span class="pal" style="--d:2">vas</span> <span class="pal" style="--d:3">a</span> <span class="pal" style="--d:4">usar</span> <span class="pal" style="--d:5"><em>Ambulante?</em></span></h1>
+    <div class="roles">
+      <button class="rol anima" style="--d:6" type="button" id="rolVendedor">
+        <span class="rol-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 9l1.5-5h15L21 9M3 9h18M3 9v1a3 3 0 006 0 3 3 0 006 0 3 3 0 006 0V9M5 13v7h14v-7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg></span>
+        <span class="rol-txt"><b>Soy vendedor</b><small>Cobra con QR, controla tu inventario y haz tu corte del día.</small></span>
+        <span class="rol-ir" aria-hidden="true">→</span>
+      </button>
+      <button class="rol anima" style="--d:7" type="button" id="rolCliente">
+        <span class="rol-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="6" y="2.5" width="12" height="19" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M10 18.5h4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></span>
+        <span class="rol-txt"><b>Soy cliente</b><small>Paga escaneando el QR desde la app de tu banco.</small></span>
+        <span class="rol-ir" aria-hidden="true">→</span>
+      </button>
+    </div>
+    <p class="in-pie anima" style="--d:8">Hecho por QRiosos</p>
+  </div>
+</section>
+
+<section class="intro" id="vBienvenida" hidden aria-labelledby="tBienvenida">
+  <div class="marquee" aria-hidden="true"><div class="mq-in">
+    <span>Cobra con CoDi</span><span>0% comisión</span><span>Inventario</span><span>Tu equipo</span><span>Corte de caja</span><span>Cobra con CoDi</span><span>0% comisión</span><span>Inventario</span><span>Tu equipo</span><span>Corte de caja</span>
+  </div></div>
+  <div class="intro-in bienv">
+    <h1 class="in-tit grande" id="tBienvenida"><span class="pal" style="--d:1">Bienvenido,</span><br><span class="pal brillo" style="--d:3">vendedor.</span></h1>
+    <p class="in-sub anima" style="--d:5">Tu puesto, tus ventas y tu equipo en un solo celular.</p>
+    <div class="cel anima" style="--d:6" aria-hidden="true">
+      <div class="cel-pant">
+        <small>Total a cobrar</small><b>$75.50</b>
+        <div class="cel-qr"></div>
+        <span class="cel-ok">✓ ¡Pagada!</span>
+      </div>
+    </div>
+    <div class="stats anima" style="--d:8">
+      <div><b data-cuenta="0">0</b><b>%</b><small>comisión</small></div>
+      <div><b data-cuenta="10">0</b><b> min</b><small>vida del QR</small></div>
+      <div><b data-cuenta="24">0</b><b>/7</b><small>cobros CoDi</small></div>
+    </div>
+    <button class="btn grande in-cta anima" style="--d:10" type="button" id="irRegistro">Registrar mis datos <span aria-hidden="true">→</span></button>
+  </div>
+  <div class="ola" id="ola" aria-hidden="true"></div>
+</section>
+
+<div class="toast" id="toast" role="status" hidden></div>
+<script>
+//---------------------------------------------------------------------
+//
+// QR Code Generator for JavaScript
+//
+// Copyright (c) 2009 Kazuhiko Arase
+//
+// URL: http://www.d-project.com/
+//
+// Licensed under the MIT license:
+//  http://www.opensource.org/licenses/mit-license.php
+//
+// The word 'QR Code' is registered trademark of
+// DENSO WAVE INCORPORATED
+//  http://www.denso-wave.com/qrcode/faqpatent-e.html
+//
+//---------------------------------------------------------------------
+
+var qrcode = function() {
+
+  //---------------------------------------------------------------------
+  // qrcode
+  //---------------------------------------------------------------------
+
+  /**
+   * qrcode
+   * @param typeNumber 1 to 40
+   * @param errorCorrectionLevel 'L','M','Q','H'
+   */
+  var qrcode = function(typeNumber, errorCorrectionLevel) {
+
+    var PAD0 = 0xEC;
+    var PAD1 = 0x11;
+
+    var _typeNumber = typeNumber;
+    var _errorCorrectionLevel = QRErrorCorrectionLevel[errorCorrectionLevel];
+    var _modules = null;
+    var _moduleCount = 0;
+    var _dataCache = null;
+    var _dataList = [];
+
+    var _this = {};
+
+    var makeImpl = function(test, maskPattern) {
+
+      _moduleCount = _typeNumber * 4 + 17;
+      _modules = function(moduleCount) {
+        var modules = new Array(moduleCount);
+        for (var row = 0; row < moduleCount; row += 1) {
+          modules[row] = new Array(moduleCount);
+          for (var col = 0; col < moduleCount; col += 1) {
+            modules[row][col] = null;
+          }
+        }
+        return modules;
+      }(_moduleCount);
+
+      setupPositionProbePattern(0, 0);
+      setupPositionProbePattern(_moduleCount - 7, 0);
+      setupPositionProbePattern(0, _moduleCount - 7);
+      setupPositionAdjustPattern();
+      setupTimingPattern();
+      setupTypeInfo(test, maskPattern);
+
+      if (_typeNumber >= 7) {
+        setupTypeNumber(test);
+      }
+
+      if (_dataCache == null) {
+        _dataCache = createData(_typeNumber, _errorCorrectionLevel, _dataList);
+      }
+
+      mapData(_dataCache, maskPattern);
+    };
+
+    var setupPositionProbePattern = function(row, col) {
+
+      for (var r = -1; r <= 7; r += 1) {
+
+        if (row + r <= -1 || _moduleCount <= row + r) continue;
+
+        for (var c = -1; c <= 7; c += 1) {
+
+          if (col + c <= -1 || _moduleCount <= col + c) continue;
+
+          if ( (0 <= r && r <= 6 && (c == 0 || c == 6) )
+              || (0 <= c && c <= 6 && (r == 0 || r == 6) )
+              || (2 <= r && r <= 4 && 2 <= c && c <= 4) ) {
+            _modules[row + r][col + c] = true;
+          } else {
+            _modules[row + r][col + c] = false;
+          }
+        }
+      }
+    };
+
+    var getBestMaskPattern = function() {
+
+      var minLostPoint = 0;
+      var pattern = 0;
+
+      for (var i = 0; i < 8; i += 1) {
+
+        makeImpl(true, i);
+
+        var lostPoint = QRUtil.getLostPoint(_this);
+
+        if (i == 0 || minLostPoint > lostPoint) {
+          minLostPoint = lostPoint;
+          pattern = i;
+        }
+      }
+
+      return pattern;
+    };
+
+    var setupTimingPattern = function() {
+
+      for (var r = 8; r < _moduleCount - 8; r += 1) {
+        if (_modules[r][6] != null) {
+          continue;
+        }
+        _modules[r][6] = (r % 2 == 0);
+      }
+
+      for (var c = 8; c < _moduleCount - 8; c += 1) {
+        if (_modules[6][c] != null) {
+          continue;
+        }
+        _modules[6][c] = (c % 2 == 0);
+      }
+    };
+
+    var setupPositionAdjustPattern = function() {
+
+      var pos = QRUtil.getPatternPosition(_typeNumber);
+
+      for (var i = 0; i < pos.length; i += 1) {
+
+        for (var j = 0; j < pos.length; j += 1) {
+
+          var row = pos[i];
+          var col = pos[j];
+
+          if (_modules[row][col] != null) {
+            continue;
+          }
+
+          for (var r = -2; r <= 2; r += 1) {
+
+            for (var c = -2; c <= 2; c += 1) {
+
+              if (r == -2 || r == 2 || c == -2 || c == 2
+                  || (r == 0 && c == 0) ) {
+                _modules[row + r][col + c] = true;
+              } else {
+                _modules[row + r][col + c] = false;
+              }
+            }
+          }
+        }
+      }
+    };
+
+    var setupTypeNumber = function(test) {
+
+      var bits = QRUtil.getBCHTypeNumber(_typeNumber);
+
+      for (var i = 0; i < 18; i += 1) {
+        var mod = (!test && ( (bits >> i) & 1) == 1);
+        _modules[Math.floor(i / 3)][i % 3 + _moduleCount - 8 - 3] = mod;
+      }
+
+      for (var i = 0; i < 18; i += 1) {
+        var mod = (!test && ( (bits >> i) & 1) == 1);
+        _modules[i % 3 + _moduleCount - 8 - 3][Math.floor(i / 3)] = mod;
+      }
+    };
+
+    var setupTypeInfo = function(test, maskPattern) {
+
+      var data = (_errorCorrectionLevel << 3) | maskPattern;
+      var bits = QRUtil.getBCHTypeInfo(data);
+
+      // vertical
+      for (var i = 0; i < 15; i += 1) {
+
+        var mod = (!test && ( (bits >> i) & 1) == 1);
+
+        if (i < 6) {
+          _modules[i][8] = mod;
+        } else if (i < 8) {
+          _modules[i + 1][8] = mod;
+        } else {
+          _modules[_moduleCount - 15 + i][8] = mod;
+        }
+      }
+
+      // horizontal
+      for (var i = 0; i < 15; i += 1) {
+
+        var mod = (!test && ( (bits >> i) & 1) == 1);
+
+        if (i < 8) {
+          _modules[8][_moduleCount - i - 1] = mod;
+        } else if (i < 9) {
+          _modules[8][15 - i - 1 + 1] = mod;
+        } else {
+          _modules[8][15 - i - 1] = mod;
+        }
+      }
+
+      // fixed module
+      _modules[_moduleCount - 8][8] = (!test);
+    };
+
+    var mapData = function(data, maskPattern) {
+
+      var inc = -1;
+      var row = _moduleCount - 1;
+      var bitIndex = 7;
+      var byteIndex = 0;
+      var maskFunc = QRUtil.getMaskFunction(maskPattern);
+
+      for (var col = _moduleCount - 1; col > 0; col -= 2) {
+
+        if (col == 6) col -= 1;
+
+        while (true) {
+
+          for (var c = 0; c < 2; c += 1) {
+
+            if (_modules[row][col - c] == null) {
+
+              var dark = false;
+
+              if (byteIndex < data.length) {
+                dark = ( ( (data[byteIndex] >>> bitIndex) & 1) == 1);
+              }
+
+              var mask = maskFunc(row, col - c);
+
+              if (mask) {
+                dark = !dark;
+              }
+
+              _modules[row][col - c] = dark;
+              bitIndex -= 1;
+
+              if (bitIndex == -1) {
+                byteIndex += 1;
+                bitIndex = 7;
+              }
+            }
+          }
+
+          row += inc;
+
+          if (row < 0 || _moduleCount <= row) {
+            row -= inc;
+            inc = -inc;
+            break;
+          }
+        }
+      }
+    };
+
+    var createBytes = function(buffer, rsBlocks) {
+
+      var offset = 0;
+
+      var maxDcCount = 0;
+      var maxEcCount = 0;
+
+      var dcdata = new Array(rsBlocks.length);
+      var ecdata = new Array(rsBlocks.length);
+
+      for (var r = 0; r < rsBlocks.length; r += 1) {
+
+        var dcCount = rsBlocks[r].dataCount;
+        var ecCount = rsBlocks[r].totalCount - dcCount;
+
+        maxDcCount = Math.max(maxDcCount, dcCount);
+        maxEcCount = Math.max(maxEcCount, ecCount);
+
+        dcdata[r] = new Array(dcCount);
+
+        for (var i = 0; i < dcdata[r].length; i += 1) {
+          dcdata[r][i] = 0xff & buffer.getBuffer()[i + offset];
+        }
+        offset += dcCount;
+
+        var rsPoly = QRUtil.getErrorCorrectPolynomial(ecCount);
+        var rawPoly = qrPolynomial(dcdata[r], rsPoly.getLength() - 1);
+
+        var modPoly = rawPoly.mod(rsPoly);
+        ecdata[r] = new Array(rsPoly.getLength() - 1);
+        for (var i = 0; i < ecdata[r].length; i += 1) {
+          var modIndex = i + modPoly.getLength() - ecdata[r].length;
+          ecdata[r][i] = (modIndex >= 0)? modPoly.getAt(modIndex) : 0;
+        }
+      }
+
+      var totalCodeCount = 0;
+      for (var i = 0; i < rsBlocks.length; i += 1) {
+        totalCodeCount += rsBlocks[i].totalCount;
+      }
+
+      var data = new Array(totalCodeCount);
+      var index = 0;
+
+      for (var i = 0; i < maxDcCount; i += 1) {
+        for (var r = 0; r < rsBlocks.length; r += 1) {
+          if (i < dcdata[r].length) {
+            data[index] = dcdata[r][i];
+            index += 1;
+          }
+        }
+      }
+
+      for (var i = 0; i < maxEcCount; i += 1) {
+        for (var r = 0; r < rsBlocks.length; r += 1) {
+          if (i < ecdata[r].length) {
+            data[index] = ecdata[r][i];
+            index += 1;
+          }
+        }
+      }
+
+      return data;
+    };
+
+    var createData = function(typeNumber, errorCorrectionLevel, dataList) {
+
+      var rsBlocks = QRRSBlock.getRSBlocks(typeNumber, errorCorrectionLevel);
+
+      var buffer = qrBitBuffer();
+
+      for (var i = 0; i < dataList.length; i += 1) {
+        var data = dataList[i];
+        buffer.put(data.getMode(), 4);
+        buffer.put(data.getLength(), QRUtil.getLengthInBits(data.getMode(), typeNumber) );
+        data.write(buffer);
+      }
+
+      // calc num max data.
+      var totalDataCount = 0;
+      for (var i = 0; i < rsBlocks.length; i += 1) {
+        totalDataCount += rsBlocks[i].dataCount;
+      }
+
+      if (buffer.getLengthInBits() > totalDataCount * 8) {
+        throw 'code length overflow. ('
+          + buffer.getLengthInBits()
+          + '>'
+          + totalDataCount * 8
+          + ')';
+      }
+
+      // end code
+      if (buffer.getLengthInBits() + 4 <= totalDataCount * 8) {
+        buffer.put(0, 4);
+      }
+
+      // padding
+      while (buffer.getLengthInBits() % 8 != 0) {
+        buffer.putBit(false);
+      }
+
+      // padding
+      while (true) {
+
+        if (buffer.getLengthInBits() >= totalDataCount * 8) {
+          break;
+        }
+        buffer.put(PAD0, 8);
+
+        if (buffer.getLengthInBits() >= totalDataCount * 8) {
+          break;
+        }
+        buffer.put(PAD1, 8);
+      }
+
+      return createBytes(buffer, rsBlocks);
+    };
+
+    _this.addData = function(data, mode) {
+
+      mode = mode || 'Byte';
+
+      var newData = null;
+
+      switch(mode) {
+      case 'Numeric' :
+        newData = qrNumber(data);
+        break;
+      case 'Alphanumeric' :
+        newData = qrAlphaNum(data);
+        break;
+      case 'Byte' :
+        newData = qr8BitByte(data);
+        break;
+      case 'Kanji' :
+        newData = qrKanji(data);
+        break;
+      default :
+        throw 'mode:' + mode;
+      }
+
+      _dataList.push(newData);
+      _dataCache = null;
+    };
+
+    _this.isDark = function(row, col) {
+      if (row < 0 || _moduleCount <= row || col < 0 || _moduleCount <= col) {
+        throw row + ',' + col;
+      }
+      return _modules[row][col];
+    };
+
+    _this.getModuleCount = function() {
+      return _moduleCount;
+    };
+
+    _this.make = function() {
+      if (_typeNumber < 1) {
+        var typeNumber = 1;
+
+        for (; typeNumber < 40; typeNumber++) {
+          var rsBlocks = QRRSBlock.getRSBlocks(typeNumber, _errorCorrectionLevel);
+          var buffer = qrBitBuffer();
+
+          for (var i = 0; i < _dataList.length; i++) {
+            var data = _dataList[i];
+            buffer.put(data.getMode(), 4);
+            buffer.put(data.getLength(), QRUtil.getLengthInBits(data.getMode(), typeNumber) );
+            data.write(buffer);
+          }
+
+          var totalDataCount = 0;
+          for (var i = 0; i < rsBlocks.length; i++) {
+            totalDataCount += rsBlocks[i].dataCount;
+          }
+
+          if (buffer.getLengthInBits() <= totalDataCount * 8) {
+            break;
+          }
+        }
+
+        _typeNumber = typeNumber;
+      }
+
+      makeImpl(false, getBestMaskPattern() );
+    };
+
+    _this.createTableTag = function(cellSize, margin) {
+
+      cellSize = cellSize || 2;
+      margin = (typeof margin == 'undefined')? cellSize * 4 : margin;
+
+      var qrHtml = '';
+
+      qrHtml += '<table style="';
+      qrHtml += ' border-width: 0px; border-style: none;';
+      qrHtml += ' border-collapse: collapse;';
+      qrHtml += ' padding: 0px; margin: ' + margin + 'px;';
+      qrHtml += '">';
+      qrHtml += '<tbody>';
+
+      for (var r = 0; r < _this.getModuleCount(); r += 1) {
+
+        qrHtml += '<tr>';
+
+        for (var c = 0; c < _this.getModuleCount(); c += 1) {
+          qrHtml += '<td style="';
+          qrHtml += ' border-width: 0px; border-style: none;';
+          qrHtml += ' border-collapse: collapse;';
+          qrHtml += ' padding: 0px; margin: 0px;';
+          qrHtml += ' width: ' + cellSize + 'px;';
+          qrHtml += ' height: ' + cellSize + 'px;';
+          qrHtml += ' background-color: ';
+          qrHtml += _this.isDark(r, c)? '#000000' : '#ffffff';
+          qrHtml += ';';
+          qrHtml += '"/>';
+        }
+
+        qrHtml += '</tr>';
+      }
+
+      qrHtml += '</tbody>';
+      qrHtml += '</table>';
+
+      return qrHtml;
+    };
+
+    _this.createSvgTag = function(cellSize, margin, alt, title) {
+
+      var opts = {};
+      if (typeof arguments[0] == 'object') {
+        // Called by options.
+        opts = arguments[0];
+        // overwrite cellSize and margin.
+        cellSize = opts.cellSize;
+        margin = opts.margin;
+        alt = opts.alt;
+        title = opts.title;
+      }
+
+      cellSize = cellSize || 2;
+      margin = (typeof margin == 'undefined')? cellSize * 4 : margin;
+
+      // Compose alt property surrogate
+      alt = (typeof alt === 'string') ? {text: alt} : alt || {};
+      alt.text = alt.text || null;
+      alt.id = (alt.text) ? alt.id || 'qrcode-description' : null;
+
+      // Compose title property surrogate
+      title = (typeof title === 'string') ? {text: title} : title || {};
+      title.text = title.text || null;
+      title.id = (title.text) ? title.id || 'qrcode-title' : null;
+
+      var size = _this.getModuleCount() * cellSize + margin * 2;
+      var c, mc, r, mr, qrSvg='', rect;
+
+      rect = 'l' + cellSize + ',0 0,' + cellSize +
+        ' -' + cellSize + ',0 0,-' + cellSize + 'z ';
+
+      qrSvg += '<svg version="1.1" xmlns="http://www.w3.org/2000/svg"';
+      qrSvg += !opts.scalable ? ' width="' + size + 'px" height="' + size + 'px"' : '';
+      qrSvg += ' viewBox="0 0 ' + size + ' ' + size + '" ';
+      qrSvg += ' preserveAspectRatio="xMinYMin meet"';
+      qrSvg += (title.text || alt.text) ? ' role="img" aria-labelledby="' +
+          escapeXml([title.id, alt.id].join(' ').trim() ) + '"' : '';
+      qrSvg += '>';
+      qrSvg += (title.text) ? '<title id="' + escapeXml(title.id) + '">' +
+          escapeXml(title.text) + '</title>' : '';
+      qrSvg += (alt.text) ? '<description id="' + escapeXml(alt.id) + '">' +
+          escapeXml(alt.text) + '</description>' : '';
+      qrSvg += '<rect width="100%" height="100%" fill="white" cx="0" cy="0"/>';
+      qrSvg += '<path d="';
+
+      for (r = 0; r < _this.getModuleCount(); r += 1) {
+        mr = r * cellSize + margin;
+        for (c = 0; c < _this.getModuleCount(); c += 1) {
+          if (_this.isDark(r, c) ) {
+            mc = c*cellSize+margin;
+            qrSvg += 'M' + mc + ',' + mr + rect;
+          }
+        }
+      }
+
+      qrSvg += '" stroke="transparent" fill="black"/>';
+      qrSvg += '</svg>';
+
+      return qrSvg;
+    };
+
+    _this.createDataURL = function(cellSize, margin) {
+
+      cellSize = cellSize || 2;
+      margin = (typeof margin == 'undefined')? cellSize * 4 : margin;
+
+      var size = _this.getModuleCount() * cellSize + margin * 2;
+      var min = margin;
+      var max = size - margin;
+
+      return createDataURL(size, size, function(x, y) {
+        if (min <= x && x < max && min <= y && y < max) {
+          var c = Math.floor( (x - min) / cellSize);
+          var r = Math.floor( (y - min) / cellSize);
+          return _this.isDark(r, c)? 0 : 1;
+        } else {
+          return 1;
+        }
+      } );
+    };
+
+    _this.createImgTag = function(cellSize, margin, alt) {
+
+      cellSize = cellSize || 2;
+      margin = (typeof margin == 'undefined')? cellSize * 4 : margin;
+
+      var size = _this.getModuleCount() * cellSize + margin * 2;
+
+      var img = '';
+      img += '<img';
+      img += '\u0020src="';
+      img += _this.createDataURL(cellSize, margin);
+      img += '"';
+      img += '\u0020width="';
+      img += size;
+      img += '"';
+      img += '\u0020height="';
+      img += size;
+      img += '"';
+      if (alt) {
+        img += '\u0020alt="';
+        img += escapeXml(alt);
+        img += '"';
+      }
+      img += '/>';
+
+      return img;
+    };
+
+    var escapeXml = function(s) {
+      var escaped = '';
+      for (var i = 0; i < s.length; i += 1) {
+        var c = s.charAt(i);
+        switch(c) {
+        case '<': escaped += '&lt;'; break;
+        case '>': escaped += '&gt;'; break;
+        case '&': escaped += '&amp;'; break;
+        case '"': escaped += '&quot;'; break;
+        default : escaped += c; break;
+        }
+      }
+      return escaped;
+    };
+
+    var _createHalfASCII = function(margin) {
+      var cellSize = 1;
+      margin = (typeof margin == 'undefined')? cellSize * 2 : margin;
+
+      var size = _this.getModuleCount() * cellSize + margin * 2;
+      var min = margin;
+      var max = size - margin;
+
+      var y, x, r1, r2, p;
+
+      var blocks = {
+        '██': '█',
+        '█ ': '▀',
+        ' █': '▄',
+        '  ': ' '
+      };
+
+      var blocksLastLineNoMargin = {
+        '██': '▀',
+        '█ ': '▀',
+        ' █': ' ',
+        '  ': ' '
+      };
+
+      var ascii = '';
+      for (y = 0; y < size; y += 2) {
+        r1 = Math.floor((y - min) / cellSize);
+        r2 = Math.floor((y + 1 - min) / cellSize);
+        for (x = 0; x < size; x += 1) {
+          p = '█';
+
+          if (min <= x && x < max && min <= y && y < max && _this.isDark(r1, Math.floor((x - min) / cellSize))) {
+            p = ' ';
+          }
+
+          if (min <= x && x < max && min <= y+1 && y+1 < max && _this.isDark(r2, Math.floor((x - min) / cellSize))) {
+            p += ' ';
+          }
+          else {
+            p += '█';
+          }
+
+          // Output 2 characters per pixel, to create full square. 1 character per pixels gives only half width of square.
+          ascii += (margin < 1 && y+1 >= max) ? blocksLastLineNoMargin[p] : blocks[p];
+        }
+
+        ascii += '\n';
+      }
+
+      if (size % 2 && margin > 0) {
+        return ascii.substring(0, ascii.length - size - 1) + Array(size+1).join('▀');
+      }
+
+      return ascii.substring(0, ascii.length-1);
+    };
+
+    _this.createASCII = function(cellSize, margin) {
+      cellSize = cellSize || 1;
+
+      if (cellSize < 2) {
+        return _createHalfASCII(margin);
+      }
+
+      cellSize -= 1;
+      margin = (typeof margin == 'undefined')? cellSize * 2 : margin;
+
+      var size = _this.getModuleCount() * cellSize + margin * 2;
+      var min = margin;
+      var max = size - margin;
+
+      var y, x, r, p;
+
+      var white = Array(cellSize+1).join('██');
+      var black = Array(cellSize+1).join('  ');
+
+      var ascii = '';
+      var line = '';
+      for (y = 0; y < size; y += 1) {
+        r = Math.floor( (y - min) / cellSize);
+        line = '';
+        for (x = 0; x < size; x += 1) {
+          p = 1;
+
+          if (min <= x && x < max && min <= y && y < max && _this.isDark(r, Math.floor((x - min) / cellSize))) {
+            p = 0;
+          }
+
+          // Output 2 characters per pixel, to create full square. 1 character per pixels gives only half width of square.
+          line += p ? white : black;
+        }
+
+        for (r = 0; r < cellSize; r += 1) {
+          ascii += line + '\n';
+        }
+      }
+
+      return ascii.substring(0, ascii.length-1);
+    };
+
+    _this.renderTo2dContext = function(context, cellSize) {
+      cellSize = cellSize || 2;
+      var length = _this.getModuleCount();
+      for (var row = 0; row < length; row++) {
+        for (var col = 0; col < length; col++) {
+          context.fillStyle = _this.isDark(row, col) ? 'black' : 'white';
+          context.fillRect(row * cellSize, col * cellSize, cellSize, cellSize);
+        }
+      }
+    }
+
+    return _this;
+  };
+
+  //---------------------------------------------------------------------
+  // qrcode.stringToBytes
+  //---------------------------------------------------------------------
+
+  qrcode.stringToBytesFuncs = {
+    'default' : function(s) {
+      var bytes = [];
+      for (var i = 0; i < s.length; i += 1) {
+        var c = s.charCodeAt(i);
+        bytes.push(c & 0xff);
+      }
+      return bytes;
+    }
+  };
+
+  qrcode.stringToBytes = qrcode.stringToBytesFuncs['default'];
+
+  //---------------------------------------------------------------------
+  // qrcode.createStringToBytes
+  //---------------------------------------------------------------------
+
+  /**
+   * @param unicodeData base64 string of byte array.
+   * [16bit Unicode],[16bit Bytes], ...
+   * @param numChars
+   */
+  qrcode.createStringToBytes = function(unicodeData, numChars) {
+
+    // create conversion map.
+
+    var unicodeMap = function() {
+
+      var bin = base64DecodeInputStream(unicodeData);
+      var read = function() {
+        var b = bin.read();
+        if (b == -1) throw 'eof';
+        return b;
+      };
+
+      var count = 0;
+      var unicodeMap = {};
+      while (true) {
+        var b0 = bin.read();
+        if (b0 == -1) break;
+        var b1 = read();
+        var b2 = read();
+        var b3 = read();
+        var k = String.fromCharCode( (b0 << 8) | b1);
+        var v = (b2 << 8) | b3;
+        unicodeMap[k] = v;
+        count += 1;
+      }
+      if (count != numChars) {
+        throw count + ' != ' + numChars;
+      }
+
+      return unicodeMap;
+    }();
+
+    var unknownChar = '?'.charCodeAt(0);
+
+    return function(s) {
+      var bytes = [];
+      for (var i = 0; i < s.length; i += 1) {
+        var c = s.charCodeAt(i);
+        if (c < 128) {
+          bytes.push(c);
+        } else {
+          var b = unicodeMap[s.charAt(i)];
+          if (typeof b == 'number') {
+            if ( (b & 0xff) == b) {
+              // 1byte
+              bytes.push(b);
+            } else {
+              // 2bytes
+              bytes.push(b >>> 8);
+              bytes.push(b & 0xff);
+            }
+          } else {
+            bytes.push(unknownChar);
+          }
+        }
+      }
+      return bytes;
+    };
+  };
+
+  //---------------------------------------------------------------------
+  // QRMode
+  //---------------------------------------------------------------------
+
+  var QRMode = {
+    MODE_NUMBER :    1 << 0,
+    MODE_ALPHA_NUM : 1 << 1,
+    MODE_8BIT_BYTE : 1 << 2,
+    MODE_KANJI :     1 << 3
+  };
+
+  //---------------------------------------------------------------------
+  // QRErrorCorrectionLevel
+  //---------------------------------------------------------------------
+
+  var QRErrorCorrectionLevel = {
+    L : 1,
+    M : 0,
+    Q : 3,
+    H : 2
+  };
+
+  //---------------------------------------------------------------------
+  // QRMaskPattern
+  //---------------------------------------------------------------------
+
+  var QRMaskPattern = {
+    PATTERN000 : 0,
+    PATTERN001 : 1,
+    PATTERN010 : 2,
+    PATTERN011 : 3,
+    PATTERN100 : 4,
+    PATTERN101 : 5,
+    PATTERN110 : 6,
+    PATTERN111 : 7
+  };
+
+  //---------------------------------------------------------------------
+  // QRUtil
+  //---------------------------------------------------------------------
+
+  var QRUtil = function() {
+
+    var PATTERN_POSITION_TABLE = [
+      [],
+      [6, 18],
+      [6, 22],
+      [6, 26],
+      [6, 30],
+      [6, 34],
+      [6, 22, 38],
+      [6, 24, 42],
+      [6, 26, 46],
+      [6, 28, 50],
+      [6, 30, 54],
+      [6, 32, 58],
+      [6, 34, 62],
+      [6, 26, 46, 66],
+      [6, 26, 48, 70],
+      [6, 26, 50, 74],
+      [6, 30, 54, 78],
+      [6, 30, 56, 82],
+      [6, 30, 58, 86],
+      [6, 34, 62, 90],
+      [6, 28, 50, 72, 94],
+      [6, 26, 50, 74, 98],
+      [6, 30, 54, 78, 102],
+      [6, 28, 54, 80, 106],
+      [6, 32, 58, 84, 110],
+      [6, 30, 58, 86, 114],
+      [6, 34, 62, 90, 118],
+      [6, 26, 50, 74, 98, 122],
+      [6, 30, 54, 78, 102, 126],
+      [6, 26, 52, 78, 104, 130],
+      [6, 30, 56, 82, 108, 134],
+      [6, 34, 60, 86, 112, 138],
+      [6, 30, 58, 86, 114, 142],
+      [6, 34, 62, 90, 118, 146],
+      [6, 30, 54, 78, 102, 126, 150],
+      [6, 24, 50, 76, 102, 128, 154],
+      [6, 28, 54, 80, 106, 132, 158],
+      [6, 32, 58, 84, 110, 136, 162],
+      [6, 26, 54, 82, 110, 138, 166],
+      [6, 30, 58, 86, 114, 142, 170]
+    ];
+    var G15 = (1 << 10) | (1 << 8) | (1 << 5) | (1 << 4) | (1 << 2) | (1 << 1) | (1 << 0);
+    var G18 = (1 << 12) | (1 << 11) | (1 << 10) | (1 << 9) | (1 << 8) | (1 << 5) | (1 << 2) | (1 << 0);
+    var G15_MASK = (1 << 14) | (1 << 12) | (1 << 10) | (1 << 4) | (1 << 1);
+
+    var _this = {};
+
+    var getBCHDigit = function(data) {
+      var digit = 0;
+      while (data != 0) {
+        digit += 1;
+        data >>>= 1;
+      }
+      return digit;
+    };
+
+    _this.getBCHTypeInfo = function(data) {
+      var d = data << 10;
+      while (getBCHDigit(d) - getBCHDigit(G15) >= 0) {
+        d ^= (G15 << (getBCHDigit(d) - getBCHDigit(G15) ) );
+      }
+      return ( (data << 10) | d) ^ G15_MASK;
+    };
+
+    _this.getBCHTypeNumber = function(data) {
+      var d = data << 12;
+      while (getBCHDigit(d) - getBCHDigit(G18) >= 0) {
+        d ^= (G18 << (getBCHDigit(d) - getBCHDigit(G18) ) );
+      }
+      return (data << 12) | d;
+    };
+
+    _this.getPatternPosition = function(typeNumber) {
+      return PATTERN_POSITION_TABLE[typeNumber - 1];
+    };
+
+    _this.getMaskFunction = function(maskPattern) {
+
+      switch (maskPattern) {
+
+      case QRMaskPattern.PATTERN000 :
+        return function(i, j) { return (i + j) % 2 == 0; };
+      case QRMaskPattern.PATTERN001 :
+        return function(i, j) { return i % 2 == 0; };
+      case QRMaskPattern.PATTERN010 :
+        return function(i, j) { return j % 3 == 0; };
+      case QRMaskPattern.PATTERN011 :
+        return function(i, j) { return (i + j) % 3 == 0; };
+      case QRMaskPattern.PATTERN100 :
+        return function(i, j) { return (Math.floor(i / 2) + Math.floor(j / 3) ) % 2 == 0; };
+      case QRMaskPattern.PATTERN101 :
+        return function(i, j) { return (i * j) % 2 + (i * j) % 3 == 0; };
+      case QRMaskPattern.PATTERN110 :
+        return function(i, j) { return ( (i * j) % 2 + (i * j) % 3) % 2 == 0; };
+      case QRMaskPattern.PATTERN111 :
+        return function(i, j) { return ( (i * j) % 3 + (i + j) % 2) % 2 == 0; };
+
+      default :
+        throw 'bad maskPattern:' + maskPattern;
+      }
+    };
+
+    _this.getErrorCorrectPolynomial = function(errorCorrectLength) {
+      var a = qrPolynomial([1], 0);
+      for (var i = 0; i < errorCorrectLength; i += 1) {
+        a = a.multiply(qrPolynomial([1, QRMath.gexp(i)], 0) );
+      }
+      return a;
+    };
+
+    _this.getLengthInBits = function(mode, type) {
+
+      if (1 <= type && type < 10) {
+
+        // 1 - 9
+
+        switch(mode) {
+        case QRMode.MODE_NUMBER    : return 10;
+        case QRMode.MODE_ALPHA_NUM : return 9;
+        case QRMode.MODE_8BIT_BYTE : return 8;
+        case QRMode.MODE_KANJI     : return 8;
+        default :
+          throw 'mode:' + mode;
+        }
+
+      } else if (type < 27) {
+
+        // 10 - 26
+
+        switch(mode) {
+        case QRMode.MODE_NUMBER    : return 12;
+        case QRMode.MODE_ALPHA_NUM : return 11;
+        case QRMode.MODE_8BIT_BYTE : return 16;
+        case QRMode.MODE_KANJI     : return 10;
+        default :
+          throw 'mode:' + mode;
+        }
+
+      } else if (type < 41) {
+
+        // 27 - 40
+
+        switch(mode) {
+        case QRMode.MODE_NUMBER    : return 14;
+        case QRMode.MODE_ALPHA_NUM : return 13;
+        case QRMode.MODE_8BIT_BYTE : return 16;
+        case QRMode.MODE_KANJI     : return 12;
+        default :
+          throw 'mode:' + mode;
+        }
+
+      } else {
+        throw 'type:' + type;
+      }
+    };
+
+    _this.getLostPoint = function(qrcode) {
+
+      var moduleCount = qrcode.getModuleCount();
+
+      var lostPoint = 0;
+
+      // LEVEL1
+
+      for (var row = 0; row < moduleCount; row += 1) {
+        for (var col = 0; col < moduleCount; col += 1) {
+
+          var sameCount = 0;
+          var dark = qrcode.isDark(row, col);
+
+          for (var r = -1; r <= 1; r += 1) {
+
+            if (row + r < 0 || moduleCount <= row + r) {
+              continue;
+            }
+
+            for (var c = -1; c <= 1; c += 1) {
+
+              if (col + c < 0 || moduleCount <= col + c) {
+                continue;
+              }
+
+              if (r == 0 && c == 0) {
+                continue;
+              }
+
+              if (dark == qrcode.isDark(row + r, col + c) ) {
+                sameCount += 1;
+              }
+            }
+          }
+
+          if (sameCount > 5) {
+            lostPoint += (3 + sameCount - 5);
+          }
+        }
+      };
+
+      // LEVEL2
+
+      for (var row = 0; row < moduleCount - 1; row += 1) {
+        for (var col = 0; col < moduleCount - 1; col += 1) {
+          var count = 0;
+          if (qrcode.isDark(row, col) ) count += 1;
+          if (qrcode.isDark(row + 1, col) ) count += 1;
+          if (qrcode.isDark(row, col + 1) ) count += 1;
+          if (qrcode.isDark(row + 1, col + 1) ) count += 1;
+          if (count == 0 || count == 4) {
+            lostPoint += 3;
+          }
+        }
+      }
+
+      // LEVEL3
+
+      for (var row = 0; row < moduleCount; row += 1) {
+        for (var col = 0; col < moduleCount - 6; col += 1) {
+          if (qrcode.isDark(row, col)
+              && !qrcode.isDark(row, col + 1)
+              &&  qrcode.isDark(row, col + 2)
+              &&  qrcode.isDark(row, col + 3)
+              &&  qrcode.isDark(row, col + 4)
+              && !qrcode.isDark(row, col + 5)
+              &&  qrcode.isDark(row, col + 6) ) {
+            lostPoint += 40;
+          }
+        }
+      }
+
+      for (var col = 0; col < moduleCount; col += 1) {
+        for (var row = 0; row < moduleCount - 6; row += 1) {
+          if (qrcode.isDark(row, col)
+              && !qrcode.isDark(row + 1, col)
+              &&  qrcode.isDark(row + 2, col)
+              &&  qrcode.isDark(row + 3, col)
+              &&  qrcode.isDark(row + 4, col)
+              && !qrcode.isDark(row + 5, col)
+              &&  qrcode.isDark(row + 6, col) ) {
+            lostPoint += 40;
+          }
+        }
+      }
+
+      // LEVEL4
+
+      var darkCount = 0;
+
+      for (var col = 0; col < moduleCount; col += 1) {
+        for (var row = 0; row < moduleCount; row += 1) {
+          if (qrcode.isDark(row, col) ) {
+            darkCount += 1;
+          }
+        }
+      }
+
+      var ratio = Math.abs(100 * darkCount / moduleCount / moduleCount - 50) / 5;
+      lostPoint += ratio * 10;
+
+      return lostPoint;
+    };
+
+    return _this;
+  }();
+
+  //---------------------------------------------------------------------
+  // QRMath
+  //---------------------------------------------------------------------
+
+  var QRMath = function() {
+
+    var EXP_TABLE = new Array(256);
+    var LOG_TABLE = new Array(256);
+
+    // initialize tables
+    for (var i = 0; i < 8; i += 1) {
+      EXP_TABLE[i] = 1 << i;
+    }
+    for (var i = 8; i < 256; i += 1) {
+      EXP_TABLE[i] = EXP_TABLE[i - 4]
+        ^ EXP_TABLE[i - 5]
+        ^ EXP_TABLE[i - 6]
+        ^ EXP_TABLE[i - 8];
+    }
+    for (var i = 0; i < 255; i += 1) {
+      LOG_TABLE[EXP_TABLE[i] ] = i;
+    }
+
+    var _this = {};
+
+    _this.glog = function(n) {
+
+      if (n < 1) {
+        throw 'glog(' + n + ')';
+      }
+
+      return LOG_TABLE[n];
+    };
+
+    _this.gexp = function(n) {
+
+      while (n < 0) {
+        n += 255;
+      }
+
+      while (n >= 256) {
+        n -= 255;
+      }
+
+      return EXP_TABLE[n];
+    };
+
+    return _this;
+  }();
+
+  //---------------------------------------------------------------------
+  // qrPolynomial
+  //---------------------------------------------------------------------
+
+  function qrPolynomial(num, shift) {
+
+    if (typeof num.length == 'undefined') {
+      throw num.length + '/' + shift;
+    }
+
+    var _num = function() {
+      var offset = 0;
+      while (offset < num.length && num[offset] == 0) {
+        offset += 1;
+      }
+      var _num = new Array(num.length - offset + shift);
+      for (var i = 0; i < num.length - offset; i += 1) {
+        _num[i] = num[i + offset];
+      }
+      return _num;
+    }();
+
+    var _this = {};
+
+    _this.getAt = function(index) {
+      return _num[index];
+    };
+
+    _this.getLength = function() {
+      return _num.length;
+    };
+
+    _this.multiply = function(e) {
+
+      var num = new Array(_this.getLength() + e.getLength() - 1);
+
+      for (var i = 0; i < _this.getLength(); i += 1) {
+        for (var j = 0; j < e.getLength(); j += 1) {
+          num[i + j] ^= QRMath.gexp(QRMath.glog(_this.getAt(i) ) + QRMath.glog(e.getAt(j) ) );
+        }
+      }
+
+      return qrPolynomial(num, 0);
+    };
+
+    _this.mod = function(e) {
+
+      if (_this.getLength() - e.getLength() < 0) {
+        return _this;
+      }
+
+      var ratio = QRMath.glog(_this.getAt(0) ) - QRMath.glog(e.getAt(0) );
+
+      var num = new Array(_this.getLength() );
+      for (var i = 0; i < _this.getLength(); i += 1) {
+        num[i] = _this.getAt(i);
+      }
+
+      for (var i = 0; i < e.getLength(); i += 1) {
+        num[i] ^= QRMath.gexp(QRMath.glog(e.getAt(i) ) + ratio);
+      }
+
+      // recursive call
+      return qrPolynomial(num, 0).mod(e);
+    };
+
+    return _this;
+  };
+
+  //---------------------------------------------------------------------
+  // QRRSBlock
+  //---------------------------------------------------------------------
+
+  var QRRSBlock = function() {
+
+    var RS_BLOCK_TABLE = [
+
+      // L
+      // M
+      // Q
+      // H
+
+      // 1
+      [1, 26, 19],
+      [1, 26, 16],
+      [1, 26, 13],
+      [1, 26, 9],
+
+      // 2
+      [1, 44, 34],
+      [1, 44, 28],
+      [1, 44, 22],
+      [1, 44, 16],
+
+      // 3
+      [1, 70, 55],
+      [1, 70, 44],
+      [2, 35, 17],
+      [2, 35, 13],
+
+      // 4
+      [1, 100, 80],
+      [2, 50, 32],
+      [2, 50, 24],
+      [4, 25, 9],
+
+      // 5
+      [1, 134, 108],
+      [2, 67, 43],
+      [2, 33, 15, 2, 34, 16],
+      [2, 33, 11, 2, 34, 12],
+
+      // 6
+      [2, 86, 68],
+      [4, 43, 27],
+      [4, 43, 19],
+      [4, 43, 15],
+
+      // 7
+      [2, 98, 78],
+      [4, 49, 31],
+      [2, 32, 14, 4, 33, 15],
+      [4, 39, 13, 1, 40, 14],
+
+      // 8
+      [2, 121, 97],
+      [2, 60, 38, 2, 61, 39],
+      [4, 40, 18, 2, 41, 19],
+      [4, 40, 14, 2, 41, 15],
+
+      // 9
+      [2, 146, 116],
+      [3, 58, 36, 2, 59, 37],
+      [4, 36, 16, 4, 37, 17],
+      [4, 36, 12, 4, 37, 13],
+
+      // 10
+      [2, 86, 68, 2, 87, 69],
+      [4, 69, 43, 1, 70, 44],
+      [6, 43, 19, 2, 44, 20],
+      [6, 43, 15, 2, 44, 16],
+
+      // 11
+      [4, 101, 81],
+      [1, 80, 50, 4, 81, 51],
+      [4, 50, 22, 4, 51, 23],
+      [3, 36, 12, 8, 37, 13],
+
+      // 12
+      [2, 116, 92, 2, 117, 93],
+      [6, 58, 36, 2, 59, 37],
+      [4, 46, 20, 6, 47, 21],
+      [7, 42, 14, 4, 43, 15],
+
+      // 13
+      [4, 133, 107],
+      [8, 59, 37, 1, 60, 38],
+      [8, 44, 20, 4, 45, 21],
+      [12, 33, 11, 4, 34, 12],
+
+      // 14
+      [3, 145, 115, 1, 146, 116],
+      [4, 64, 40, 5, 65, 41],
+      [11, 36, 16, 5, 37, 17],
+      [11, 36, 12, 5, 37, 13],
+
+      // 15
+      [5, 109, 87, 1, 110, 88],
+      [5, 65, 41, 5, 66, 42],
+      [5, 54, 24, 7, 55, 25],
+      [11, 36, 12, 7, 37, 13],
+
+      // 16
+      [5, 122, 98, 1, 123, 99],
+      [7, 73, 45, 3, 74, 46],
+      [15, 43, 19, 2, 44, 20],
+      [3, 45, 15, 13, 46, 16],
+
+      // 17
+      [1, 135, 107, 5, 136, 108],
+      [10, 74, 46, 1, 75, 47],
+      [1, 50, 22, 15, 51, 23],
+      [2, 42, 14, 17, 43, 15],
+
+      // 18
+      [5, 150, 120, 1, 151, 121],
+      [9, 69, 43, 4, 70, 44],
+      [17, 50, 22, 1, 51, 23],
+      [2, 42, 14, 19, 43, 15],
+
+      // 19
+      [3, 141, 113, 4, 142, 114],
+      [3, 70, 44, 11, 71, 45],
+      [17, 47, 21, 4, 48, 22],
+      [9, 39, 13, 16, 40, 14],
+
+      // 20
+      [3, 135, 107, 5, 136, 108],
+      [3, 67, 41, 13, 68, 42],
+      [15, 54, 24, 5, 55, 25],
+      [15, 43, 15, 10, 44, 16],
+
+      // 21
+      [4, 144, 116, 4, 145, 117],
+      [17, 68, 42],
+      [17, 50, 22, 6, 51, 23],
+      [19, 46, 16, 6, 47, 17],
+
+      // 22
+      [2, 139, 111, 7, 140, 112],
+      [17, 74, 46],
+      [7, 54, 24, 16, 55, 25],
+      [34, 37, 13],
+
+      // 23
+      [4, 151, 121, 5, 152, 122],
+      [4, 75, 47, 14, 76, 48],
+      [11, 54, 24, 14, 55, 25],
+      [16, 45, 15, 14, 46, 16],
+
+      // 24
+      [6, 147, 117, 4, 148, 118],
+      [6, 73, 45, 14, 74, 46],
+      [11, 54, 24, 16, 55, 25],
+      [30, 46, 16, 2, 47, 17],
+
+      // 25
+      [8, 132, 106, 4, 133, 107],
+      [8, 75, 47, 13, 76, 48],
+      [7, 54, 24, 22, 55, 25],
+      [22, 45, 15, 13, 46, 16],
+
+      // 26
+      [10, 142, 114, 2, 143, 115],
+      [19, 74, 46, 4, 75, 47],
+      [28, 50, 22, 6, 51, 23],
+      [33, 46, 16, 4, 47, 17],
+
+      // 27
+      [8, 152, 122, 4, 153, 123],
+      [22, 73, 45, 3, 74, 46],
+      [8, 53, 23, 26, 54, 24],
+      [12, 45, 15, 28, 46, 16],
+
+      // 28
+      [3, 147, 117, 10, 148, 118],
+      [3, 73, 45, 23, 74, 46],
+      [4, 54, 24, 31, 55, 25],
+      [11, 45, 15, 31, 46, 16],
+
+      // 29
+      [7, 146, 116, 7, 147, 117],
+      [21, 73, 45, 7, 74, 46],
+      [1, 53, 23, 37, 54, 24],
+      [19, 45, 15, 26, 46, 16],
+
+      // 30
+      [5, 145, 115, 10, 146, 116],
+      [19, 75, 47, 10, 76, 48],
+      [15, 54, 24, 25, 55, 25],
+      [23, 45, 15, 25, 46, 16],
+
+      // 31
+      [13, 145, 115, 3, 146, 116],
+      [2, 74, 46, 29, 75, 47],
+      [42, 54, 24, 1, 55, 25],
+      [23, 45, 15, 28, 46, 16],
+
+      // 32
+      [17, 145, 115],
+      [10, 74, 46, 23, 75, 47],
+      [10, 54, 24, 35, 55, 25],
+      [19, 45, 15, 35, 46, 16],
+
+      // 33
+      [17, 145, 115, 1, 146, 116],
+      [14, 74, 46, 21, 75, 47],
+      [29, 54, 24, 19, 55, 25],
+      [11, 45, 15, 46, 46, 16],
+
+      // 34
+      [13, 145, 115, 6, 146, 116],
+      [14, 74, 46, 23, 75, 47],
+      [44, 54, 24, 7, 55, 25],
+      [59, 46, 16, 1, 47, 17],
+
+      // 35
+      [12, 151, 121, 7, 152, 122],
+      [12, 75, 47, 26, 76, 48],
+      [39, 54, 24, 14, 55, 25],
+      [22, 45, 15, 41, 46, 16],
+
+      // 36
+      [6, 151, 121, 14, 152, 122],
+      [6, 75, 47, 34, 76, 48],
+      [46, 54, 24, 10, 55, 25],
+      [2, 45, 15, 64, 46, 16],
+
+      // 37
+      [17, 152, 122, 4, 153, 123],
+      [29, 74, 46, 14, 75, 47],
+      [49, 54, 24, 10, 55, 25],
+      [24, 45, 15, 46, 46, 16],
+
+      // 38
+      [4, 152, 122, 18, 153, 123],
+      [13, 74, 46, 32, 75, 47],
+      [48, 54, 24, 14, 55, 25],
+      [42, 45, 15, 32, 46, 16],
+
+      // 39
+      [20, 147, 117, 4, 148, 118],
+      [40, 75, 47, 7, 76, 48],
+      [43, 54, 24, 22, 55, 25],
+      [10, 45, 15, 67, 46, 16],
+
+      // 40
+      [19, 148, 118, 6, 149, 119],
+      [18, 75, 47, 31, 76, 48],
+      [34, 54, 24, 34, 55, 25],
+      [20, 45, 15, 61, 46, 16]
+    ];
+
+    var qrRSBlock = function(totalCount, dataCount) {
+      var _this = {};
+      _this.totalCount = totalCount;
+      _this.dataCount = dataCount;
+      return _this;
+    };
+
+    var _this = {};
+
+    var getRsBlockTable = function(typeNumber, errorCorrectionLevel) {
+
+      switch(errorCorrectionLevel) {
+      case QRErrorCorrectionLevel.L :
+        return RS_BLOCK_TABLE[(typeNumber - 1) * 4 + 0];
+      case QRErrorCorrectionLevel.M :
+        return RS_BLOCK_TABLE[(typeNumber - 1) * 4 + 1];
+      case QRErrorCorrectionLevel.Q :
+        return RS_BLOCK_TABLE[(typeNumber - 1) * 4 + 2];
+      case QRErrorCorrectionLevel.H :
+        return RS_BLOCK_TABLE[(typeNumber - 1) * 4 + 3];
+      default :
+        return undefined;
+      }
+    };
+
+    _this.getRSBlocks = function(typeNumber, errorCorrectionLevel) {
+
+      var rsBlock = getRsBlockTable(typeNumber, errorCorrectionLevel);
+
+      if (typeof rsBlock == 'undefined') {
+        throw 'bad rs block @ typeNumber:' + typeNumber +
+            '/errorCorrectionLevel:' + errorCorrectionLevel;
+      }
+
+      var length = rsBlock.length / 3;
+
+      var list = [];
+
+      for (var i = 0; i < length; i += 1) {
+
+        var count = rsBlock[i * 3 + 0];
+        var totalCount = rsBlock[i * 3 + 1];
+        var dataCount = rsBlock[i * 3 + 2];
+
+        for (var j = 0; j < count; j += 1) {
+          list.push(qrRSBlock(totalCount, dataCount) );
+        }
+      }
+
+      return list;
+    };
+
+    return _this;
+  }();
+
+  //---------------------------------------------------------------------
+  // qrBitBuffer
+  //---------------------------------------------------------------------
+
+  var qrBitBuffer = function() {
+
+    var _buffer = [];
+    var _length = 0;
+
+    var _this = {};
+
+    _this.getBuffer = function() {
+      return _buffer;
+    };
+
+    _this.getAt = function(index) {
+      var bufIndex = Math.floor(index / 8);
+      return ( (_buffer[bufIndex] >>> (7 - index % 8) ) & 1) == 1;
+    };
+
+    _this.put = function(num, length) {
+      for (var i = 0; i < length; i += 1) {
+        _this.putBit( ( (num >>> (length - i - 1) ) & 1) == 1);
+      }
+    };
+
+    _this.getLengthInBits = function() {
+      return _length;
+    };
+
+    _this.putBit = function(bit) {
+
+      var bufIndex = Math.floor(_length / 8);
+      if (_buffer.length <= bufIndex) {
+        _buffer.push(0);
+      }
+
+      if (bit) {
+        _buffer[bufIndex] |= (0x80 >>> (_length % 8) );
+      }
+
+      _length += 1;
+    };
+
+    return _this;
+  };
+
+  //---------------------------------------------------------------------
+  // qrNumber
+  //---------------------------------------------------------------------
+
+  var qrNumber = function(data) {
+
+    var _mode = QRMode.MODE_NUMBER;
+    var _data = data;
+
+    var _this = {};
+
+    _this.getMode = function() {
+      return _mode;
+    };
+
+    _this.getLength = function(buffer) {
+      return _data.length;
+    };
+
+    _this.write = function(buffer) {
+
+      var data = _data;
+
+      var i = 0;
+
+      while (i + 2 < data.length) {
+        buffer.put(strToNum(data.substring(i, i + 3) ), 10);
+        i += 3;
+      }
+
+      if (i < data.length) {
+        if (data.length - i == 1) {
+          buffer.put(strToNum(data.substring(i, i + 1) ), 4);
+        } else if (data.length - i == 2) {
+          buffer.put(strToNum(data.substring(i, i + 2) ), 7);
+        }
+      }
+    };
+
+    var strToNum = function(s) {
+      var num = 0;
+      for (var i = 0; i < s.length; i += 1) {
+        num = num * 10 + chatToNum(s.charAt(i) );
+      }
+      return num;
+    };
+
+    var chatToNum = function(c) {
+      if ('0' <= c && c <= '9') {
+        return c.charCodeAt(0) - '0'.charCodeAt(0);
+      }
+      throw 'illegal char :' + c;
+    };
+
+    return _this;
+  };
+
+  //---------------------------------------------------------------------
+  // qrAlphaNum
+  //---------------------------------------------------------------------
+
+  var qrAlphaNum = function(data) {
+
+    var _mode = QRMode.MODE_ALPHA_NUM;
+    var _data = data;
+
+    var _this = {};
+
+    _this.getMode = function() {
+      return _mode;
+    };
+
+    _this.getLength = function(buffer) {
+      return _data.length;
+    };
+
+    _this.write = function(buffer) {
+
+      var s = _data;
+
+      var i = 0;
+
+      while (i + 1 < s.length) {
+        buffer.put(
+          getCode(s.charAt(i) ) * 45 +
+          getCode(s.charAt(i + 1) ), 11);
+        i += 2;
+      }
+
+      if (i < s.length) {
+        buffer.put(getCode(s.charAt(i) ), 6);
+      }
+    };
+
+    var getCode = function(c) {
+
+      if ('0' <= c && c <= '9') {
+        return c.charCodeAt(0) - '0'.charCodeAt(0);
+      } else if ('A' <= c && c <= 'Z') {
+        return c.charCodeAt(0) - 'A'.charCodeAt(0) + 10;
+      } else {
+        switch (c) {
+        case ' ' : return 36;
+        case '$' : return 37;
+        case '%' : return 38;
+        case '*' : return 39;
+        case '+' : return 40;
+        case '-' : return 41;
+        case '.' : return 42;
+        case '/' : return 43;
+        case ':' : return 44;
+        default :
+          throw 'illegal char :' + c;
+        }
+      }
+    };
+
+    return _this;
+  };
+
+  //---------------------------------------------------------------------
+  // qr8BitByte
+  //---------------------------------------------------------------------
+
+  var qr8BitByte = function(data) {
+
+    var _mode = QRMode.MODE_8BIT_BYTE;
+    var _data = data;
+    var _bytes = qrcode.stringToBytes(data);
+
+    var _this = {};
+
+    _this.getMode = function() {
+      return _mode;
+    };
+
+    _this.getLength = function(buffer) {
+      return _bytes.length;
+    };
+
+    _this.write = function(buffer) {
+      for (var i = 0; i < _bytes.length; i += 1) {
+        buffer.put(_bytes[i], 8);
+      }
+    };
+
+    return _this;
+  };
+
+  //---------------------------------------------------------------------
+  // qrKanji
+  //---------------------------------------------------------------------
+
+  var qrKanji = function(data) {
+
+    var _mode = QRMode.MODE_KANJI;
+    var _data = data;
+
+    var stringToBytes = qrcode.stringToBytesFuncs['SJIS'];
+    if (!stringToBytes) {
+      throw 'sjis not supported.';
+    }
+    !function(c, code) {
+      // self test for sjis support.
+      var test = stringToBytes(c);
+      if (test.length != 2 || ( (test[0] << 8) | test[1]) != code) {
+        throw 'sjis not supported.';
+      }
+    }('\u53cb', 0x9746);
+
+    var _bytes = stringToBytes(data);
+
+    var _this = {};
+
+    _this.getMode = function() {
+      return _mode;
+    };
+
+    _this.getLength = function(buffer) {
+      return ~~(_bytes.length / 2);
+    };
+
+    _this.write = function(buffer) {
+
+      var data = _bytes;
+
+      var i = 0;
+
+      while (i + 1 < data.length) {
+
+        var c = ( (0xff & data[i]) << 8) | (0xff & data[i + 1]);
+
+        if (0x8140 <= c && c <= 0x9FFC) {
+          c -= 0x8140;
+        } else if (0xE040 <= c && c <= 0xEBBF) {
+          c -= 0xC140;
+        } else {
+          throw 'illegal char at ' + (i + 1) + '/' + c;
+        }
+
+        c = ( (c >>> 8) & 0xff) * 0xC0 + (c & 0xff);
+
+        buffer.put(c, 13);
+
+        i += 2;
+      }
+
+      if (i < data.length) {
+        throw 'illegal char at ' + (i + 1);
+      }
+    };
+
+    return _this;
+  };
+
+  //=====================================================================
+  // GIF Support etc.
+  //
+
+  //---------------------------------------------------------------------
+  // byteArrayOutputStream
+  //---------------------------------------------------------------------
+
+  var byteArrayOutputStream = function() {
+
+    var _bytes = [];
+
+    var _this = {};
+
+    _this.writeByte = function(b) {
+      _bytes.push(b & 0xff);
+    };
+
+    _this.writeShort = function(i) {
+      _this.writeByte(i);
+      _this.writeByte(i >>> 8);
+    };
+
+    _this.writeBytes = function(b, off, len) {
+      off = off || 0;
+      len = len || b.length;
+      for (var i = 0; i < len; i += 1) {
+        _this.writeByte(b[i + off]);
+      }
+    };
+
+    _this.writeString = function(s) {
+      for (var i = 0; i < s.length; i += 1) {
+        _this.writeByte(s.charCodeAt(i) );
+      }
+    };
+
+    _this.toByteArray = function() {
+      return _bytes;
+    };
+
+    _this.toString = function() {
+      var s = '';
+      s += '[';
+      for (var i = 0; i < _bytes.length; i += 1) {
+        if (i > 0) {
+          s += ',';
+        }
+        s += _bytes[i];
+      }
+      s += ']';
+      return s;
+    };
+
+    return _this;
+  };
+
+  //---------------------------------------------------------------------
+  // base64EncodeOutputStream
+  //---------------------------------------------------------------------
+
+  var base64EncodeOutputStream = function() {
+
+    var _buffer = 0;
+    var _buflen = 0;
+    var _length = 0;
+    var _base64 = '';
+
+    var _this = {};
+
+    var writeEncoded = function(b) {
+      _base64 += String.fromCharCode(encode(b & 0x3f) );
+    };
+
+    var encode = function(n) {
+      if (n < 0) {
+        // error.
+      } else if (n < 26) {
+        return 0x41 + n;
+      } else if (n < 52) {
+        return 0x61 + (n - 26);
+      } else if (n < 62) {
+        return 0x30 + (n - 52);
+      } else if (n == 62) {
+        return 0x2b;
+      } else if (n == 63) {
+        return 0x2f;
+      }
+      throw 'n:' + n;
+    };
+
+    _this.writeByte = function(n) {
+
+      _buffer = (_buffer << 8) | (n & 0xff);
+      _buflen += 8;
+      _length += 1;
+
+      while (_buflen >= 6) {
+        writeEncoded(_buffer >>> (_buflen - 6) );
+        _buflen -= 6;
+      }
+    };
+
+    _this.flush = function() {
+
+      if (_buflen > 0) {
+        writeEncoded(_buffer << (6 - _buflen) );
+        _buffer = 0;
+        _buflen = 0;
+      }
+
+      if (_length % 3 != 0) {
+        // padding
+        var padlen = 3 - _length % 3;
+        for (var i = 0; i < padlen; i += 1) {
+          _base64 += '=';
+        }
+      }
+    };
+
+    _this.toString = function() {
+      return _base64;
+    };
+
+    return _this;
+  };
+
+  //---------------------------------------------------------------------
+  // base64DecodeInputStream
+  //---------------------------------------------------------------------
+
+  var base64DecodeInputStream = function(str) {
+
+    var _str = str;
+    var _pos = 0;
+    var _buffer = 0;
+    var _buflen = 0;
+
+    var _this = {};
+
+    _this.read = function() {
+
+      while (_buflen < 8) {
+
+        if (_pos >= _str.length) {
+          if (_buflen == 0) {
+            return -1;
+          }
+          throw 'unexpected end of file./' + _buflen;
+        }
+
+        var c = _str.charAt(_pos);
+        _pos += 1;
+
+        if (c == '=') {
+          _buflen = 0;
+          return -1;
+        } else if (c.match(/^\s$/) ) {
+          // ignore if whitespace.
+          continue;
+        }
+
+        _buffer = (_buffer << 6) | decode(c.charCodeAt(0) );
+        _buflen += 6;
+      }
+
+      var n = (_buffer >>> (_buflen - 8) ) & 0xff;
+      _buflen -= 8;
+      return n;
+    };
+
+    var decode = function(c) {
+      if (0x41 <= c && c <= 0x5a) {
+        return c - 0x41;
+      } else if (0x61 <= c && c <= 0x7a) {
+        return c - 0x61 + 26;
+      } else if (0x30 <= c && c <= 0x39) {
+        return c - 0x30 + 52;
+      } else if (c == 0x2b) {
+        return 62;
+      } else if (c == 0x2f) {
+        return 63;
+      } else {
+        throw 'c:' + c;
+      }
+    };
+
+    return _this;
+  };
+
+  //---------------------------------------------------------------------
+  // gifImage (B/W)
+  //---------------------------------------------------------------------
+
+  var gifImage = function(width, height) {
+
+    var _width = width;
+    var _height = height;
+    var _data = new Array(width * height);
+
+    var _this = {};
+
+    _this.setPixel = function(x, y, pixel) {
+      _data[y * _width + x] = pixel;
+    };
+
+    _this.write = function(out) {
+
+      //---------------------------------
+      // GIF Signature
+
+      out.writeString('GIF87a');
+
+      //---------------------------------
+      // Screen Descriptor
+
+      out.writeShort(_width);
+      out.writeShort(_height);
+
+      out.writeByte(0x80); // 2bit
+      out.writeByte(0);
+      out.writeByte(0);
+
+      //---------------------------------
+      // Global Color Map
+
+      // black
+      out.writeByte(0x00);
+      out.writeByte(0x00);
+      out.writeByte(0x00);
+
+      // white
+      out.writeByte(0xff);
+      out.writeByte(0xff);
+      out.writeByte(0xff);
+
+      //---------------------------------
+      // Image Descriptor
+
+      out.writeString(',');
+      out.writeShort(0);
+      out.writeShort(0);
+      out.writeShort(_width);
+      out.writeShort(_height);
+      out.writeByte(0);
+
+      //---------------------------------
+      // Local Color Map
+
+      //---------------------------------
+      // Raster Data
+
+      var lzwMinCodeSize = 2;
+      var raster = getLZWRaster(lzwMinCodeSize);
+
+      out.writeByte(lzwMinCodeSize);
+
+      var offset = 0;
+
+      while (raster.length - offset > 255) {
+        out.writeByte(255);
+        out.writeBytes(raster, offset, 255);
+        offset += 255;
+      }
+
+      out.writeByte(raster.length - offset);
+      out.writeBytes(raster, offset, raster.length - offset);
+      out.writeByte(0x00);
+
+      //---------------------------------
+      // GIF Terminator
+      out.writeString(';');
+    };
+
+    var bitOutputStream = function(out) {
+
+      var _out = out;
+      var _bitLength = 0;
+      var _bitBuffer = 0;
+
+      var _this = {};
+
+      _this.write = function(data, length) {
+
+        if ( (data >>> length) != 0) {
+          throw 'length over';
+        }
+
+        while (_bitLength + length >= 8) {
+          _out.writeByte(0xff & ( (data << _bitLength) | _bitBuffer) );
+          length -= (8 - _bitLength);
+          data >>>= (8 - _bitLength);
+          _bitBuffer = 0;
+          _bitLength = 0;
+        }
+
+        _bitBuffer = (data << _bitLength) | _bitBuffer;
+        _bitLength = _bitLength + length;
+      };
+
+      _this.flush = function() {
+        if (_bitLength > 0) {
+          _out.writeByte(_bitBuffer);
+        }
+      };
+
+      return _this;
+    };
+
+    var getLZWRaster = function(lzwMinCodeSize) {
+
+      var clearCode = 1 << lzwMinCodeSize;
+      var endCode = (1 << lzwMinCodeSize) + 1;
+      var bitLength = lzwMinCodeSize + 1;
+
+      // Setup LZWTable
+      var table = lzwTable();
+
+      for (var i = 0; i < clearCode; i += 1) {
+        table.add(String.fromCharCode(i) );
+      }
+      table.add(String.fromCharCode(clearCode) );
+      table.add(String.fromCharCode(endCode) );
+
+      var byteOut = byteArrayOutputStream();
+      var bitOut = bitOutputStream(byteOut);
+
+      // clear code
+      bitOut.write(clearCode, bitLength);
+
+      var dataIndex = 0;
+
+      var s = String.fromCharCode(_data[dataIndex]);
+      dataIndex += 1;
+
+      while (dataIndex < _data.length) {
+
+        var c = String.fromCharCode(_data[dataIndex]);
+        dataIndex += 1;
+
+        if (table.contains(s + c) ) {
+
+          s = s + c;
+
+        } else {
+
+          bitOut.write(table.indexOf(s), bitLength);
+
+          if (table.size() < 0xfff) {
+
+            if (table.size() == (1 << bitLength) ) {
+              bitLength += 1;
+            }
+
+            table.add(s + c);
+          }
+
+          s = c;
+        }
+      }
+
+      bitOut.write(table.indexOf(s), bitLength);
+
+      // end code
+      bitOut.write(endCode, bitLength);
+
+      bitOut.flush();
+
+      return byteOut.toByteArray();
+    };
+
+    var lzwTable = function() {
+
+      var _map = {};
+      var _size = 0;
+
+      var _this = {};
+
+      _this.add = function(key) {
+        if (_this.contains(key) ) {
+          throw 'dup key:' + key;
+        }
+        _map[key] = _size;
+        _size += 1;
+      };
+
+      _this.size = function() {
+        return _size;
+      };
+
+      _this.indexOf = function(key) {
+        return _map[key];
+      };
+
+      _this.contains = function(key) {
+        return typeof _map[key] != 'undefined';
+      };
+
+      return _this;
+    };
+
+    return _this;
+  };
+
+  var createDataURL = function(width, height, getPixel) {
+    var gif = gifImage(width, height);
+    for (var y = 0; y < height; y += 1) {
+      for (var x = 0; x < width; x += 1) {
+        gif.setPixel(x, y, getPixel(x, y) );
+      }
+    }
+
+    var b = byteArrayOutputStream();
+    gif.write(b);
+
+    var base64 = base64EncodeOutputStream();
+    var bytes = b.toByteArray();
+    for (var i = 0; i < bytes.length; i += 1) {
+      base64.writeByte(bytes[i]);
+    }
+    base64.flush();
+
+    return 'data:image/gif;base64,' + base64;
+  };
+
+  //---------------------------------------------------------------------
+  // returns qrcode function.
+
+  return qrcode;
+}();
+
+// multibyte support
+!function() {
+
+  qrcode.stringToBytesFuncs['UTF-8'] = function(s) {
+    // http://stackoverflow.com/questions/18729405/how-to-convert-utf8-string-to-byte-array
+    function toUTF8Array(str) {
+      var utf8 = [];
+      for (var i=0; i < str.length; i++) {
+        var charcode = str.charCodeAt(i);
+        if (charcode < 0x80) utf8.push(charcode);
+        else if (charcode < 0x800) {
+          utf8.push(0xc0 | (charcode >> 6),
+              0x80 | (charcode & 0x3f));
+        }
+        else if (charcode < 0xd800 || charcode >= 0xe000) {
+          utf8.push(0xe0 | (charcode >> 12),
+              0x80 | ((charcode>>6) & 0x3f),
+              0x80 | (charcode & 0x3f));
+        }
+        // surrogate pair
+        else {
+          i++;
+          // UTF-16 encodes 0x10000-0x10FFFF by
+          // subtracting 0x10000 and splitting the
+          // 20 bits of 0x0-0xFFFFF into two halves
+          charcode = 0x10000 + (((charcode & 0x3ff)<<10)
+            | (str.charCodeAt(i) & 0x3ff));
+          utf8.push(0xf0 | (charcode >>18),
+              0x80 | ((charcode>>12) & 0x3f),
+              0x80 | ((charcode>>6) & 0x3f),
+              0x80 | (charcode & 0x3f));
+        }
+      }
+      return utf8;
+    }
+    return toUTF8Array(s);
+  };
+
+}();
+
+(function (factory) {
+  if (typeof define === 'function' && define.amd) {
+      define([], factory);
+  } else if (typeof exports === 'object') {
+      module.exports = factory();
+  }
+}(function () {
+    return qrcode;
+}));
+
+</script>
+<script>window.AMBULANTE_CONFIG={API_BASE_URL:"",APP_URL:""};</script>
+<script>
+// Ambulante · frontend móvil del vendedor
+// Consume el backend FastAPI (backend/): cobros CoDi reales vía pey + SSE.
+// Regla del equipo: el frontend NUNCA marca una venta como pagada; solo el webhook verificado lo hace.
+{
+const $ = (s) => document.querySelector(s);
+const $$ = (s) => [...document.querySelectorAll(s)];
+const LS = {
+  perfil: "ambulante.perfil",
+  api: "ambulante.apiBaseUrl",
+  productos: "ambulante.productos.v2",
+  categorias: "ambulante.categorias",
+  descontados: "ambulante.pagosDescontados",
+  demoPagos: "ambulante.demoPagos.v2",
+  empleados: "ambulante.empleados",
+  vendiendo: "ambulante.vendiendo",
+  identidad: "ambulante.identidad",
+};
+const TZ = "America/Mexico_City";
+const COLORES = ["#d6006f", "#b0005b", "#e0338a", "#8c0049"]; // un solo color: tonos de rosa
+const EXPIRACION_S = 600;
+
+const leer = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
+const guardar = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const pesos = (n) => Number(n || 0).toLocaleString("es-MX", { style: "currency", currency: "MXN" });
+const centavos = (n) => Math.round(Number(n) * 100);
+const colorDe = (t) => COLORES[[...String(t)].reduce((a, c) => a + c.charCodeAt(0), 0) % COLORES.length];
+const diaMX = (d) => new Intl.DateTimeFormat("en-CA", { timeZone: TZ }).format(new Date(d));
+const horaMX = (d) => new Intl.DateTimeFormat("es-MX", { timeZone: TZ, hour: "2-digit", minute: "2-digit" }).format(new Date(d));
+
+let toastT;
+function toast(t) { const el = $("#toast"); el.textContent = t; el.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => (el.hidden = true), 2400); }
+
+// =====================================================================
+// Capa de datos
+//  - modo "backend": cobros por /api/payments/*. Productos por /api/products
+//    si el módulo de BD ya existe; si no (404), se guardan en este celular.
+//  - modo "demo": todo simulado en el navegador (para la vista previa).
+// =====================================================================
+const params = new URLSearchParams(location.search);
+if (params.get("api")) guardar(LS.api, params.get("api").replace(/\/+$/, ""));
+const estado = {
+  // URL del backend: ?api=…, la guardada en Conexión, config.js o, si no hay, el mismo servidor que sirve la app.
+  base: params.has("demo") ? "" : (leer(LS.api, null) ?? (window.AMBULANTE_CONFIG?.API_BASE_URL || (location.protocol.startsWith("http") ? location.origin : ""))).replace(/\/+$/, ""),
+  demo: false,
+  productosEnBackend: false,
+  ventasEnBackend: false,
+  backendCols: {},
+  salud: null,
+};
+
+class ErrorApi extends Error { constructor(msg, status, detalle) { super(msg); this.status = status; this.detalle = detalle; } }
+
+async function http(ruta, opt = {}) {
+  const r = await fetch(estado.base + ruta, {
+    ...opt,
+    headers: { "Content-Type": "application/json", Accept: "application/json" },
+    body: opt.body ? JSON.stringify(opt.body) : undefined,
+  });
+  if (r.status === 204) return null;
+  const datos = await r.json().catch(() => ({}));
+  if (!r.ok) {
+    const d = datos.detail;
+    const msg = typeof d === "string" ? d : Array.isArray(d) ? d.map((x) => x.msg).join(". ") : `Error ${r.status}`;
+    throw new ErrorApi(msg, r.status, d);
+  }
+  return datos;
+}
+
+async function detectarBackend() {
+  if (!estado.base) { estado.demo = true; return; }
+  try {
+    estado.salud = await http("/health");
+    estado.demo = false;
+  } catch {
+    estado.demo = true;
+    return;
+  }
+  for (const [nombre, ruta] of Object.entries(RUTAS)) {
+    try { await http(ruta); estado.backendCols[nombre] = true; } catch { estado.backendCols[nombre] = false; }
+  }
+  estado.productosEnBackend = !!estado.backendCols.productos;
+  try { await http("/api/sales/today"); estado.ventasEnBackend = true; } catch (e) { estado.ventasEnBackend = false; }
+}
+
+// ---------- productos ----------
+const CATEGORIAS_EJEMPLO = [
+  { id: "c_antojitos", nombre: "Antojitos", marca: "Casera", descripcion: "Hechos al momento en el puesto." },
+  { id: "c_bebidas", nombre: "Bebidas", marca: "Aguas Lupita", descripcion: "Aguas frescas del día, vaso de 500 ml." },
+  { id: "c_pruebas", nombre: "Pruebas", marca: "Ambulante", descripcion: "Productos para probar el cobro CoDi." },
+];
+const PRODUCTOS_EJEMPLO = [
+  { id: "PRB-001", categoria_id: "c_pruebas", name: "Producto de prueba", price: "0.01", stock: 50, description: "Cobro de un centavo para probar CoDi en vivo." },
+  { id: "TAC-001", categoria_id: "c_antojitos", name: "Taco al pastor", price: "18.50", stock: 40, description: "Tortilla de maíz con carne al pastor, piña, cebolla y cilantro. Salsa verde o roja." },
+  { id: "QUE-001", categoria_id: "c_antojitos", name: "Quesadilla", price: "25.00", stock: 20, description: "Tortilla de maíz hecha a mano con queso Oaxaca. Pregunta por flor de calabaza o champiñones." },
+  { id: "ELO-001", categoria_id: "c_antojitos", name: "Elote preparado", price: "35.00", stock: 3, stock_min: 5, description: "Elote hervido con mayonesa, queso cotija, chile en polvo y limón." },
+  { id: "AGU-001", categoria_id: "c_bebidas", name: "Agua de horchata", price: "20.00", stock: 15, description: "Arroz, canela y un toque de vainilla, con hielo." },
+];
+const RE_ID = /^[A-Z0-9][A-Z0-9-]{1,19}$/;
+const normProd = (p) => ({ id: String(p.id), categoria_id: p.categoria_id ?? null, name: p.name, description: p.description ?? "", price: Number(p.price), stock: Number(p.stock ?? 0), stock_min: Number(p.stock_min ?? 5), active: p.active !== false, ultima_entrada: p.ultima_entrada ?? null });
+const bajo = (p) => p.stock > 0 && p.stock <= p.stock_min;
+
+// =====================================================================
+// Datos del equipo: puesto, categorías, productos, empleados y ventas demo.
+// Cada colección vive en uno de estos lugares, el primero que esté disponible:
+//  - "backend": /api/<colección> del backend: todos los celulares del equipo ven lo mismo,
+//  - "local":   este celular (modo demo o backend sin esas rutas).
+// =====================================================================
+const RUTAS = { productos: "/api/products", categorias: "/api/categories", empleados: "/api/employees", equipo: "/api/team", cortes: "/api/cortes" };
+class Coleccion {
+  constructor(nombre, lsKey, semilla) { Object.assign(this, { nombre, lsKey, semilla, items: [], modo: "local", alCambiar: null }); }
+  async iniciar() {
+    if (RUTAS[this.nombre] && estado.backendCols[this.nombre]) {
+      this.modo = "backend";
+      this.items = await http(RUTAS[this.nombre]);
+      return;
+    }
+    this.modo = "local";
+    let l = leer(this.lsKey, null);
+    if (!l) { l = structuredClone(this.semilla || []); guardar(this.lsKey, l); }
+    this.items = l;
+  }
+  // Con backend, trae lo que cambiaron otros celulares del equipo.
+  async refrescar() {
+    if (this.modo !== "backend") return false;
+    const nuevos = await http(RUTAS[this.nombre]);
+    const cambio = JSON.stringify(nuevos) !== JSON.stringify(this.items);
+    this.items = nuevos;
+    return cambio;
+  }
+  lista() { return this.items; }
+  buscar(id) { return this.items.find((x) => x.id === id); }
+  async poner(doc) {
+    const i = this.items.findIndex((x) => x.id === doc.id);
+    if (this.modo === "backend") {
+      const r = await http(i < 0 ? RUTAS[this.nombre] : `${RUTAS[this.nombre]}/${encodeURIComponent(doc.id)}`, { method: i < 0 ? "POST" : "PATCH", body: doc });
+      doc = { ...doc, ...(r || {}) };
+    }
+    const k = this.items.findIndex((x) => x.id === doc.id);
+    k < 0 ? this.items.push(doc) : (this.items[k] = doc);
+    if (this.modo === "local") guardar(this.lsKey, this.items);
+    return doc;
+  }
+  async quitar(id) {
+    if (this.modo === "backend") await http(`${RUTAS[this.nombre]}/${encodeURIComponent(id)}`, { method: "DELETE" });
+    this.items = this.items.filter((x) => x.id !== id);
+    if (this.modo === "local") guardar(this.lsKey, this.items);
+  }
+}
+const cols = {
+  equipo: new Coleccion("equipo", "ambulante.equipo", []),               // doc "puesto": datos del dueño
+  categorias: new Coleccion("categorias", LS.categorias, CATEGORIAS_EJEMPLO),
+  productos: new Coleccion("productos", LS.productos, PRODUCTOS_EJEMPLO.map((p) => ({ ...p, active: true }))),
+  empleados: new Coleccion("empleados", LS.empleados, []),
+  cortes: new Coleccion("cortes", "ambulante.cortes", []),              // cortes de caja guardados al cerrar
+  ventas: new Coleccion("ventas", LS.demoPagos, []),                     // solo modo demo (las reales viven en /api/payments)
+};
+
+const Categorias = {
+  listar: () => cols.categorias.lista(),
+  guardar: (c) => cols.categorias.poner(c),
+  borrar: (id) => cols.categorias.quitar(id),
+};
+
+const Productos = {
+  async listar() {
+    if (cols.productos.modo === "backend") cols.productos.items = await http(RUTAS.productos);
+    return cols.productos.lista().map(normProd).filter((p) => p.active);
+  },
+  async crear(p) {
+    if (cols.productos.modo !== "backend" && cols.productos.buscar(p.id)) throw new ErrorApi("Ese ID ya existe", 409, { id: "Ese ID ya lo usa otro producto" });
+    return normProd(await cols.productos.poner({ ...p, active: true, created_at: new Date().toISOString() }));
+  },
+  async editar(id, cambios) {
+    return normProd(await cols.productos.poner({ ...cols.productos.buscar(id), ...cambios, id, updated_at: new Date().toISOString() }));
+  },
+  borrar: (id) => cols.productos.quitar(id),
+  // Sin módulo de BD: descuenta stock UNA vez por cobro y solo después de que
+  // el backend confirma "paid" (webhook verificado). Con BD lo hace on_payment_confirmed.
+  async descontarLocal(pago) {
+    if (cols.productos.modo === "backend") return;
+    const hechos = leer(LS.descontados, []);
+    if (hechos.includes(pago.payment_id)) return;
+    guardar(LS.descontados, [...hechos, pago.payment_id].slice(-500));
+    for (const it of pago.items || []) {
+      const p = cols.productos.buscar(it.product_id);
+      if (p) await cols.productos.poner({ ...p, stock: Math.max(0, Number(p.stock) - it.quantity) });
+    }
+  },
+};
+
+// ---------- cobros CoDi ----------
+const Cobros = {
+  async crear(cuerpo) {
+    if (estado.demo) return Demo.crear(cuerpo);
+    return http("/api/payments/codi", { method: "POST", body: cuerpo });
+  },
+  async consultar(id) {
+    if (estado.demo) return Demo.consultar(id);
+    return http(`/api/payments/${encodeURIComponent(id)}`);
+  },
+  // Escucha el estado en vivo: SSE y, si falla, polling cada 2 s.
+  escuchar(id, alCambiar) {
+    if (estado.demo) return Demo.escuchar(id, alCambiar);
+    let es = null, poll = null, fin = false;
+    const terminar = () => { fin = true; es?.close(); clearInterval(poll); };
+    const manejar = (p) => { if (fin) return; alCambiar(p); if (p.status !== "pending") terminar(); };
+    const iniciarPolling = () => {
+      if (poll || fin) return;
+      poll = setInterval(async () => { try { manejar(await Cobros.consultar(id)); } catch {} }, 2000);
+    };
+    try {
+      es = new EventSource(`${estado.base}/api/payments/${encodeURIComponent(id)}/events`);
+      es.addEventListener("status", (e) => manejar(JSON.parse(e.data)));
+      es.onerror = () => { es.close(); iniciarPolling(); };
+    } catch { iniciarPolling(); }
+    return terminar;
+  },
+  async pagadosHoy() {
+    if (estado.ventasEnBackend) {
+      const r = await http("/api/sales/today");
+      const ventas = r.sales || r.items || r.payments || [];
+      return { ventas, total: Number(r.total_sold ?? ventas.reduce((a, v) => a + Number(v.amount), 0)), n: r.count ?? ventas.length };
+    }
+    const todos = estado.demo ? Demo.listar("paid") : await http("/api/payments?status=paid&limit=500");
+    const hoy = diaMX(new Date());
+    const ventas = todos.filter((p) => p.paid_at && diaMX(p.paid_at) === hoy).sort((a, b) => new Date(b.paid_at) - new Date(a.paid_at));
+    return { ventas, total: ventas.reduce((a, v) => a + Number(v.amount), 0), n: ventas.length };
+  },
+  // Para el corte: cobros pagados (confirmados por el banco) y pendientes desde que se abrió el negocio.
+  async desde(iso) {
+    const t = Math.floor(+new Date(iso) / 1000) * 1000; // el banco guarda paid_at sin milisegundos
+    const [pagados, pendientes] = estado.demo
+      ? [Demo.listar("paid"), Demo.listar("pending")]
+      : await Promise.all([http("/api/payments?status=paid&limit=500"), http("/api/payments?status=pending&limit=500").catch(() => [])]);
+    return {
+      pagados: pagados.filter((p) => p.paid_at && +new Date(p.paid_at) >= t),
+      pendientes: pendientes.filter((p) => +new Date(p.created_at) >= t && (!p.expires_at || +new Date(p.expires_at) > Date.now())),
+    };
+  },
+};
+
+// ---------- modo demo (solo vista previa, sin dinero real) ----------
+const Demo = {
+  imagenes: new Map(), // el QR falso solo vive en memoria
+  crear(c) {
+    const amount = c.items.reduce((a, it) => a + centavos(it.unit_price) * it.quantity, 0) / 100;
+    const ahora = new Date();
+    const p = {
+      id: "pay_demo_" + Math.random().toString(36).slice(2, 10), sale_id: "sale_demo",
+      codi_qr_id: "demo", num_ref: String(Math.floor(Math.random() * 9e6) + 1e6).slice(0, 7),
+      amount: amount.toFixed(2), currency: "MXN", concept: c.concept, status: "pending",
+      items: c.items, metadata: c.metadata || {},
+      created_at: ahora.toISOString(), expires_at: new Date(+ahora + c.expiration_seconds * 1000).toISOString(), paid_at: null,
+    };
+    p.payment_id = p.id;
+    this.imagenes.set(p.id, qrFalso());
+    return cols.ventas.poner(p).then(() => new Promise((ok) => setTimeout(() => ok(this.consultar(p.id)), 700)));
+  },
+  consultar(id) {
+    const p = cols.ventas.buscar(id);
+    return p && { ...structuredClone(p), payment_id: p.id, qr_image_data_url: this.imagenes.get(id) };
+  },
+  listar(st) { return cols.ventas.lista().filter((p) => p.status === st).map((p) => ({ ...p, payment_id: p.id })); },
+  // En demo el "banco" confirma solo a los 7 s, para mostrar la transición en vivo.
+  escuchar(id, alCambiar) {
+    const t = setTimeout(async () => {
+      const p = cols.ventas.buscar(id);
+      if (!p || p.status !== "pending") return;
+      await cols.ventas.poner({ ...p, status: "paid", paid_at: new Date().toISOString(), transaction_id: "txn_demo" });
+      alCambiar(this.consultar(id));
+    }, 7000);
+    return () => clearTimeout(t);
+  },
+};
+function qrFalso() { // patrón tipo QR SOLO para demo (no se puede pagar)
+  const n = 25, c = [];
+  let s = Math.floor(Math.random() * 1e9);
+  const rnd = () => ((s = (s * 1103515245 + 12345) % 2147483648) / 2147483648);
+  const ojo = (x, y) => c.push(`<path d="M${x} ${y}h7v7h-7z M${x + 1} ${y + 1}v5h5v-5z M${x + 2} ${y + 2}h3v3h-3z" fill-rule="evenodd"/>`);
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+    const enOjo = (x < 8 && y < 8) || (x > n - 9 && y < 8) || (x < 8 && y > n - 9);
+    if (!enOjo && rnd() > 0.5) c.push(`<rect x="${x}" y="${y}" width="1" height="1"/>`);
+  }
+  ojo(0, 0); ojo(n - 7, 0); ojo(0, n - 7);
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-1 -1 ${n + 2} ${n + 2}" shape-rendering="crispEdges"><rect x="-1" y="-1" width="${n + 2}" height="${n + 2}" fill="#fff"/><g fill="#1d1433">${c.join("")}</g><rect x="8" y="10.5" width="9" height="4" fill="#ffc2df"/><text x="12.5" y="13.6" font-size="3" text-anchor="middle" font-family="sans-serif" font-weight="700" fill="#1d1433">DEMO</text></svg>`;
+  return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+}
+
+// =====================================================================
+// Interfaz
+// =====================================================================
+let productos = [];
+const carrito = new Map(); // product_id -> cantidad
+let vista = "vVender";
+
+function mostrarErrores(form, errores = {}) {
+  form.querySelectorAll(".campo").forEach((c) => c.classList.remove("mal"));
+  form.querySelectorAll(".msg").forEach((m) => (m.textContent = ""));
+  let primero = null;
+  for (const [k, msg] of Object.entries(errores)) {
+    const span = form.querySelector(`.msg[data-para="${k}"]`);
+    if (!span) continue;
+    span.textContent = msg;
+    span.closest(".campo").classList.add("mal");
+    primero ||= span.closest(".campo").querySelector("input");
+  }
+  primero?.focus();
+  return !Object.keys(errores).length;
+}
+
+// Al corregir un campo, se quita su mensaje de error.
+document.addEventListener("input", (e) => {
+  const c = e.target.closest?.(".campo.mal");
+  if (!c) return;
+  c.classList.remove("mal");
+  const m = c.querySelector(".msg"); if (m) m.textContent = "";
+});
+
+// ---------- registro (perfil del vendedor, se guarda en este celular) ----------
+function validarPerfil(v, de = "tu") {
+  const e = {};
+  if (!v.nombre) e.nombre = `Escribe ${de} nombre`;
+  if (!v.apellidoPaterno) e.apellidoPaterno = `Escribe ${de} apellido paterno`;
+  if (!v.apellidoMaterno) e.apellidoMaterno = `Escribe ${de} apellido materno`;
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.correo)) e.correo = "Correo no válido";
+  if (!/^\d{10}$/.test(v.celular)) e.celular = "El celular debe tener 10 dígitos";
+  return e;
+}
+$("#formRegistro").addEventListener("submit", (ev) => {
+  ev.preventDefault();
+  const f = Object.fromEntries(new FormData(ev.target));
+  const v = Object.fromEntries(Object.entries(f).map(([k, x]) => [k, String(x).trim()]));
+  v.correo = v.correo.toLowerCase(); v.celular = v.celular.replace(/[\s-]/g, "");
+  if (!mostrarErrores(ev.target, validarPerfil(v))) return;
+  const perfil = { ...v, creadoEn: new Date().toISOString() };
+  guardar(LS.perfil, perfil);
+  guardar(LS.identidad, { rol: "duenio" });
+  cols.equipo.poner({ id: "puesto", ...perfil }).catch(() => toast("No se pudo guardar en el equipo"));
+  mostrarEquipo(true);
+});
+$("#saltar").addEventListener("click", () => { guardar(LS.perfil, { invitado: true }); guardar(LS.identidad, { rol: "duenio" }); entrar(); });
+$("#soyDuenio").addEventListener("click", () => {
+  const d = cols.equipo.buscar("puesto");
+  guardar(LS.perfil, d || { invitado: true }); guardar(LS.identidad, { rol: "duenio" }); entrar();
+});
+
+// ---------- identidad de este celular: dueño o empleado ----------
+const identidad = () => leer(LS.identidad, null);
+const esEmpleado = () => identidad()?.rol === "empleado";
+const datosDuenio = () => cols.equipo.buscar("puesto") || leer(LS.perfil, {});
+const codigoDe = (id) => String(id).replace(/[^A-Za-z0-9]/g, "");
+
+function pintarPerfil() {
+  const emp = esEmpleado();
+  const p = emp ? (cols.empleados.buscar(identidad().empId) || identidad()) : datosDuenio();
+  $("#avatar").textContent = p.nombre ? (p.nombre[0] + (p.apellidoPaterno?.[0] || "")).toUpperCase() : "?";
+  $("#menuNombre").textContent = p.nombre
+    ? `${p.nombre} ${p.apellidoPaterno || ""} ${p.apellidoMaterno || ""} · ${emp ? p.ocupacion || "Empleado" : "Dueño"}`
+    : "Vendedor invitado";
+  $("#abrirEquipo").hidden = emp;
+  $("#salir").textContent = emp ? "Salir del equipo" : "Cambiar vendedor";
+  $("#menuEstado").textContent = estado.demo
+    ? "Modo demo (sin servidor)"
+    : `Servidor conectado${estado.salud?.pey_api_key_configured ? " · pey listo" : " · falta llave de pey"}`;
+  $("#bandaDemo").hidden = !estado.demo;
+  $("#bandaDemo").textContent = "Modo demo: cobros simulados, sin dinero real. Los datos se quedan en este celular.";
+}
+
+// ---------- navegación ----------
+function irA(v) {
+  vista = v;
+  for (const s of ["vVender", "vProductos", "vVentas", "vEquipo"]) $("#" + s).hidden = s !== v;
+  $$("#tabs button").forEach((b) => b.toggleAttribute("aria-current", b.dataset.vista === v));
+  $$("#tabs button[aria-current]").forEach((b) => b.setAttribute("aria-current", "page"));
+  $("#carrito").hidden = v !== "vVender" || carrito.size === 0;
+  window.scrollTo(0, 0);
+  if (v === "vVentas") pintarVentas();
+}
+$("#tabs").addEventListener("click", (e) => { const b = e.target.closest("button[data-vista]"); if (b) irA(b.dataset.vista); });
+
+async function entrar() {
+  pintarQuien();
+  $("#vRegistro").hidden = true;
+  $("#vEquipo").hidden = true;
+  $("#tabs").hidden = false;
+  pintarPerfil();
+  await recargarProductos();
+  irA("vVender");
+  actualizarHoyMini();
+  pintarNegocio();
+}
+
+// ---------- empleados (se guardan en este celular; solo es un registro, sin permisos) ----------
+let editEmp = null;
+const empleados = () => cols.empleados.lista();
+function mostrarEquipo(desdeRegistro) {
+  $("#vRegistro").hidden = true;
+  if (desdeRegistro) { for (const s of ["vVender", "vProductos", "vVentas"]) $("#" + s).hidden = true; $("#tabs").hidden = true; $("#carrito").hidden = true; $("#vEquipo").hidden = false; pintarPerfil(); }
+  else irA("vEquipo");
+  $("#continuarEquipo").textContent = desdeRegistro ? "Continuar a vender" : "Volver a vender";
+  $("#continuarEquipo").parentElement.hidden = !desdeRegistro;
+  pintarEmpleados();
+  window.scrollTo(0, 0);
+}
+function pintarEmpleados() {
+  const lista = empleados();
+  $("#listaEmpleados").innerHTML = lista.length
+    ? lista.map((e) => `<li class="fila-emp"><button class="item emp" type="button" data-emp="${esc(e.id)}">
+        <span class="ico" style="background:${colorDe(e.nombre + e.apellidoPaterno)}" aria-hidden="true">${esc((e.nombre[0] + e.apellidoPaterno[0]).toUpperCase())}</span>
+        <span class="txt"><span class="desc">${esc(`${e.nombre} ${e.apellidoPaterno} ${e.apellidoMaterno}`)}</span><span class="meta">${esc(e.ocupacion)} · ${esc(e.celular)}</span></span>
+        </button><button class="btn alt qr-btn" type="button" data-invitar="${esc(e.id)}" aria-label="QR de invitación para ${esc(e.nombre)}">QR</button></li>`).join("")
+    : `<li class="vacio">Aún no registras empleados.</li>`;
+}
+function abrirEmpleado(e = null) {
+  const f = $("#formEmp");
+  f.reset(); mostrarErrores(f);
+  editEmp = e?.id ?? null;
+  $("#tHojaEmp").textContent = e ? "Editar empleado" : "Registrar empleado";
+  $("#guardarEmp").textContent = e ? "Guardar cambios" : "Registrar";
+  $("#borrarEmp").hidden = !e;
+  $("#invitarEmp").hidden = !e;
+  if (e) for (const k of ["nombre", "apellidoPaterno", "apellidoMaterno", "celular", "correo", "ocupacion"]) f[k].value = e[k];
+  abrirHoja("veloEmp");
+  f.nombre.focus();
+}
+$("#nuevoEmp").addEventListener("click", () => abrirEmpleado());
+$("#listaEmpleados").addEventListener("click", (ev) => {
+  const q = ev.target.closest("[data-invitar]"); if (q) return abrirInvitacion(cols.empleados.buscar(q.dataset.invitar));
+  const b = ev.target.closest("[data-emp]"); if (b) abrirEmpleado(cols.empleados.buscar(b.dataset.emp));
+});
+$("#formEmp").addEventListener("submit", async (ev) => {
+  ev.preventDefault();
+  const f = ev.target;
+  const v = Object.fromEntries([...new FormData(f)].map(([k, x]) => [k, String(x).trim()]));
+  v.correo = v.correo.toLowerCase(); v.celular = v.celular.replace(/[\s-]/g, "");
+  const err = validarPerfil(v, "su");
+  if (!v.ocupacion) err.ocupacion = "Escribe su ocupación";
+  if (!mostrarErrores(f, err)) return;
+  const nuevo = !editEmp;
+  const doc = nuevo
+    ? { id: "e" + Math.random().toString(36).slice(2, 10), ...v, creadoEn: new Date().toISOString() }
+    : { ...cols.empleados.buscar(editEmp), ...v };
+  $("#guardarEmp").disabled = true;
+  try { await cols.empleados.poner(doc); }
+  catch (er) { toast(er.message || "No se pudo guardar"); return; }
+  finally { $("#guardarEmp").disabled = false; }
+  cerrarHojas(); pintarEmpleados(); pintarQuien();
+  if (nuevo) abrirInvitacion(doc); else toast("Cambios guardados");
+});
+$("#invitarEmp").addEventListener("click", () => { const e = cols.empleados.buscar(editEmp); cerrarHojas(); abrirInvitacion(e); });
+let confirmarEmp = false;
+$("#borrarEmp").addEventListener("click", () => {
+  const b = $("#borrarEmp");
+  if (!confirmarEmp) { confirmarEmp = true; b.textContent = "Toca otra vez para dar de baja"; setTimeout(() => { confirmarEmp = false; b.textContent = "Dar de baja"; }, 3000); return; }
+  confirmarEmp = false; b.textContent = "Dar de baja";
+  cols.empleados.quitar(editEmp).catch(() => toast("No se pudo dar de baja"));
+  cerrarHojas(); pintarEmpleados(); pintarQuien(); toast("Empleado dado de baja");
+});
+$("#continuarEquipo").addEventListener("click", () => { if ($("#tabs").hidden) entrar(); else irA("vVender"); });
+$("#abrirEquipo").addEventListener("click", () => { $("#menu").hidden = true; mostrarEquipo(false); });
+
+// ---------- invitar empleado con QR ----------
+// El QR lleva el enlace de la app con el código del empleado. Al escanearlo con la cámara,
+// su celular abre la app y entra directo al equipo como ese empleado.
+function enlaceInvitacion(e) {
+  const code = codigoDe(e.id);
+  const u = new URL(window.AMBULANTE_CONFIG?.APP_URL || location.href);
+  u.search = ""; u.hash = "";
+  u.searchParams.set("unir", code);
+  u.searchParams.set("n", `${e.nombre} ${e.apellidoPaterno}`);
+  u.searchParams.set("o", e.ocupacion || "");
+  if (estado.base && !estado.demo && estado.base !== u.origin) u.searchParams.set("api", estado.base);
+  return u.toString();
+}
+function abrirInvitacion(e) {
+  if (!e) return;
+  const url = enlaceInvitacion(e);
+  $("#tInvitar").textContent = `Invita a ${e.nombre}`;
+  try {
+    const qr = qrcode(0, "M"); qr.addData(url); qr.make();
+    $("#qrInvitar").src = qr.createDataURL(8, 2);
+  } catch { $("#qrInvitar").removeAttribute("src"); }
+  $("#linkInvitar").textContent = url;
+  abrirHoja("veloInvitar");
+}
+$("#copiarInvitar").addEventListener("click", async () => {
+  try { await navigator.clipboard.writeText($("#linkInvitar").textContent); toast("Enlace copiado"); }
+  catch { toast("No se pudo copiar; mantén presionado el enlace"); }
+});
+
+// Llegó con una invitación (?unir=CODIGO)
+function codigoInvitacion() {
+  const c = params.get("unir");
+  return c && /^[A-Za-z0-9]{1,64}$/.test(c) ? c : null;
+}
+async function mostrarUnir(code) {
+  let e = cols.empleados.lista().find((x) => codigoDe(x.id) === code);
+  if (!e && params.get("n")) { // sin backend de equipo: el QR trae nombre y ocupación
+    const [nombre, ...ap] = params.get("n").split(" ");
+    e = { id: code, nombre, apellidoPaterno: ap.join(" "), apellidoMaterno: "", ocupacion: params.get("o") || "Empleado", celular: "", correo: "" };
+    await cols.empleados.poner(e);
+  }
+  for (const s of ["vRegistro", "vEquipo", "vVender", "vProductos", "vVentas"]) $("#" + s).hidden = true;
+  $("#vUnir").hidden = false;
+  if (!e) {
+    $("#unirTit").textContent = "No encontramos esa invitación";
+    $("#unirTxt").textContent = "Pide al dueño del puesto que te muestre otra vez el QR.";
+    $("#unirPersona").hidden = true; $("#unirEntrar").hidden = true;
+    return;
+  }
+  const d = datosDuenio();
+  $("#unirTit").textContent = "Te invitaron a un equipo";
+  $("#unirTxt").textContent = d.nombre ? `Puesto de ${d.nombre} ${d.apellidoPaterno || ""}`.trim() : "Puesto en Ambulante";
+  $("#unirIco").textContent = iniciales(`${e.nombre} ${e.apellidoPaterno}`);
+  $("#unirIco").style.background = colorDe(`${e.nombre} ${e.apellidoPaterno}`);
+  $("#unirNombre").textContent = `${e.nombre} ${e.apellidoPaterno}`;
+  $("#unirOcu").textContent = e.ocupacion || "Empleado";
+  $("#unirEntrar").onclick = () => {
+    guardar(LS.identidad, { rol: "empleado", empId: e.id, nombre: e.nombre, apellidoPaterno: e.apellidoPaterno, ocupacion: e.ocupacion });
+    if (params.has("unir")) { const u = new URL(location.href); ["unir", "n", "o"].forEach((k) => u.searchParams.delete(k)); history.replaceState(null, "", u); }
+    $("#vUnir").hidden = true;
+    toast(`Bienvenido, ${e.nombre}`);
+    entrar();
+  };
+}
+
+// ---------- vender ----------
+async function recargarProductos() {
+  try { productos = await Productos.listar(); }
+  catch (e) { toast("No se pudieron cargar los productos"); productos = []; }
+  for (const [id, n] of carrito) {
+    const p = productos.find((x) => x.id === id);
+    if (!p) carrito.delete(id); else if (n > p.stock) carrito.set(id, p.stock);
+    if (carrito.get(id) === 0) carrito.delete(id);
+  }
+  pintarVender(); pintarProductos();
+}
+
+// Agrupa productos por categoría (en el orden de las categorías; "Sin categoría" al final)
+function porCategoria(lista) {
+  const cats = Categorias.listar();
+  const grupos = cats.map((c) => ({ c, ps: lista.filter((p) => p.categoria_id === c.id) }));
+  const sueltos = lista.filter((p) => !cats.some((c) => c.id === p.categoria_id));
+  if (sueltos.length) grupos.push({ c: { id: "", nombre: "Sin categoría", marca: "" }, ps: sueltos });
+  return grupos;
+}
+const colorCat = (c) => colorDe(c?.nombre || "x");
+const nombreCat = (id) => Categorias.listar().find((c) => c.id === id);
+let filtroCat = null;
+
+function tileHTML(p) {
+  const n = carrito.get(p.id) || 0;
+  const agotado = p.stock <= 0;
+  return `<div style="position:relative">
+        <button class="tile${n ? " en" : ""}" type="button" data-sumar="${esc(p.id)}" ${agotado ? "disabled" : ""} aria-label="Ver ${esc(p.name)}">
+          <span class="ico" style="background:${colorDe(p.name)}" aria-hidden="true">${esc(p.name[0]?.toUpperCase())}</span>
+          <span class="nom">${esc(p.name)}</span>
+          <span class="pre">${pesos(p.price)}</span>
+          <span class="st${bajo(p) ? " bajo" : ""}">${agotado ? "Agotado" : `Quedan ${p.stock}`}</span>
+          <span class="idc">${esc(p.id)}</span>
+          ${n ? `<span class="badge" aria-label="${n} en el carrito">${n}</span>` : ""}
+        </button>
+        ${n ? `<button class="menos" type="button" data-restar="${esc(p.id)}" aria-label="Quitar uno de ${esc(p.name)}">−</button>` : ""}
+      </div>`;
+}
+
+function pintarVender() {
+  const grupos = porCategoria(productos).filter((g) => g.ps.length);
+  if (filtroCat !== null && !grupos.some((g) => g.c.id === filtroCat)) filtroCat = null;
+  $("#chipsVender").hidden = grupos.length < 2;
+  $("#chipsVender").innerHTML = [{ c: { id: null, nombre: "Todo" } }, ...grupos]
+    .map((g) => `<button type="button" data-cat="${g.c.id ?? "*"}" aria-pressed="${g.c.id === filtroCat}">${esc(g.c.nombre)}</button>`).join("");
+  if (!productos.length) {
+    $("#gridVender").innerHTML = `<div class="vacio"><p><b>No tienes productos</b><br>Agrégalos en la pestaña Productos.</p></div>`;
+  } else {
+    $("#gridVender").innerHTML = grupos.filter((g) => filtroCat === null || g.c.id === filtroCat)
+      .map((g) => `<div class="grupo" style="--c:${colorCat(g.c)}"><h3>${esc(g.c.nombre)}${g.c.marca ? ` <small>${esc(g.c.marca)}</small>` : ""}</h3>
+        <div class="grid">${g.ps.map(tileHTML).join("")}</div></div>`).join("");
+  }
+  const items = [...carrito].map(([id, q]) => ({ p: productos.find((x) => x.id === id), q })).filter((x) => x.p);
+  const n = items.reduce((a, x) => a + x.q, 0);
+  const total = items.reduce((a, x) => a + centavos(x.p.price) * x.q, 0) / 100;
+  $("#carritoN").textContent = n === 1 ? "1 artículo" : `${n} artículos`;
+  $("#carritoTotal").textContent = pesos(total);
+  $("#cobrar").disabled = n === 0;
+  $("#vaciar").hidden = n === 0;
+  $("#carrito").hidden = vista !== "vVender" || n === 0;
+}
+
+$("#gridVender").addEventListener("click", (e) => {
+  const s = e.target.closest("[data-sumar]"), r = e.target.closest("[data-restar]");
+  if (s) return abrirDetalle(productos.find((x) => x.id === s.dataset.sumar));
+  if (r) {
+    const n = (carrito.get(r.dataset.restar) || 0) - 1;
+    n > 0 ? carrito.set(r.dataset.restar, n) : carrito.delete(r.dataset.restar);
+  } else return;
+  pintarVender();
+});
+$("#vaciar").addEventListener("click", () => { carrito.clear(); pintarVender(); });
+$("#chipsVender").addEventListener("click", (e) => {
+  const b = e.target.closest("[data-cat]"); if (!b) return;
+  filtroCat = b.dataset.cat === "*" ? null : b.dataset.cat; pintarVender();
+});
+
+// ---------- ventanita de detalle (al tocar un producto en Vender) ----------
+let detalle = null, dCant = 1;
+function abrirDetalle(p) {
+  detalle = p;
+  const enCarrito = carrito.get(p.id) || 0;
+  dCant = enCarrito || 1;
+  $("#dIco").textContent = p.name[0]?.toUpperCase() || "";
+  $("#dIco").style.background = colorDe(p.name);
+  $("#dNombre").textContent = p.name;
+  $("#dPrecio").textContent = pesos(p.price);
+  $("#dStock").textContent = `Quedan ${p.stock}`;
+  $("#dId").textContent = `ID ${p.id}`;
+  const cat = nombreCat(p.categoria_id);
+  $("#dCat").textContent = cat ? `${cat.nombre}${cat.marca ? " · " + cat.marca : ""}` : "";
+  $("#dDesc").textContent = p.description || "Sin descripción. Puedes agregarla en Productos.";
+  $("#dDesc").classList.toggle("vacia", !p.description);
+  $("#dQuitar").hidden = !enCarrito;
+  pintarCant();
+  abrirHoja("veloDetalle");
+  $("#dAgregar").focus();
+}
+function pintarCant() {
+  $("#dCant").textContent = dCant;
+  $("#dMenos").disabled = dCant <= 1;
+  $("#dMas").disabled = dCant >= detalle.stock;
+  const enCarrito = carrito.get(detalle.id) || 0;
+  $("#dAgregar").textContent = `${enCarrito ? "Actualizar" : "Agregar"} · ${pesos((centavos(detalle.price) * dCant) / 100)}`;
+}
+$("#dMenos").addEventListener("click", () => { if (dCant > 1) { dCant--; pintarCant(); } });
+$("#dMas").addEventListener("click", () => {
+  if (dCant >= detalle.stock) return toast(`Solo quedan ${detalle.stock} de ${detalle.name}`);
+  dCant++; pintarCant();
+});
+$("#dAgregar").addEventListener("click", () => { carrito.set(detalle.id, dCant); cerrarHojas(); pintarVender(); });
+$("#dQuitar").addEventListener("click", () => { carrito.delete(detalle.id); cerrarHojas(); pintarVender(); });
+
+function cuerpoCobro() {
+  const items = [...carrito].map(([id, q]) => {
+    const p = productos.find((x) => x.id === id);
+    return { product_id: p.id, name: p.name.slice(0, 120), quantity: q, unit_price: Number(p.price).toFixed(2) };
+  });
+  // El ID de cada producto viaja en el cobro CoDi: en items (product_id), en el concepto
+  // del QR que ve el banco (si cabe en 40 caracteres) y en metadata (que se manda a pey).
+  const ids = items.map((i) => `${i.product_id}x${i.quantity}`).join(" ");
+  const concepto = ids.length <= 40 ? ids : `Ambulante ${items.reduce((a, i) => a + i.quantity, 0)} art: ${ids}`.slice(0, 40);
+  return {
+    concept: concepto, expiration_seconds: EXPIRACION_S, items,
+    metadata: { product_ids: items.map((i) => i.product_id).join(","), detalle: ids.slice(0, 200), ...metaVendedor() },
+  };
+}
+
+// ---------- pantalla de cobro ----------
+let cobro = null, dejarDeEscuchar = null, reloj = null;
+function estadoCobro(cual) { for (const id of ["cCargando", "cPendiente", "cPagada", "cExpirada"]) $("#" + id).hidden = id !== cual; }
+
+async function iniciarCobro() {
+  $("#veloCobro").hidden = false; document.body.style.overflow = "hidden";
+  estadoCobro("cCargando");
+  try {
+    cobro = await Cobros.crear(cuerpoCobro());
+  } catch (e) {
+    $("#cMalTit").textContent = "No se pudo generar el QR";
+    $("#cMalTxt").textContent = e.status === 503 ? "El servidor no tiene configurada la llave de pey." : e.message || "Revisa tu conexión e inténtalo de nuevo.";
+    estadoCobro("cExpirada"); $("#otroQR").focus();
+    return;
+  }
+  $("#cMonto").textContent = pesos(cobro.amount);
+  $("#cQR").src = cobro.qr_image_data_url || "";
+  $("#cRef").textContent = `Referencia ${cobro.num_ref}`;
+  $("#cItems").textContent = (cobro.items || []).map((i) => `${i.product_id} ×${i.quantity}`).join(" · ");
+  $("#cVende").textContent = `Vende: ${vendedorDe(cobro).nombre}`;
+  $("#cEspera").textContent = "Esperando pago…";
+  estadoCobro("cPendiente");
+  const qr = $("#cPendiente .qr"); qr.classList.remove("llega"); void qr.offsetWidth; qr.classList.add("llega"); // animación de entrada del QR
+  correrReloj();
+  dejarDeEscuchar = Cobros.escuchar(cobro.payment_id, alCambiarCobro);
+}
+
+function correrReloj() {
+  clearInterval(reloj);
+  const vence = cobro.expires_at ? new Date(cobro.expires_at) : null;
+  const tic = async () => {
+    if (!vence) { $("#cTiempo").textContent = "—"; return; }
+    const s = Math.max(0, Math.round((vence - Date.now()) / 1000));
+    $("#cTiempo").textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+    if (s === 0) {
+      clearInterval(reloj);
+      $("#cEspera").textContent = "Verificando con el banco…";
+      // El backend decide si expiró (un pago puede llegar justo al límite).
+      try { const p = await Cobros.consultar(cobro.payment_id); alCambiarCobro(p); } catch {}
+      if (cobro?.status === "pending" && estado.demo) alCambiarCobro({ ...cobro, status: "expired" });
+    }
+  };
+  tic(); reloj = setInterval(tic, 1000);
+}
+
+async function alCambiarCobro(p) {
+  if (!cobro || p.payment_id !== cobro.payment_id) return;
+  cobro = p;
+  if (p.status === "paid") {
+    clearInterval(reloj); dejarDeEscuchar?.();
+    $("#cMontoOk").textContent = pesos(p.amount);
+    $("#cOkDet").textContent = `Confirmado por el banco a las ${horaMX(p.paid_at || Date.now())}`;
+    $("#cOkVende").textContent = `Vendido por ${vendedorDe(p).nombre}`;
+    estadoCobro("cPagada");
+    navigator.vibrate?.(200);
+    await Productos.descontarLocal(p);
+    carrito.clear();
+    await recargarProductos();
+    actualizarHoyMini();
+    $("#nuevaVenta").focus();
+  } else if (p.status === "expired" || p.status === "failed") {
+    clearInterval(reloj); dejarDeEscuchar?.();
+    $("#cMalTit").textContent = p.status === "expired" ? "QR expirado" : "El cobro falló";
+    $("#cMalTxt").textContent = "No se registró la venta. Puedes generar un QR nuevo con el mismo carrito.";
+    estadoCobro("cExpirada"); $("#otroQR").focus();
+  }
+}
+
+function cerrarCobro() {
+  clearInterval(reloj); dejarDeEscuchar?.(); dejarDeEscuchar = null;
+  const pendiente = cobro?.status === "pending";
+  cobro = null;
+  $("#veloCobro").hidden = true; document.body.style.overflow = "";
+  if (pendiente) toast("Cerraste el QR. Si el cliente ya pagó, aparecerá en Ventas.");
+}
+$("#cobrar").addEventListener("click", () => {
+  if (!negocio().turno?.abierto) { toast("Abre el negocio para empezar a cobrar"); $("#negocio").scrollIntoView({ behavior: "smooth", block: "center" }); return; }
+  iniciarCobro();
+});
+$("#otroQR").addEventListener("click", () => { if (carrito.size) iniciarCobro(); else cerrarCobro(); });
+$("#volver").addEventListener("click", cerrarCobro);
+$("#cerrarCobro").addEventListener("click", cerrarCobro);
+$("#nuevaVenta").addEventListener("click", cerrarCobro);
+
+// ---------- productos ----------
+let filtroInv = "todo";
+function pintarProductos() {
+  $("#cuentaProd").textContent = productos.length === 1 ? "1 producto" : `${productos.length} productos`;
+  $("#invPiezas").textContent = productos.reduce((a, p) => a + p.stock, 0).toLocaleString("es-MX");
+  $("#invValor").textContent = pesos(productos.reduce((a, p) => a + centavos(p.price) * p.stock, 0) / 100).replace(/\.00$/, "");
+  $("#invBajo").textContent = productos.filter((p) => p.stock <= 0 || bajo(p)).length;
+  const nota = $("#notaProductos");
+  nota.hidden = estado.productosEnBackend;
+  nota.textContent = estado.demo
+    ? "Modo demo: el inventario se guarda solo en este celular."
+    : "El servidor aún no guarda el inventario; por ahora queda en este celular.";
+  const cats = Categorias.listar();
+  $("#listaCats").innerHTML = cats.length
+    ? cats.map((c) => {
+        const ps = productos.filter((p) => p.categoria_id === c.id);
+        return `<button class="cat-card" type="button" data-cat-ed="${esc(c.id)}" style="--c:${colorCat(c)}">
+        <b>${esc(c.nombre)}</b><span>${esc(c.marca || "Sin marca")}</span>
+        <span class="n">${ps.length === 1 ? "1 producto" : `${ps.length} productos`}</span>
+        <span class="pz">${ps.reduce((a, p) => a + p.stock, 0)} piezas</span></button>`;
+      }).join("")
+    : `<p class="sub">Aún no tienes categorías.</p>`;
+  const q = $("#buscarInv").value.trim().toLowerCase();
+  const visibles = productos.filter((p) =>
+    (filtroInv === "todo" || (filtroInv === "bajo" && bajo(p)) || (filtroInv === "agotado" && p.stock <= 0)) &&
+    (!q || p.name.toLowerCase().includes(q) || p.id.toLowerCase().includes(q)));
+  $$("#chipsInv [data-inv]").forEach((b) => b.setAttribute("aria-pressed", b.dataset.inv === filtroInv));
+  $("#listaProductos").innerHTML = visibles.length
+    ? porCategoria(visibles).filter((g) => g.ps.length).map((g) => `<div class="grupo" style="--c:${colorCat(g.c)}">
+        <h3>${esc(g.c.nombre)}${g.c.marca ? ` <small>${esc(g.c.marca)}</small>` : ""}</h3>
+        <ul class="lista">${g.ps.map((p) => {
+          const pct = Math.min(100, Math.round((p.stock / Math.max(p.stock_min * 3, 1)) * 100));
+          const estadoTxt = p.stock <= 0 ? `<span class="bajo">Agotado</span>` : bajo(p) ? `<span class="bajo">Quedan ${p.stock} · por acabarse</span>` : `<span class="ok">${p.stock} en existencia</span>`;
+          return `<li class="fila-inv"><button class="item prod" type="button" data-editar="${esc(p.id)}">
+        <span class="ico" style="background:${colorDe(p.name)}" aria-hidden="true">${esc(p.name[0]?.toUpperCase())}</span>
+        <span class="txt"><span class="desc">${esc(p.name)}</span><span class="meta"><span class="idc">${esc(p.id)}</span> ${estadoTxt}</span>
+          <span class="barra${p.stock <= p.stock_min ? " bajo" : ""}" aria-hidden="true"><i style="width:${pct}%"></i></span></span>
+        <span class="precio">${pesos(p.price)}</span></button>
+        <button class="btn alt ent-btn" type="button" data-entrada="${esc(p.id)}" aria-label="Entrada de mercancía de ${esc(p.name)}">+</button></li>`;
+        }).join("")}</ul></div>`).join("")
+    : `<p class="vacio">${productos.length ? "Nada coincide con el filtro." : "Tu inventario está vacío. Agrega tu primer producto."}</p>`;
+}
+$("#chipsInv").addEventListener("click", (e) => { const b = e.target.closest("[data-inv]"); if (b) { filtroInv = b.dataset.inv; pintarProductos(); } });
+$("#buscarInv").addEventListener("input", () => pintarProductos());
+
+// ---------- entrada de mercancía (suma existencias) ----------
+let entrada = null;
+function abrirEntrada(p) {
+  entrada = p;
+  $("#tEntrada").textContent = `Entrada de ${p.name}`;
+  $("#entradaInfo").textContent = `Ahora hay ${p.stock} ${p.stock === 1 ? "pieza" : "piezas"} (ID ${p.id}).`;
+  $("#eCant").value = 10; pintarEntrada();
+  mostrarErrores($("#formEntrada"));
+  abrirHoja("veloEntrada"); $("#eCant").focus();
+}
+function pintarEntrada() {
+  const n = parseInt($("#eCant").value, 10) || 0;
+  $("#entradaQueda").textContent = n > 0 ? `Quedarán ${entrada.stock + n} piezas.` : "";
+}
+$("#eCant").addEventListener("input", pintarEntrada);
+$("#formEntrada").addEventListener("click", (e) => {
+  const b = e.target.closest("[data-ent]"); if (!b) return;
+  $("#eCant").value = Math.max(1, (parseInt($("#eCant").value, 10) || 0) + Number(b.dataset.ent)); pintarEntrada();
+});
+$("#formEntrada").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const n = Number($("#eCant").value);
+  if (!mostrarErrores(e.target, Number.isInteger(n) && n > 0 && n <= 100000 ? {} : { cantidad: "Escribe un número entero mayor a 0" })) return;
+  $("#guardarEntrada").disabled = true;
+  try {
+    const actual = productos.find((x) => x.id === entrada.id) || entrada;
+    await Productos.editar(entrada.id, { stock: actual.stock + n, ultima_entrada: { cantidad: n, fecha: new Date().toISOString(), por: vendiendo().nombre } });
+    cerrarHojas(); toast(`+${n} ${entrada.name}`); await recargarProductos();
+  } catch (er) { toast(er.message || "No se pudo guardar"); }
+  finally { $("#guardarEntrada").disabled = false; }
+});
+
+let editando = null;
+function abrirHoja(id) { $("#" + id).hidden = false; document.body.style.overflow = "hidden"; }
+function cerrarHojas() { $$(".velo:not(.cobro-velo)").forEach((v) => (v.hidden = true)); if ($("#veloCobro").hidden) document.body.style.overflow = ""; }
+$$("[data-cerrar]").forEach((b) => b.addEventListener("click", cerrarHojas));
+$$(".velo:not(.cobro-velo)").forEach((v) => v.addEventListener("click", (e) => { if (e.target === v) cerrarHojas(); }));
+document.addEventListener("keydown", (e) => {
+  if (e.key !== "Escape") return;
+  if (!$("#veloCobro").hidden) cerrarCobro(); else cerrarHojas();
+  $("#menu").hidden = true;
+});
+
+function abrirProducto(p = null) {
+  const f = $("#formProd");
+  f.reset(); mostrarErrores(f); $("#avisoProd").hidden = true;
+  editando = p?.id ?? null;
+  $("#tHojaProd").textContent = p ? "Editar producto" : "Nuevo producto";
+  $("#guardarProd").textContent = p ? "Guardar cambios" : "Agregar";
+  $("#borrarProd").hidden = !p;
+  f.name.value = p?.name ?? "";
+  f.price.value = p ? Number(p.price).toFixed(2) : "";
+  f.stock.value = p?.stock ?? 10;
+  f.stock_min.value = p?.stock_min ?? 5;
+  f.description.value = p?.description ?? "";
+  const cats = Categorias.listar();
+  $("#pCat").innerHTML = `<option value="">Sin categoría</option>` + cats.map((c) => `<option value="${esc(c.id)}">${esc(c.nombre)}${c.marca ? " · " + esc(c.marca) : ""}</option>`).join("");
+  $("#pCat").value = p ? (p.categoria_id ?? "") : (filtroCat ?? cats[0]?.id ?? "");
+  $("#pId").value = p?.id ?? sugerirId($("#pCat").value);
+  $("#pId").disabled = !!p; // el ID no se cambia (clasifica ventas pasadas)
+  abrirHoja("veloProd");
+  f.name.focus();
+}
+$("#nuevoProd").addEventListener("click", () => abrirProducto());
+// Sugiere un ID con las 3 primeras letras de la categoría + consecutivo (ej. TAC-002)
+function sugerirId(catId) {
+  const c = nombreCat(catId);
+  const pref = (c?.nombre || "PRD").normalize("NFD").replace(/[^A-Za-z]/g, "").slice(0, 3).toUpperCase().padEnd(3, "X");
+  let n = 1; while (productos.some((p) => p.id === `${pref}-${String(n).padStart(3, "0")}`)) n++;
+  return `${pref}-${String(n).padStart(3, "0")}`;
+}
+let idTocado = false;
+$("#pId").addEventListener("input", (e) => { idTocado = true; e.target.value = e.target.value.toUpperCase().replace(/\s+/g, "-"); });
+$("#pCat").addEventListener("change", () => { if (!editando && !idTocado) $("#pId").value = sugerirId($("#pCat").value); });
+$("#nuevoProd").addEventListener("click", () => { idTocado = false; });
+$("#listaProductos").addEventListener("click", (e) => {
+  const en = e.target.closest("[data-entrada]"); if (en) return abrirEntrada(productos.find((x) => x.id === en.dataset.entrada));
+  const b = e.target.closest("[data-editar]"); if (b) abrirProducto(productos.find((x) => x.id === b.dataset.editar));
+});
+$("#formProd").addEventListener("click", (e) => {
+  const b = e.target.closest("[data-stock]"); if (!b) return;
+  const i = $("#pStock"); i.value = Math.max(0, (parseInt(i.value, 10) || 0) + Number(b.dataset.stock));
+});
+$("#formProd").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const f = e.target;
+  const v = { name: f.name.value.trim(), price: f.price.value, stock: f.stock.value, description: f.description.value.trim() };
+  const err = {};
+  const id = $("#pId").value.trim().toUpperCase();
+  if (!editando) {
+    if (!RE_ID.test(id)) err.id = "2 a 20 letras, números o guiones";
+    else if (productos.some((p) => p.id === id)) err.id = "Ese ID ya lo usa otro producto";
+  }
+  if (!v.name) err.name = "Escribe el nombre";
+  const precio = Number(v.price);
+  if (!(precio >= 0.01) || precio > 8000) err.price = "Entre $0.01 y $8,000";
+  const stock = Number(v.stock);
+  if (!Number.isInteger(stock) || stock < 0) err.stock = "Número entero, 0 o más";
+  const stockMin = Number(f.stock_min.value);
+  if (!Number.isInteger(stockMin) || stockMin < 0) err.stock_min = "Número entero, 0 o más";
+  if (!mostrarErrores(f, err)) return;
+  const datos = { name: v.name, description: v.description, categoria_id: $("#pCat").value || null, price: precio.toFixed(2), stock, stock_min: stockMin };
+  if (!editando) datos.id = id;
+  $("#guardarProd").disabled = true;
+  try {
+    if (editando) { await Productos.editar(editando, datos); toast("Cambios guardados"); }
+    else { await Productos.crear(datos); toast(`${datos.name} agregado`); }
+    cerrarHojas(); await recargarProductos();
+  } catch (er) {
+    if (er.detalle && typeof er.detalle === "object" && !Array.isArray(er.detalle)) mostrarErrores(f, er.detalle);
+    else { $("#avisoProd").textContent = er.message; $("#avisoProd").hidden = false; }
+  } finally { $("#guardarProd").disabled = false; }
+});
+let confirmar = false;
+$("#borrarProd").addEventListener("click", async () => {
+  const b = $("#borrarProd");
+  if (!confirmar) { confirmar = true; b.textContent = "Toca otra vez para borrar"; setTimeout(() => { confirmar = false; b.textContent = "Borrar producto"; }, 3000); return; }
+  confirmar = false; b.textContent = "Borrar producto";
+  try { await Productos.borrar(editando); carrito.delete(editando); cerrarHojas(); toast("Producto borrado"); await recargarProductos(); }
+  catch (er) { $("#avisoProd").textContent = er.message; $("#avisoProd").hidden = false; }
+});
+
+// ---------- categorías ----------
+let editCat = null;
+function abrirCategoria(c = null) {
+  const f = $("#formCat");
+  f.reset(); mostrarErrores(f);
+  editCat = c?.id ?? null;
+  $("#tHojaCat").textContent = c ? "Editar categoría" : "Agregar categoría";
+  $("#guardarCat").textContent = c ? "Guardar cambios" : "Agregar categoría";
+  $("#borrarCat").hidden = !c;
+  f.nombre.value = c?.nombre ?? ""; f.marca.value = c?.marca ?? ""; f.descripcion.value = c?.descripcion ?? "";
+  abrirHoja("veloCat"); f.nombre.focus();
+}
+$("#nuevaCat").addEventListener("click", () => abrirCategoria());
+$("#listaCats").addEventListener("click", (e) => { const b = e.target.closest("[data-cat-ed]"); if (b) abrirCategoria(nombreCat(b.dataset.catEd)); });
+$("#formCat").addEventListener("submit", (e) => {
+  e.preventDefault();
+  const f = e.target;
+  const v = { nombre: f.nombre.value.trim(), marca: f.marca.value.trim(), descripcion: f.descripcion.value.trim() };
+  const err = {};
+  if (!v.nombre) err.nombre = "Escribe el nombre";
+  else if (Categorias.listar().some((c) => c.id !== editCat && c.nombre.toLowerCase() === v.nombre.toLowerCase())) err.nombre = "Ya tienes una categoría con ese nombre";
+  if (!v.marca) err.marca = "Escribe la marca (o \"Casera\")";
+  if (!mostrarErrores(f, err)) return;
+  Categorias.guardar({ id: editCat ?? "c_" + Math.random().toString(36).slice(2, 9), ...v });
+  toast(editCat ? "Categoría actualizada" : `Categoría ${v.nombre} agregada`);
+  cerrarHojas(); pintarProductos(); pintarVender();
+});
+let confirmarCat = false;
+$("#borrarCat").addEventListener("click", () => {
+  const b = $("#borrarCat");
+  const n = productos.filter((p) => p.categoria_id === editCat).length;
+  if (!confirmarCat) { confirmarCat = true; b.textContent = n ? `Toca otra vez (${n} productos quedan sin categoría)` : "Toca otra vez para borrar"; setTimeout(() => { confirmarCat = false; b.textContent = "Borrar categoría"; }, 3000); return; }
+  confirmarCat = false; b.textContent = "Borrar categoría";
+  Categorias.borrar(editCat);
+  cerrarHojas(); pintarProductos(); pintarVender(); toast("Categoría borrada");
+});
+
+// ---------- ventas del día ----------
+async function actualizarHoyMini() {
+  try { const r = await Cobros.pagadosHoy(); $("#hoyMini").textContent = `Hoy: ${pesos(r.total)}`; } catch { $("#hoyMini").textContent = ""; }
+}
+async function pintarVentas() {
+  try {
+    const r = await Cobros.pagadosHoy();
+    $("#totalHoy").textContent = pesos(r.total);
+    $("#nHoy").textContent = r.n;
+    pintarPorVendedor(r.ventas);
+    const quienes = [...new Map(r.ventas.map((v) => [vendedorDe(v).id, vendedorDe(v)])).values()];
+    if (filtroVentas && !quienes.some((q) => q.id === filtroVentas)) filtroVentas = null;
+    $("#chipsVentas").hidden = quienes.length < 2;
+    $("#chipsVentas").innerHTML = [{ id: "*", nombre: "Todos" }, ...quienes]
+      .map((q) => `<button type="button" data-vq="${esc(q.id)}" aria-pressed="${(q.id === "*" && !filtroVentas) || q.id === filtroVentas}">${esc(q.nombre.split(" ")[0])}</button>`).join("");
+    const lista = r.ventas.filter((v) => !filtroVentas || vendedorDe(v).id === filtroVentas);
+    $("#listaVentas").innerHTML = lista.length
+      ? lista.map((v) => `<li><span class="hr">${horaMX(v.paid_at)}</span><span>${v.items?.length ? v.items.map((i) => `${i.quantity}× ${esc(i.name)} <span class="idc">${esc(i.product_id)}</span>`).join(", ") : esc(v.concept)}</span><span class="mto">${pesos(v.amount)}</span><span class="quienv">Vendió: ${esc(vendedorDe(v).nombre)}</span></li>`).join("")
+      : `<li class="vacio" style="display:block;border:0">Todavía no hay ventas pagadas hoy.</li>`;
+  } catch (e) {
+    $("#listaVentas").innerHTML = `<li class="vacio" style="display:block;border:0">No se pudieron cargar las ventas.</li>`;
+  }
+  pintarCortes();
+  $("#listaStock").innerHTML = productos.map((p) => `<li><span>${esc(p.name)}</span><span class="${p.stock <= p.stock_min ? "bajo" : ""}">${p.stock}</span></li>`).join("");
+}
+
+let filtroVentas = null;
+$("#chipsVentas").addEventListener("click", (e) => {
+  const b = e.target.closest("[data-vq]"); if (!b) return;
+  filtroVentas = b.dataset.vq === "*" ? null : b.dataset.vq; pintarVentas();
+});
+// Resumen por persona: total, número de ventas y qué vendió (cantidad por producto)
+function pintarPorVendedor(ventas) {
+  const por = new Map();
+  for (const v of ventas) {
+    const q = vendedorDe(v);
+    const g = por.get(q.id) || { q, total: 0, n: 0, items: new Map() };
+    g.total += Number(v.amount); g.n++;
+    for (const i of v.items || []) {
+      const it = g.items.get(i.product_id) || { name: i.name, id: i.product_id, qty: 0 };
+      it.qty += i.quantity; g.items.set(i.product_id, it);
+    }
+    por.set(q.id, g);
+  }
+  const grupos = [...por.values()].sort((a, b) => b.total - a.total);
+  $("#porVendedor").innerHTML = grupos.length
+    ? grupos.map((g) => `<div class="pv">
+        <div class="pv-top"><span class="ico" style="background:${colorDe(g.q.nombre)}" aria-hidden="true">${esc(iniciales(g.q.nombre))}</span>
+          <div><b>${esc(g.q.nombre)}</b><small>${esc(g.q.ocupacion || "")}${g.q.ocupacion ? " · " : ""}${g.n} ${g.n === 1 ? "venta" : "ventas"}</small></div>
+          <b class="t">${pesos(g.total)}</b></div>
+        <ul>${[...g.items.values()].sort((a, b) => b.qty - a.qty).map((i) => `<li><span>${i.qty}× ${esc(i.name)} <span class="idc">${esc(i.id)}</span></span></li>`).join("")}</ul>
+      </div>`).join("")
+    : `<p class="sub">Aún no hay ventas.</p>`;
+}
+
+// ---------- ¿quién vende? (dueño o empleado) ----------
+// La persona elegida viaja en metadata del cobro (vendedor_id, vendedor_nombre, vendedor_ocupacion),
+// así que el backend la guarda con la venta y cualquier celular conectado al mismo backend la ve.
+const iniciales = (n) => n.split(/\s+/).filter(Boolean).slice(0, 2).map((x) => x[0]).join("").toUpperCase() || "?";
+function personas() {
+  const p = datosDuenio();
+  const duenio = { id: "duenio", nombre: p.nombre ? `${p.nombre} ${p.apellidoPaterno}` : "Dueño del puesto", ocupacion: "Dueño" };
+  return [duenio, ...empleados().map((e) => ({ id: e.id, nombre: `${e.nombre} ${e.apellidoPaterno}`, ocupacion: e.ocupacion }))];
+}
+function vendiendo() {
+  const lista = personas();
+  const yo = identidad();
+  if (yo?.rol === "empleado") { // un empleado siempre vende a su nombre
+    return lista.find((x) => x.id === yo.empId) || { id: yo.empId, nombre: `${yo.nombre} ${yo.apellidoPaterno || ""}`.trim(), ocupacion: yo.ocupacion || "Empleado" };
+  }
+  return lista.find((x) => x.id === leer(LS.vendiendo, "duenio")) || lista[0];
+}
+function metaVendedor() {
+  const v = vendiendo();
+  return { vendedor_id: v.id, vendedor_nombre: v.nombre.slice(0, 80), vendedor_ocupacion: (v.ocupacion || "").slice(0, 40) };
+}
+function vendedorDe(pago) {
+  const m = pago?.metadata || {};
+  if (!m.vendedor_id) return { id: "?", nombre: "Sin registrar", ocupacion: "" };
+  return { id: m.vendedor_id, nombre: m.vendedor_nombre || "Sin nombre", ocupacion: m.vendedor_ocupacion || "" };
+}
+function pintarQuien() {
+  const v = vendiendo();
+  $("#qvNombre").textContent = `${v.nombre} · ${v.ocupacion}`;
+  $("#qvIco").textContent = iniciales(v.nombre);
+  $("#qvIco").style.background = colorDe(v.nombre);
+  $("#quienVende").querySelector(".qv-cambiar").hidden = esEmpleado();
+  $("#quienVende").disabled = esEmpleado();
+}
+function abrirQuien() {
+  const actual = vendiendo().id;
+  $("#listaQuien").innerHTML = personas().map((x) => `<li><button class="item" type="button" data-quien="${esc(x.id)}" aria-current="${x.id === actual}">
+      <span class="ico" style="background:${colorDe(x.nombre)};border-radius:50%;font-size:15px" aria-hidden="true">${esc(iniciales(x.nombre))}</span>
+      <span class="txt"><span class="desc">${esc(x.nombre)}</span><span class="meta">${esc(x.ocupacion)}</span></span>
+      ${x.id === actual ? `<span class="ocu">Vendiendo</span>` : ""}</button></li>`).join("");
+  abrirHoja("veloQuien");
+}
+$("#quienVende").addEventListener("click", abrirQuien);
+$("#listaQuien").addEventListener("click", (e) => {
+  const b = e.target.closest("[data-quien]"); if (!b) return;
+  guardar(LS.vendiendo, b.dataset.quien); pintarQuien(); cerrarHojas();
+  toast(`Ahora vende ${vendiendo().nombre}`);
+});
+$("#quienNuevoEmp").addEventListener("click", () => { cerrarHojas(); abrirEmpleado(); });
+
+// ---------- menú de cuenta y conexión ----------
+$("#avatar").addEventListener("click", () => {
+  const abrir = $("#menu").hidden; $("#menu").hidden = !abrir; $("#avatar").setAttribute("aria-expanded", abrir);
+});
+document.addEventListener("click", (e) => { if (!e.target.closest("#menu,#avatar")) $("#menu").hidden = true; });
+$("#salir").addEventListener("click", () => {
+  localStorage.removeItem(LS.perfil); localStorage.removeItem(LS.identidad); localStorage.removeItem(LS.vendiendo);
+  location.reload();
+});
+$("#abrirConexion").addEventListener("click", () => {
+  $("#menu").hidden = true;
+  $("#apiUrl").value = estado.base;
+  $("#conEstado").textContent = estado.demo ? "Ahora: modo demo." : `Ahora: conectado a ${estado.base}`;
+  abrirHoja("veloConexion");
+});
+$("#formConexion").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const url = $("#apiUrl").value.trim().replace(/\/+$/, "");
+  if (!/^https?:\/\/.+/.test(url)) return mostrarErrores(e.target, { api: "Escribe una URL que empiece con http:// o https://" });
+  mostrarErrores(e.target);
+  estado.base = url; $("#conEstado").textContent = "Probando…";
+  await detectarBackend();
+  if (estado.demo) { $("#conEstado").textContent = "No respondió el servidor en esa URL."; return; }
+  guardar(LS.api, url); pintarPerfil(); cerrarHojas(); toast("Conectado al servidor"); recargarProductos();
+});
+$("#usarDemo").addEventListener("click", () => { guardar(LS.api, ""); location.search = ""; location.reload(); });
+
+// ---------- inicio ----------
+
+
+// =====================================================================
+// Negocio: horario, abrir / cerrar y corte de caja.
+// El doc "negocio" vive en /api/team, así que todo el equipo ve si está abierto.
+// El corte solo cuenta cobros que el banco confirmó (webhook verificado).
+// =====================================================================
+const HORARIO_BASE = { abre: "08:00", cierra: "18:00" };
+const negocio = () => cols.equipo.buscar("negocio") || { id: "negocio", horario: HORARIO_BASE, turno: { abierto: false } };
+const horaAhoraMX = () => new Intl.DateTimeFormat("en-GB", { timeZone: TZ, hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(new Date());
+const fechaMX = (d) => new Intl.DateTimeFormat("es-MX", { timeZone: TZ, weekday: "short", day: "numeric", month: "short" }).format(new Date(d));
+const RE_HORA = /^([01]\d|2[0-3]):[0-5]\d$/;
+const cent = (n) => Math.round(Number(n || 0) * 100);
+
+function pintarNegocio() {
+  const n = negocio(), h = n.horario || HORARIO_BASE, abierto = !!n.turno?.abierto, ahora = horaAhoraMX();
+  $("#negocio").dataset.abierto = abierto;
+  $("#ngEstado").textContent = abierto ? `Abierto desde las ${horaMX(n.turno.desde)}` : "Negocio cerrado";
+  $("#ngHorario").textContent = `Horario: ${h.abre} a ${h.cierra}`;
+  $("#ngAccion").textContent = abierto ? "Cerrar negocio y hacer corte" : "Abrir negocio";
+  $("#ngAccion").classList.toggle("alt", abierto);
+  $("#ngHorarioBtn").hidden = esEmpleado(); // el horario lo pone el dueño
+  let aviso = "";
+  if (abierto && ahora >= h.cierra) aviso = `Ya son las ${ahora}: es tu hora de cierre. Haz el corte del día.`;
+  else if (!abierto && ahora >= h.abre && ahora < h.cierra) aviso = `Ya es hora de abrir (${h.abre}). Abre el negocio para cobrar.`;
+  else if (!abierto) aviso = "Mientras está cerrado no se pueden generar cobros.";
+  $("#ngAviso").textContent = aviso; $("#ngAviso").hidden = !aviso;
+}
+
+$("#ngHorarioBtn").addEventListener("click", () => {
+  const h = negocio().horario || HORARIO_BASE;
+  $("#hAbre").value = h.abre; $("#hCierra").value = h.cierra;
+  mostrarErrores($("#formHorario"));
+  $("#veloHorario").hidden = false; $("#hAbre").focus();
+});
+$("#formHorario").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const abre = $("#hAbre").value, cierra = $("#hCierra").value, err = {};
+  if (!RE_HORA.test(abre)) err.abre = "Escribe la hora de apertura";
+  if (!RE_HORA.test(cierra)) err.cierra = "Escribe la hora de cierre";
+  else if (RE_HORA.test(abre) && cierra <= abre) err.cierra = "Debe ser después de la hora de apertura";
+  if (!mostrarErrores($("#formHorario"), err)) return;
+  try { await cols.equipo.poner({ ...negocio(), horario: { abre, cierra } }); } catch { return toast("No se pudo guardar el horario"); }
+  cerrarHojas(); pintarNegocio(); toast("Horario guardado");
+});
+
+$("#ngAccion").addEventListener("click", async () => {
+  const n = negocio();
+  if (!n.turno?.abierto) {
+    try { await cols.equipo.poner({ ...n, turno: { abierto: true, desde: new Date().toISOString(), abierto_por: vendiendo().nombre } }); }
+    catch { return toast("No se pudo abrir el negocio"); }
+    pintarNegocio(); toast("¡Negocio abierto! Ya puedes cobrar");
+    return;
+  }
+  abrirCorte(null);
+});
+
+// Arma el corte: total del banco, lo de cada persona y si cuadra.
+function calcularCorte(pagados) {
+  const por = new Map(), prods = new Map();
+  for (const v of pagados) {
+    const q = vendedorDe(v);
+    const g = por.get(q.id) || { id: q.id, nombre: q.nombre, ocupacion: q.ocupacion, ventas: 0, piezas: 0, registrado: 0, confirmado: 0 };
+    g.ventas++; g.confirmado += cent(v.amount);
+    for (const i of v.items || []) {
+      g.piezas += i.quantity; g.registrado += cent(i.unit_price) * i.quantity;
+      const pr = prods.get(i.product_id) || { id: i.product_id, name: i.name, qty: 0, importe: 0 };
+      pr.qty += i.quantity; pr.importe += cent(i.unit_price) * i.quantity; prods.set(i.product_id, pr);
+    }
+    if (!v.items?.length) g.registrado += cent(v.amount); // cobro sin desglose: no hay con qué comparar
+    por.set(q.id, g);
+  }
+  const personas = [...por.values()].sort((a, b) => b.confirmado - a.confirmado).map((g) => ({ ...g, cuadra: g.registrado === g.confirmado }));
+  const total = pagados.reduce((a, v) => a + cent(v.amount), 0);
+  const suma = personas.reduce((a, g) => a + g.confirmado, 0);
+  const sinNombre = personas.filter((g) => g.id === "?").length > 0;
+  return {
+    total: total / 100, ventas: pagados.length, piezas: personas.reduce((a, g) => a + g.piezas, 0),
+    suma_personas: suma / 100, diferencia: (total - suma) / 100,
+    cuadra: total === suma && personas.every((g) => g.cuadra) && !sinNombre,
+    por_persona: personas.map((g) => ({ ...g, registrado: g.registrado / 100, confirmado: g.confirmado / 100 })),
+    por_producto: [...prods.values()].sort((a, b) => b.qty - a.qty).map((p) => ({ ...p, importe: p.importe / 100 })),
+  };
+}
+
+function htmlCorte(c, pendientes = 0) {
+  const ok = c.cuadra;
+  return `
+    <div class="kpi">
+      <div class="kpi-total"><span>Total del corte</span><b>${pesos(c.total)}</b></div>
+      <div class="kpi-n"><span>Ventas</span><b>${c.ventas}</b></div>
+    </div>
+    <div class="cuadre ${ok ? "ok" : "mal"}" role="status">
+      <b>${ok ? "✓ El corte cuadra" : "⚠ El corte no cuadra"}</b>
+      <span>Suma de lo vendido por cada persona: <b>${pesos(c.suma_personas)}</b> · Total confirmado por el banco: <b>${pesos(c.total)}</b>${c.diferencia ? ` · Diferencia: <b>${pesos(c.diferencia)}</b>` : ""}</span>
+    </div>
+    ${pendientes ? `<p class="nota">Hay ${pendientes} ${pendientes === 1 ? "cobro pendiente" : "cobros pendientes"} de pago. No entran en este corte hasta que el banco los confirme.</p>` : ""}
+    <h3 class="mt">Por persona</h3>
+    ${c.por_persona.length ? `<div class="porv">${c.por_persona.map((g) => `<div class="pv">
+      <div class="pv-top"><span class="ico" style="background:${colorDe(g.nombre)}" aria-hidden="true">${esc(iniciales(g.nombre))}</span>
+        <div><b>${esc(g.nombre)}</b><small>${esc(g.ocupacion || "")}${g.ocupacion ? " · " : ""}${g.ventas} ${g.ventas === 1 ? "venta" : "ventas"} · ${g.piezas} ${g.piezas === 1 ? "pieza" : "piezas"}</small></div>
+        <b class="t">${pesos(g.confirmado)}</b></div>
+      <p class="pv-chk ${g.cuadra && g.id !== "?" ? "ok" : "mal"}">${g.id === "?" ? "⚠ Ventas sin vendedor registrado" : g.cuadra ? `✓ Registró ${pesos(g.registrado)} y el banco confirmó lo mismo` : `⚠ Registró ${pesos(g.registrado)} pero el banco confirmó ${pesos(g.confirmado)}`}</p>
+    </div>`).join("")}</div>` : `<p class="sub">No hubo ventas pagadas en este turno.</p>`}
+    ${c.por_producto.length ? `<h3 class="mt">Por producto</h3><ul class="stock">${c.por_producto.map((p) => `<li><span>${p.qty}× ${esc(p.name)} <span class="idc">${esc(p.id)}</span></span><span>${pesos(p.importe)}</span></li>`).join("")}</ul>` : ""}`;
+}
+
+let corteEnCurso = null;
+async function abrirCorte(guardado) {
+  $("#veloCorte").hidden = false;
+  $("#confirmarCorte").hidden = !!guardado;
+  if (guardado) {
+    $("#tCorte").textContent = "Corte de caja";
+    $("#corteRango").textContent = `${fechaMX(guardado.desde)}, de ${horaMX(guardado.desde)} a ${horaMX(guardado.hasta)} · cerró ${guardado.cerrado_por || ""}`;
+    $("#corteCuerpo").innerHTML = htmlCorte(guardado);
+    return;
+  }
+  const n = negocio(), desde = n.turno?.desde || new Date(new Date().setHours(0, 0, 0, 0)).toISOString();
+  $("#tCorte").textContent = "Cerrar negocio";
+  $("#corteRango").textContent = `Turno de hoy, desde las ${horaMX(desde)} hasta ahora (${horaMX(new Date())}).`;
+  $("#corteCuerpo").innerHTML = `<p class="sub">Calculando el corte…</p>`;
+  $("#confirmarCorte").disabled = true;
+  try {
+    const r = await Cobros.desde(desde);
+    corteEnCurso = { ...calcularCorte(r.pagados), desde, pendientes: r.pendientes.length };
+    $("#corteCuerpo").innerHTML = htmlCorte(corteEnCurso, r.pendientes.length);
+    $("#confirmarCorte").disabled = false;
+  } catch {
+    $("#corteCuerpo").innerHTML = `<p class="nota">No se pudieron traer las ventas. Revisa la conexión e inténtalo otra vez.</p>`;
+  }
+}
+
+$("#confirmarCorte").addEventListener("click", async () => {
+  if (!corteEnCurso) return;
+  $("#confirmarCorte").disabled = true;
+  const hasta = new Date().toISOString();
+  const corte = { ...corteEnCurso, id: "corte_" + Date.now().toString(36), hasta, cerrado_por: vendiendo().nombre };
+  delete corte.pendientes;
+  try {
+    await cols.cortes.poner(corte);
+    await cols.equipo.poner({ ...negocio(), turno: { abierto: false, desde: null, cerrado_en: hasta, ultimo_corte: corte.id } });
+  } catch { $("#confirmarCorte").disabled = false; return toast("No se pudo guardar el corte"); }
+  corteEnCurso = null; cerrarHojas(); pintarNegocio(); toast(`Negocio cerrado · corte de ${pesos(corte.total)}`);
+  if (vista === "vVentas") pintarVentas();
+});
+
+function pintarCortes() {
+  const lista = [...cols.cortes.lista()].sort((a, b) => new Date(b.hasta) - new Date(a.hasta)).slice(0, 30);
+  $("#listaCortes").innerHTML = lista.length
+    ? lista.map((c) => `<li><button type="button" class="corte-it" data-corte="${esc(c.id)}">
+        <span><b>${esc(fechaMX(c.hasta))}</b><small>${horaMX(c.desde)} a ${horaMX(c.hasta)} · ${c.ventas} ${c.ventas === 1 ? "venta" : "ventas"}</small></span>
+        <span class="${c.cuadra ? "ok" : "mal"}">${c.cuadra ? "✓" : "⚠"}</span><b>${pesos(c.total)}</b></button></li>`).join("")
+    : `<li class="vacio" style="display:block;border:0">Todavía no hay cortes. Se crean al cerrar el negocio.</li>`;
+}
+$("#listaCortes").addEventListener("click", (e) => {
+  const b = e.target.closest("[data-corte]"); if (!b) return;
+  const c = cols.cortes.buscar(b.dataset.corte); if (c) abrirCorte(c);
+});
+
+// ---------- app web instalable (PWA) ----------
+// Se registra el service worker solo cuando la app se sirve por http(s) (no en archivo local ni en la vista previa).
+if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) {
+  addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
+}
+let avisoInstalar = null;
+addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); avisoInstalar = e; $("#instalarApp").hidden = false; });
+addEventListener("appinstalled", () => { avisoInstalar = null; $("#instalarApp").hidden = true; toast("¡Listo! Ambulante ya está en tu pantalla de inicio"); });
+$("#instalarApp").addEventListener("click", async () => {
+  $("#menu").hidden = true;
+  if (!avisoInstalar) return;
+  avisoInstalar.prompt();
+  await avisoInstalar.userChoice.catch(() => {});
+  avisoInstalar = null; $("#instalarApp").hidden = true;
+});
+
+// Aura rosa animada de fondo mientras se registran datos (dueño y empleados).
+{
+  const conAura = () => document.body.classList.toggle("con-aura", !$("#vRegistro").hidden || !$("#vEquipo").hidden);
+  const obs = new MutationObserver(conAura);
+  for (const id of ["vRegistro", "vEquipo"]) obs.observe($("#" + id), { attributes: true, attributeFilter: ["hidden"] });
+  conAura();
+}
+
+// =====================================================================
+// Intro: elegir papel ("Soy vendedor" / "Soy cliente") y bienvenida animada.
+// Después se abre el registro; lo demás sigue igual.
+// =====================================================================
+const sinMovimiento = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+function reiniciarAnim(el) { el.querySelectorAll(".pal,.anima,.cel-ok").forEach((x) => { x.style.animation = "none"; void x.offsetWidth; x.style.animation = ""; }); }
+function mostrarIntro() {
+  $("#vRegistro").hidden = true;
+  $("#vBienvenida").hidden = true;
+  $("#vRol").hidden = false; reiniciarAnim($("#vRol"));
+  document.body.style.overflow = "hidden";
+}
+function contarStats() {
+  for (const b of $$("#vBienvenida [data-cuenta]")) {
+    const fin = Number(b.dataset.cuenta), t0 = performance.now(), dur = 1100;
+    if (sinMovimiento() || !fin) { b.textContent = fin; continue; }
+    const paso = (t) => { const k = Math.min(1, (t - t0) / dur); b.textContent = Math.round(fin * (1 - Math.pow(1 - k, 3))); if (k < 1) requestAnimationFrame(paso); };
+    requestAnimationFrame(paso);
+  }
+}
+function qrBienvenida() {
+  const caja = $("#vBienvenida .cel-qr");
+  if (caja.firstChild || typeof qrcode !== "function") return;
+  try { const q = qrcode(0, "M"); q.addData("Ambulante: cobra con CoDi"); q.make(); caja.innerHTML = q.createSvgTag({ cellSize: 4, margin: 0, scalable: true }); } catch {}
+}
+$("#rolVendedor").addEventListener("click", () => {
+  qrBienvenida();
+  $("#vRol").hidden = true;
+  $("#vBienvenida").hidden = false; $("#vBienvenida").classList.remove("sale"); $("#ola").classList.remove("va");
+  reiniciarAnim($("#vBienvenida"));
+  setTimeout(contarStats, sinMovimiento() ? 0 : 1000);
+  setTimeout(() => $("#irRegistro").focus({ preventScroll: true }), sinMovimiento() ? 0 : 1300);
+});
+$("#rolCliente").addEventListener("click", () => toast("La app del cliente es la otra parte del proyecto. Aquí está la del vendedor."));
+$("#irRegistro").addEventListener("click", () => {
+  const abrir = () => {
+    $("#vRegistro").hidden = false;
+    $("#vRegistro").classList.remove("entra"); void $("#vRegistro").offsetWidth; $("#vRegistro").classList.add("entra");
+    setTimeout(() => $("#vRegistro").classList.remove("entra"), 1400); // quita las animaciones para que la barra de abajo siga fija
+    scrollTo(0, 0);
+  };
+  const terminar = () => { $("#vBienvenida").hidden = true; $("#ola").classList.remove("va"); document.body.style.overflow = ""; $("#nombre").focus({ preventScroll: true }); };
+  if (sinMovimiento()) { abrir(); terminar(); return; }
+  // Una ola del color de la app crece desde el botón y "abre" la ventana del registro.
+  const r = $("#irRegistro").getBoundingClientRect(), ola = $("#ola");
+  ola.style.left = `${r.left + r.width / 2 - 20}px`; ola.style.top = `${r.top + r.height / 2 - 20}px`;
+  void ola.offsetWidth; ola.classList.add("va");
+  setTimeout(abrir, 600);
+  $("#vBienvenida").classList.add("sale");
+  setTimeout(terminar, 950);
+});
+
+function alCambiarDatos() { // otro celular del equipo cambió algo
+  if ($("#tabs").hidden) return;
+  recargarProductos(); pintarEmpleados(); pintarQuien(); pintarPerfil(); actualizarHoyMini(); pintarNegocio();
+  if (vista === "vVentas") pintarVentas();
+}
+
+(async () => {
+  $("#vCargando").hidden = false;
+  await detectarBackend();
+  for (const c of Object.values(cols)) {
+    try { await c.iniciar(); } catch { c.modo = "local"; c.items = leer(c.lsKey, []) || []; }
+    c.alCambiar = alCambiarDatos;
+  }
+  $("#vCargando").hidden = true;
+  // Con backend: cada 15 s trae lo que cambiaron los demás celulares del equipo.
+  setInterval(async () => {
+    if (document.hidden) return;
+    let cambio = false;
+    for (const c of [cols.equipo, cols.categorias, cols.productos, cols.empleados, cols.cortes]) { try { cambio = (await c.refrescar()) || cambio; } catch {} }
+    if (!$("#tabs").hidden) pintarNegocio(); // también avisa cuando llega la hora de cierre
+    if (cambio) alCambiarDatos();
+    else if (!$("#tabs").hidden && vista === "vVentas") pintarVentas();
+  }, 15000);
+  pintarPerfil();
+  const code = codigoInvitacion();
+  if (code && !esEmpleado()) return mostrarUnir(code);
+  if (identidad() || leer(LS.perfil, null)) return entrar();
+  const d = cols.equipo.buscar("puesto");
+  $("#yaHayDuenio").hidden = !d;
+  if (d) $("#soyDuenio").textContent = `Entrar como ${d.nombre} ${d.apellidoPaterno} (dueño)`;
+  mostrarIntro();
+})();
+}
+
+</script>
+</body>
+</html>
