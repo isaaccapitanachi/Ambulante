@@ -1,0 +1,12 @@
+# Configuración de despliegue de Ambulante Backend en Railway
+# Root Directory recomendado en Railway: backend
+
+[build]
+builder = "DOCKERFILE"
+dockerfilePath = "Dockerfile"
+
+[deploy]
+healthcheckPath = "/health"
+healthcheckTimeout = 60
+restartPolicyType = "ON_FAILURE"
+restartPolicyMaxRetries = 5

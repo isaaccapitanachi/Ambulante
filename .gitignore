@@ -24,5 +24,9 @@ build/
 # Local agent skills (machine-local)
 .agents/
 
+# Deployment CLI local state
+.vercel/
+.railway/
+
 # macOS
 .DS_Store

@@ -33,7 +33,15 @@ class Settings(BaseSettings):
     pey_webhook_tolerance_seconds: int = Field(default=300, ge=30, le=600)
 
     allowed_origins: str = Field(default="*")
+    allowed_origin_regex: str = Field(
+        default="",
+        description="Regex opcional para orígenes CORS (ej. ^https://.*\\.vercel\\.app$)",
+    )
     payment_store_path: str = Field(default="data/ambulante_payments.db")
+    database_url: str | None = Field(
+        default=None,
+        description="URL de PostgreSQL para Railway (preparada para siguiente fase)",
+    )
 
     @property
     def cors_origins(self) -> list[str]:

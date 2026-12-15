@@ -69,6 +69,7 @@ def create_app(
     app.add_middleware(
         CORSMiddleware,
         allow_origins=resolved_settings.cors_origins,
+        allow_origin_regex=resolved_settings.allowed_origin_regex or None,
         allow_credentials=False,
         allow_methods=["*"],
         allow_headers=["*"],
@@ -76,6 +77,15 @@ def create_app(
 
     app.state.settings = resolved_settings
     app.state.payment_service = payment_service
+
+    @app.get("/", tags=["Sistema"])
+    async def root() -> dict[str, str]:
+        return {
+            "service": "ambulante-backend",
+            "status": "ok",
+            "health": "/health",
+            "docs": "/docs",
+        }
 
     @app.get("/health", response_model=HealthResponse, tags=["Sistema"])
     async def health() -> HealthResponse:
