@@ -1,384 +1,431 @@
--- ============================================================
--- AMBULANTE | Base de datos PostgreSQL
--- MVP: punto de venta presencial para comerciantes y emprendedores
--- Moneda base: MXN
---
--- Alcance basado en Ambulante-Brand-Board.pdf:
---   1) Vender: productos, cantidades y total
---   2) Cobro: CoDi / SPEI y proveedor PEY
---   3) Ventas: corte diario, historial y alertas de inventario
---
--- IMPORTANTE:
--- - PEY se modela como proveedor de pago configurable. El documento
---   de diseño no especifica su API, campos ni flujo técnico.
--- - No se almacenan datos bancarios sensibles ni credenciales.
--- - La confirmación real de pagos debe provenir del proveedor/webhook
---   validado en el backend, nunca únicamente de la pantalla del móvil.
--- ============================================================
+-- AMBULANTE | Script completo para crear estructura y cargar datos de demostración
+-- Ejecutar una sola vez en una base PostgreSQL vacía (PostgreSQL 13+).
+-- Incluye estructura + datos ficticios de prueba. No contiene credenciales reales.
 
--- Ejecutar conectado a una base de datos PostgreSQL existente.
--- CREATE DATABASE ambulante_db;
--- Después conectarse a ambulante_db y ejecutar este archivo.
+-- AMBULANTE | PostgreSQL
+-- Estructura inicial. Compatible con PostgreSQL 13+.
+-- Este archivo NO contiene INSERTs ni datos de prueba.
+-- Cada comercio es propietario de sus datos; no se incluyen vendedores adicionales.
 
 BEGIN;
-
 CREATE SCHEMA IF NOT EXISTS ambulante;
 SET search_path TO ambulante, public;
 
--- ---------- Tipos ----------
-CREATE TYPE estado_venta AS ENUM (
-    'pendiente', 'pagada', 'cancelada', 'reembolsada'
+-- 1. Usuarios y comercios
+CREATE TABLE usuarios (
+    id                  BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    nombre              VARCHAR(100) NOT NULL,
+    apellido_paterno    VARCHAR(100) NOT NULL,
+    apellido_materno    VARCHAR(100),
+    correo              VARCHAR(254) NOT NULL UNIQUE,
+    telefono            VARCHAR(20),
+    password_hash       TEXT NOT NULL,
+    estado              VARCHAR(20) NOT NULL DEFAULT 'activo'
+                        CHECK (estado IN ('activo','pendiente','suspendido')),
+    creado_en           TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    actualizado_en      TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
-CREATE TYPE metodo_pago AS ENUM (
-    'codi', 'pey', 'efectivo', 'transferencia', 'otro'
+CREATE TABLE comercios (
+    id                  BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    propietario_id      BIGINT NOT NULL REFERENCES usuarios(id),
+    nombre_comercial    VARCHAR(160) NOT NULL,
+    descripcion         TEXT,
+    giro                VARCHAR(120),
+    telefono            VARCHAR(20),
+    correo_contacto     VARCHAR(254),
+    estado              VARCHAR(20) NOT NULL DEFAULT 'activo'
+                        CHECK (estado IN ('activo','pendiente','suspendido','inactivo')),
+    creado_en           TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    actualizado_en      TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    UNIQUE (propietario_id)
+);
+CREATE INDEX idx_comercios_propietario ON comercios(propietario_id);
+
+CREATE TABLE datos_fiscales (
+    id                  BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    comercio_id         BIGINT NOT NULL UNIQUE REFERENCES comercios(id) ON DELETE CASCADE,
+    tipo_persona        VARCHAR(10) NOT NULL CHECK (tipo_persona IN ('fisica','moral')),
+    nombre_legal        VARCHAR(200) NOT NULL,
+    rfc                 VARCHAR(13),
+    codigo_postal       VARCHAR(10),
+    regimen_fiscal      VARCHAR(100),
+    creado_en           TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    actualizado_en      TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
-CREATE TYPE estado_pago AS ENUM (
-    'pendiente', 'pagado', 'expirado', 'rechazado',
-    'cancelado', 'reembolsado'
+CREATE TABLE horarios_comercio (
+    id                  BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    comercio_id         BIGINT NOT NULL REFERENCES comercios(id) ON DELETE CASCADE,
+    dia_semana          SMALLINT NOT NULL CHECK (dia_semana BETWEEN 0 AND 6),
+    hora_apertura       TIME,
+    hora_cierre         TIME,
+    cerrado             BOOLEAN NOT NULL DEFAULT FALSE,
+    UNIQUE (comercio_id, dia_semana),
+    CHECK (cerrado OR (hora_apertura IS NOT NULL AND hora_cierre IS NOT NULL))
 );
 
-CREATE TYPE tipo_movimiento_inventario AS ENUM (
-    'entrada', 'salida', 'ajuste', 'devolucion'
+-- 2. Configuración de cobros / integración con proveedor
+CREATE TABLE proveedores_pago (
+    id                  BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    codigo              VARCHAR(40) NOT NULL UNIQUE,
+    nombre              VARCHAR(100) NOT NULL,
+    activo              BOOLEAN NOT NULL DEFAULT TRUE
 );
 
-CREATE TYPE estado_caja AS ENUM ('abierta', 'cerrada');
+CREATE TABLE cuentas_bancarias (
+    id                  BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    comercio_id         BIGINT NOT NULL REFERENCES comercios(id) ON DELETE CASCADE,
+    banco               VARCHAR(120),
+    titular              VARCHAR(200) NOT NULL,
+    clabe_cifrada       TEXT,
+    cuenta_enmascarada  VARCHAR(30),
+    proveedor_cuenta_id VARCHAR(150),
+    estado              VARCHAR(20) NOT NULL DEFAULT 'pendiente'
+                        CHECK (estado IN ('pendiente','validando','activa','rechazada','inactiva')),
+    es_principal        BOOLEAN NOT NULL DEFAULT FALSE,
+    creado_en           TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    actualizado_en      TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE INDEX idx_cuentas_bancarias_comercio ON cuentas_bancarias(comercio_id);
 
--- ---------- Comercios ----------
--- Permite que la solución soporte varios comerciantes (multi-tenant).
-CREATE TABLE comercio (
-    comercio_id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    nombre_comercial VARCHAR(120) NOT NULL,
-    nombre_propietario VARCHAR(160),
-    telefono VARCHAR(25),
-    correo VARCHAR(160),
-    moneda CHAR(3) NOT NULL DEFAULT 'MXN',
-    activo BOOLEAN NOT NULL DEFAULT TRUE,
-    creado_en TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+CREATE TABLE integraciones_pago (
+    id                      BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    comercio_id             BIGINT NOT NULL REFERENCES comercios(id) ON DELETE CASCADE,
+    proveedor_id            BIGINT NOT NULL REFERENCES proveedores_pago(id),
+    cuenta_bancaria_id      BIGINT REFERENCES cuentas_bancarias(id),
+    modalidad_integracion   VARCHAR(30) NOT NULL DEFAULT 'plataforma'
+                            CHECK (modalidad_integracion IN ('plataforma','credenciales_comercio','sandbox')),
+    identificador_comercio  VARCHAR(180),
+    referencia_credencial   TEXT, -- referencia a vault/secret manager; nunca guardar API keys aquí
+    webhook_configurado     BOOLEAN NOT NULL DEFAULT FALSE,
+    estado                  VARCHAR(20) NOT NULL DEFAULT 'pendiente'
+                            CHECK (estado IN ('pendiente','validando','activo','rechazado','suspendido','desconectado')),
+    fecha_autorizacion      TIMESTAMPTZ,
+    fecha_activacion        TIMESTAMPTZ,
+    creado_en               TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    actualizado_en          TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    UNIQUE (comercio_id, proveedor_id)
 );
 
--- Usuarios que operan el punto de venta.
-CREATE TABLE usuario (
-    usuario_id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    comercio_id BIGINT NOT NULL REFERENCES comercio(comercio_id),
-    nombre VARCHAR(160) NOT NULL,
-    correo VARCHAR(160),
-    telefono VARCHAR(25),
-    password_hash TEXT NOT NULL,
-    activo BOOLEAN NOT NULL DEFAULT TRUE,
-    creado_en TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    CONSTRAINT uq_usuario_correo_comercio UNIQUE (comercio_id, correo)
+CREATE TABLE autorizaciones_pago (
+    id                  BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    comercio_id         BIGINT NOT NULL REFERENCES comercios(id) ON DELETE CASCADE,
+    proveedor_id        BIGINT NOT NULL REFERENCES proveedores_pago(id),
+    version_terminos    VARCHAR(40) NOT NULL,
+    aceptado            BOOLEAN NOT NULL,
+    aceptado_en         TIMESTAMPTZ,
+    evidencia           TEXT,
+    UNIQUE (comercio_id, proveedor_id, version_terminos),
+    CHECK (NOT aceptado OR aceptado_en IS NOT NULL)
 );
 
--- ---------- Catálogo e inventario ----------
-CREATE TABLE categoria_producto (
-    categoria_id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    comercio_id BIGINT NOT NULL REFERENCES comercio(comercio_id),
-    nombre VARCHAR(80) NOT NULL,
-    descripcion TEXT,
-    activo BOOLEAN NOT NULL DEFAULT TRUE,
-    CONSTRAINT uq_categoria_nombre UNIQUE (comercio_id, nombre),
-    CONSTRAINT uq_categoria_comercio UNIQUE (categoria_id, comercio_id)
+-- 3. Catálogo e inventario
+CREATE TABLE categorias (
+    id                  BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    comercio_id         BIGINT NOT NULL REFERENCES comercios(id) ON DELETE CASCADE,
+    nombre              VARCHAR(100) NOT NULL,
+    marca               VARCHAR(100),
+    descripcion         TEXT,
+    activa              BOOLEAN NOT NULL DEFAULT TRUE,
+    creado_en           TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    UNIQUE (comercio_id, nombre)
 );
 
-CREATE TABLE producto (
-    producto_id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    comercio_id BIGINT NOT NULL REFERENCES comercio(comercio_id),
-    categoria_id BIGINT,
-    codigo VARCHAR(40),
-    nombre VARCHAR(140) NOT NULL,
-    descripcion TEXT,
-    precio_venta NUMERIC(12,2) NOT NULL,
-    costo_unitario NUMERIC(12,2),
-    existencia NUMERIC(12,3) NOT NULL DEFAULT 0,
-    unidad_medida VARCHAR(20) NOT NULL DEFAULT 'pieza',
+CREATE TABLE productos (
+    id                  BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    comercio_id         BIGINT NOT NULL REFERENCES comercios(id) ON DELETE CASCADE,
+    categoria_id        BIGINT,
+    codigo              VARCHAR(60),
+    nombre              VARCHAR(160) NOT NULL,
+    descripcion         TEXT,
+    precio_venta        NUMERIC(12,2) NOT NULL CHECK (precio_venta >= 0),
     controla_inventario BOOLEAN NOT NULL DEFAULT TRUE,
-    existencia_minima NUMERIC(12,3) NOT NULL DEFAULT 0,
-    activo BOOLEAN NOT NULL DEFAULT TRUE,
-    creado_en TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    actualizado_en TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    CONSTRAINT fk_producto_categoria
-        FOREIGN KEY (categoria_id, comercio_id)
-        REFERENCES categoria_producto(categoria_id, comercio_id),
-    CONSTRAINT uq_producto_codigo_comercio UNIQUE (comercio_id, codigo),
-    CONSTRAINT ck_producto_precio CHECK (precio_venta >= 0),
-    CONSTRAINT ck_producto_costo CHECK (costo_unitario IS NULL OR costo_unitario >= 0),
-    CONSTRAINT ck_producto_existencia CHECK (existencia >= 0),
-    CONSTRAINT ck_producto_minimo CHECK (existencia_minima >= 0)
+    existencia          NUMERIC(12,3) NOT NULL DEFAULT 0 CHECK (existencia >= 0),
+    existencia_minima   NUMERIC(12,3) NOT NULL DEFAULT 0 CHECK (existencia_minima >= 0),
+    unidad_medida       VARCHAR(30) NOT NULL DEFAULT 'pieza',
+    activo              BOOLEAN NOT NULL DEFAULT TRUE,
+    eliminado_en        TIMESTAMPTZ,
+    creado_en           TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    actualizado_en      TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    FOREIGN KEY (categoria_id) REFERENCES categorias(id),
+    UNIQUE (comercio_id, codigo),
+    CHECK (controla_inventario OR existencia = 0)
+);
+CREATE INDEX idx_productos_comercio_activo ON productos(comercio_id, activo);
+CREATE INDEX idx_productos_categoria ON productos(categoria_id);
+
+CREATE TABLE movimientos_inventario (
+    id                  BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    comercio_id         BIGINT NOT NULL REFERENCES comercios(id),
+    producto_id         BIGINT NOT NULL REFERENCES productos(id),
+    tipo_movimiento     VARCHAR(20) NOT NULL
+                        CHECK (tipo_movimiento IN ('entrada','salida','ajuste','venta','cancelacion')),
+    cantidad            NUMERIC(12,3) NOT NULL CHECK (cantidad > 0),
+    existencia_anterior NUMERIC(12,3) NOT NULL CHECK (existencia_anterior >= 0),
+    existencia_nueva    NUMERIC(12,3) NOT NULL CHECK (existencia_nueva >= 0),
+    motivo              VARCHAR(250),
+    referencia_tipo     VARCHAR(30),
+    referencia_id       BIGINT,
+    creado_en           TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    CHECK (existencia_nueva = existencia_anterior + cantidad OR existencia_nueva = existencia_anterior - cantidad OR tipo_movimiento = 'ajuste')
+);
+CREATE INDEX idx_movimientos_producto_fecha ON movimientos_inventario(producto_id, creado_en DESC);
+
+-- 4. Clientes opcionales y ventas
+CREATE TABLE clientes (
+    id                  BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    comercio_id         BIGINT NOT NULL REFERENCES comercios(id) ON DELETE CASCADE,
+    nombre              VARCHAR(160),
+    telefono            VARCHAR(20),
+    correo              VARCHAR(254),
+    notas               TEXT,
+    creado_en           TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    UNIQUE (comercio_id, telefono)
 );
 
--- Bitácora de entradas, salidas, ajustes y devoluciones.
-CREATE TABLE movimiento_inventario (
-    movimiento_id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    comercio_id BIGINT NOT NULL REFERENCES comercio(comercio_id),
-    producto_id BIGINT NOT NULL,
-    tipo tipo_movimiento_inventario NOT NULL,
-    cantidad NUMERIC(12,3) NOT NULL,
-    existencia_anterior NUMERIC(12,3),
-    existencia_posterior NUMERIC(12,3),
-    motivo VARCHAR(200),
-    referencia VARCHAR(100),
-    usuario_id BIGINT REFERENCES usuario(usuario_id),
-    creado_en TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    CONSTRAINT fk_movimiento_producto
-        FOREIGN KEY (producto_id, comercio_id)
-        REFERENCES producto(producto_id, comercio_id),
-    CONSTRAINT ck_movimiento_cantidad CHECK (cantidad > 0)
+CREATE TABLE jornadas_comercio (
+    id                  BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    comercio_id         BIGINT NOT NULL REFERENCES comercios(id),
+    abierta_en          TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    cerrada_en          TIMESTAMPTZ,
+    estado              VARCHAR(15) NOT NULL DEFAULT 'abierta' CHECK (estado IN ('abierta','cerrada')),
+    efectivo_inicial   NUMERIC(12,2) NOT NULL DEFAULT 0 CHECK (efectivo_inicial >= 0),
+    notas               TEXT,
+    CHECK ((estado = 'abierta' AND cerrada_en IS NULL) OR (estado = 'cerrada' AND cerrada_en IS NOT NULL))
 );
+CREATE UNIQUE INDEX uq_jornada_abierta_comercio ON jornadas_comercio(comercio_id) WHERE estado = 'abierta';
 
--- ---------- Caja ----------
-CREATE TABLE caja (
-    caja_id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    comercio_id BIGINT NOT NULL REFERENCES comercio(comercio_id),
-    usuario_apertura_id BIGINT NOT NULL REFERENCES usuario(usuario_id),
-    usuario_cierre_id BIGINT REFERENCES usuario(usuario_id),
-    abierta_en TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    cerrada_en TIMESTAMPTZ,
-    efectivo_inicial NUMERIC(12,2) NOT NULL DEFAULT 0,
-    efectivo_final_declarado NUMERIC(12,2),
-    estado estado_caja NOT NULL DEFAULT 'abierta',
-    observaciones TEXT,
-    CONSTRAINT ck_caja_efectivo_inicial CHECK (efectivo_inicial >= 0),
-    CONSTRAINT ck_caja_efectivo_final CHECK (
-        efectivo_final_declarado IS NULL OR efectivo_final_declarado >= 0
-    ),
-    CONSTRAINT ck_caja_fechas CHECK (
-        (estado = 'abierta' AND cerrada_en IS NULL)
-        OR (estado = 'cerrada' AND cerrada_en IS NOT NULL)
-    )
+CREATE TABLE ventas (
+    id                  BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    comercio_id         BIGINT NOT NULL REFERENCES comercios(id),
+    jornada_id          BIGINT REFERENCES jornadas_comercio(id),
+    cliente_id          BIGINT,
+    folio               VARCHAR(40) NOT NULL,
+    estado              VARCHAR(20) NOT NULL DEFAULT 'pendiente'
+                        CHECK (estado IN ('pendiente','pagada','cancelada','expirada','reembolsada')),
+    subtotal            NUMERIC(12,2) NOT NULL DEFAULT 0 CHECK (subtotal >= 0),
+    descuento           NUMERIC(12,2) NOT NULL DEFAULT 0 CHECK (descuento >= 0),
+    total               NUMERIC(12,2) NOT NULL CHECK (total >= 0),
+    notas               TEXT,
+    creada_en           TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    pagada_en           TIMESTAMPTZ,
+    cancelada_en        TIMESTAMPTZ,
+    FOREIGN KEY (cliente_id) REFERENCES clientes(id),
+    UNIQUE (comercio_id, folio),
+    CHECK (total = subtotal - descuento),
+    CHECK ((estado <> 'pagada') OR pagada_en IS NOT NULL)
 );
-
--- ---------- Ventas ----------
-CREATE TABLE venta (
-    venta_id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    comercio_id BIGINT NOT NULL REFERENCES comercio(comercio_id),
-    caja_id BIGINT REFERENCES caja(caja_id),
-    usuario_id BIGINT NOT NULL REFERENCES usuario(usuario_id),
-    folio VARCHAR(30) NOT NULL,
-    estado estado_venta NOT NULL DEFAULT 'pendiente',
-    subtotal NUMERIC(12,2) NOT NULL DEFAULT 0,
-    descuento NUMERIC(12,2) NOT NULL DEFAULT 0,
-    total NUMERIC(12,2) NOT NULL DEFAULT 0,
-    notas TEXT,
-    creada_en TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    pagada_en TIMESTAMPTZ,
-    cancelada_en TIMESTAMPTZ,
-    CONSTRAINT uq_venta_folio_comercio UNIQUE (comercio_id, folio),
-    CONSTRAINT uq_venta_comercio UNIQUE (venta_id, comercio_id),
-    CONSTRAINT ck_venta_importes CHECK (
-        subtotal >= 0 AND descuento >= 0 AND total >= 0
-        AND descuento <= subtotal
-    )
-);
+CREATE INDEX idx_ventas_comercio_fecha ON ventas(comercio_id, creada_en DESC);
+CREATE INDEX idx_ventas_jornada ON ventas(jornada_id);
 
 CREATE TABLE detalle_venta (
-    detalle_venta_id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    venta_id BIGINT NOT NULL,
-    comercio_id BIGINT NOT NULL,
-    producto_id BIGINT NOT NULL,
-    nombre_producto VARCHAR(140) NOT NULL,
-    cantidad NUMERIC(12,3) NOT NULL,
-    precio_unitario NUMERIC(12,2) NOT NULL,
-    descuento NUMERIC(12,2) NOT NULL DEFAULT 0,
-    importe NUMERIC(12,2) NOT NULL,
-    CONSTRAINT fk_detalle_venta
-        FOREIGN KEY (venta_id, comercio_id)
-        REFERENCES venta(venta_id, comercio_id) ON DELETE CASCADE,
-    CONSTRAINT fk_detalle_producto
-        FOREIGN KEY (producto_id, comercio_id)
-        REFERENCES producto(producto_id, comercio_id),
-    CONSTRAINT ck_detalle_cantidad CHECK (cantidad > 0),
-    CONSTRAINT ck_detalle_precio CHECK (precio_unitario >= 0),
-    CONSTRAINT ck_detalle_descuento CHECK (descuento >= 0),
-    CONSTRAINT ck_detalle_importe CHECK (importe >= 0)
+    id                  BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    venta_id            BIGINT NOT NULL REFERENCES ventas(id) ON DELETE CASCADE,
+    producto_id         BIGINT,
+    codigo_producto     VARCHAR(60),
+    nombre_producto     VARCHAR(160) NOT NULL,
+    cantidad            NUMERIC(12,3) NOT NULL CHECK (cantidad > 0),
+    precio_unitario     NUMERIC(12,2) NOT NULL CHECK (precio_unitario >= 0),
+    descuento           NUMERIC(12,2) NOT NULL DEFAULT 0 CHECK (descuento >= 0),
+    importe             NUMERIC(12,2) NOT NULL CHECK (importe >= 0),
+    FOREIGN KEY (producto_id) REFERENCES productos(id),
+    CHECK (importe = cantidad * precio_unitario - descuento)
+);
+CREATE INDEX idx_detalle_venta_venta ON detalle_venta(venta_id);
+
+-- 5. Métodos, pagos y transacciones. Una venta puede tener varios pagos.
+CREATE TABLE metodos_pago (
+    id                  BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    codigo              VARCHAR(30) NOT NULL UNIQUE,
+    nombre              VARCHAR(60) NOT NULL,
+    requiere_confirmacion_externa BOOLEAN NOT NULL DEFAULT FALSE,
+    activo              BOOLEAN NOT NULL DEFAULT TRUE
 );
 
--- ---------- Pagos: CoDi, PEY y otros métodos ----------
--- Una venta puede tener varios pagos (pago dividido o reintento).
-CREATE TABLE pago (
-    pago_id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    venta_id BIGINT NOT NULL,
-    comercio_id BIGINT NOT NULL,
-    metodo metodo_pago NOT NULL,
-    proveedor VARCHAR(60), -- Ej. CoDi o nombre/identificador del proveedor PEY
-    estado estado_pago NOT NULL DEFAULT 'pendiente',
-    importe NUMERIC(12,2) NOT NULL,
-    moneda CHAR(3) NOT NULL DEFAULT 'MXN',
-    referencia_interna VARCHAR(80) NOT NULL,
-    referencia_proveedor VARCHAR(160),
-    identificador_transaccion VARCHAR(160),
-    url_qr TEXT,
-    contenido_qr TEXT,
-    creado_en TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    expira_en TIMESTAMPTZ,
-    confirmado_en TIMESTAMPTZ,
-    comision NUMERIC(12,2) NOT NULL DEFAULT 0,
-    respuesta_proveedor JSONB,
-    CONSTRAINT fk_pago_venta
-        FOREIGN KEY (venta_id, comercio_id)
-        REFERENCES venta(venta_id, comercio_id),
-    CONSTRAINT uq_pago_referencia UNIQUE (comercio_id, referencia_interna),
-    CONSTRAINT ck_pago_importe CHECK (importe > 0),
-    CONSTRAINT ck_pago_comision CHECK (comision >= 0),
-    CONSTRAINT ck_pago_confirmacion CHECK (
-        estado <> 'pagado' OR confirmado_en IS NOT NULL
-    )
+CREATE TABLE pagos (
+    id                  BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    comercio_id         BIGINT NOT NULL REFERENCES comercios(id),
+    venta_id            BIGINT NOT NULL REFERENCES ventas(id),
+    metodo_pago_id      BIGINT NOT NULL REFERENCES metodos_pago(id),
+    monto               NUMERIC(12,2) NOT NULL CHECK (monto > 0),
+    estado              VARCHAR(20) NOT NULL DEFAULT 'pendiente'
+                        CHECK (estado IN ('pendiente','confirmado','rechazado','cancelado','reembolsado')),
+    confirmado_en       TIMESTAMPTZ,
+    referencia          VARCHAR(180),
+    creado_en           TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    CHECK ((estado <> 'confirmado') OR confirmado_en IS NOT NULL)
+);
+CREATE INDEX idx_pagos_venta ON pagos(venta_id);
+
+CREATE TABLE transacciones_pago (
+    id                      BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    pago_id                 BIGINT NOT NULL REFERENCES pagos(id),
+    proveedor_id            BIGINT REFERENCES proveedores_pago(id),
+    integracion_id          BIGINT REFERENCES integraciones_pago(id),
+    referencia_proveedor    VARCHAR(180),
+    referencia_externa      VARCHAR(180),
+    estado                  VARCHAR(20) NOT NULL DEFAULT 'pendiente'
+                            CHECK (estado IN ('pendiente','confirmada','rechazada','expirada','cancelada','reembolsada')),
+    importe                 NUMERIC(12,2) NOT NULL CHECK (importe > 0),
+    qr_payload              TEXT,
+    qr_url                  TEXT,
+    expira_en               TIMESTAMPTZ,
+    confirmada_en           TIMESTAMPTZ,
+    respuesta_proveedor     JSONB,
+    creado_en               TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    actualizado_en          TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE INDEX idx_transacciones_referencia ON transacciones_pago(referencia_proveedor);
+CREATE INDEX idx_transacciones_estado_expira ON transacciones_pago(estado, expira_en);
+
+CREATE TABLE notificaciones_webhook (
+    id                  BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    proveedor_id        BIGINT NOT NULL REFERENCES proveedores_pago(id),
+    transaccion_id      BIGINT REFERENCES transacciones_pago(id),
+    identificador_evento VARCHAR(180),
+    tipo_evento         VARCHAR(100),
+    payload             JSONB NOT NULL,
+    firma_validada      BOOLEAN NOT NULL DEFAULT FALSE,
+    procesado           BOOLEAN NOT NULL DEFAULT FALSE,
+    recibido_en         TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    procesado_en        TIMESTAMPTZ,
+    UNIQUE (proveedor_id, identificador_evento)
 );
 
--- Eventos recibidos de webhooks. La clave única ayuda a evitar
--- procesar dos veces la misma notificación del proveedor.
-CREATE TABLE evento_pago (
-    evento_pago_id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    pago_id BIGINT NOT NULL REFERENCES pago(pago_id),
-    proveedor VARCHAR(60) NOT NULL,
-    id_evento_proveedor VARCHAR(180) NOT NULL,
-    tipo_evento VARCHAR(100) NOT NULL,
-    payload JSONB NOT NULL,
-    recibido_en TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    procesado BOOLEAN NOT NULL DEFAULT FALSE,
-    procesado_en TIMESTAMPTZ,
-    CONSTRAINT uq_evento_proveedor UNIQUE (proveedor, id_evento_proveedor)
+-- 6. Corte de caja
+CREATE TABLE cortes_caja (
+    id                  BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    comercio_id         BIGINT NOT NULL REFERENCES comercios(id),
+    jornada_id          BIGINT NOT NULL UNIQUE REFERENCES jornadas_comercio(id),
+    total_ventas        NUMERIC(12,2) NOT NULL DEFAULT 0,
+    total_efectivo      NUMERIC(12,2) NOT NULL DEFAULT 0,
+    total_digital       NUMERIC(12,2) NOT NULL DEFAULT 0,
+    efectivo_esperado   NUMERIC(12,2) NOT NULL DEFAULT 0,
+    efectivo_contado    NUMERIC(12,2),
+    diferencia          NUMERIC(12,2),
+    realizado_en        TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    notas               TEXT
 );
 
--- ---------- Movimientos de caja ----------
-CREATE TABLE movimiento_caja (
-    movimiento_caja_id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    caja_id BIGINT NOT NULL REFERENCES caja(caja_id),
-    tipo VARCHAR(20) NOT NULL,
-    concepto VARCHAR(160) NOT NULL,
-    importe NUMERIC(12,2) NOT NULL,
-    venta_id BIGINT REFERENCES venta(venta_id),
-    creado_en TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    CONSTRAINT ck_movimiento_caja_tipo CHECK (tipo IN ('entrada', 'salida')),
-    CONSTRAINT ck_movimiento_caja_importe CHECK (importe > 0)
+CREATE TABLE detalle_corte_caja (
+    id                  BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    corte_id            BIGINT NOT NULL REFERENCES cortes_caja(id) ON DELETE CASCADE,
+    metodo_pago_id      BIGINT NOT NULL REFERENCES metodos_pago(id),
+    total_confirmado    NUMERIC(12,2) NOT NULL DEFAULT 0,
+    cantidad_pagos      INTEGER NOT NULL DEFAULT 0 CHECK (cantidad_pagos >= 0),
+    UNIQUE (corte_id, metodo_pago_id)
 );
 
--- ---------- Índices ----------
-CREATE INDEX idx_producto_comercio_activo
-    ON producto(comercio_id, activo);
-CREATE INDEX idx_producto_alerta_stock
-    ON producto(comercio_id, existencia, existencia_minima)
-    WHERE controla_inventario = TRUE AND activo = TRUE;
-CREATE INDEX idx_venta_comercio_fecha
-    ON venta(comercio_id, creada_en DESC);
-CREATE INDEX idx_venta_estado
-    ON venta(comercio_id, estado);
-CREATE INDEX idx_detalle_venta_venta
-    ON detalle_venta(venta_id);
-CREATE INDEX idx_pago_venta_estado
-    ON pago(venta_id, estado);
-CREATE INDEX idx_pago_transaccion
-    ON pago(identificador_transaccion);
-CREATE INDEX idx_evento_pago_pendiente
-    ON evento_pago(recibido_en)
-    WHERE procesado = FALSE;
-CREATE INDEX idx_movimiento_inventario_producto_fecha
-    ON movimiento_inventario(producto_id, creado_en DESC);
-
--- ---------- Vistas para el MVP ----------
--- Resumen de ventas confirmadas por día y comercio.
-CREATE VIEW vw_ventas_diarias AS
-SELECT
-    comercio_id,
-    (pagada_en AT TIME ZONE 'America/Mexico_City')::date AS fecha,
-    COUNT(*) AS cantidad_ventas,
-    SUM(total) AS total_vendido
-FROM venta
-WHERE estado = 'pagada' AND pagada_en IS NOT NULL
-GROUP BY comercio_id, (pagada_en AT TIME ZONE 'America/Mexico_City')::date;
-
--- Cobros recibidos por método, sin contar pagos pendientes/expirados.
-CREATE VIEW vw_cobros_diarios AS
-SELECT
-    v.comercio_id,
-    (p.confirmado_en AT TIME ZONE 'America/Mexico_City')::date AS fecha,
-    p.metodo,
-    COUNT(*) AS cantidad_cobros,
-    SUM(p.importe) AS importe_cobrado,
-    SUM(p.comision) AS comisiones
-FROM pago p
-JOIN venta v ON v.venta_id = p.venta_id
-WHERE p.estado = 'pagado' AND p.confirmado_en IS NOT NULL
-GROUP BY
-    v.comercio_id,
-    (p.confirmado_en AT TIME ZONE 'America/Mexico_City')::date,
-    p.metodo;
-
--- Productos que alcanzaron o están por debajo del mínimo configurado.
-CREATE VIEW vw_alertas_inventario AS
-SELECT
-    comercio_id, producto_id, codigo, nombre,
-    existencia, existencia_minima, unidad_medida
-FROM producto
-WHERE activo = TRUE
-  AND controla_inventario = TRUE
-  AND existencia <= existencia_minima;
-
--- ---------- Datos de demostración ----------
-INSERT INTO comercio (nombre_comercial, nombre_propietario, moneda)
-VALUES ('Ambulante Demo', 'Comerciante de prueba', 'MXN');
-
-INSERT INTO usuario (comercio_id, nombre, correo, password_hash)
-SELECT comercio_id, 'Administrador Demo', 'admin@ambulante.demo',
-       'REEMPLAZAR_POR_HASH_SEGURO'
-FROM comercio
-WHERE nombre_comercial = 'Ambulante Demo';
-
-INSERT INTO categoria_producto (comercio_id, nombre)
-SELECT comercio_id, 'Alimentos'
-FROM comercio
-WHERE nombre_comercial = 'Ambulante Demo';
-
-INSERT INTO producto
-    (comercio_id, categoria_id, codigo, nombre, precio_venta,
-     existencia, unidad_medida, existencia_minima)
-SELECT c.comercio_id, cat.categoria_id, datos.codigo, datos.nombre,
-       datos.precio, datos.existencia, datos.unidad, datos.minimo
-FROM comercio c
-JOIN categoria_producto cat
-  ON cat.comercio_id = c.comercio_id AND cat.nombre = 'Alimentos'
-CROSS JOIN (VALUES
-    ('P001', 'Taco al pastor', 18.50::NUMERIC, 28::NUMERIC, 'pieza', 5::NUMERIC),
-    ('P002', 'Agua de horchata', 20.00::NUMERIC, 2::NUMERIC, 'pieza', 3::NUMERIC),
-    ('P003', 'Gringa queso', 35.00::NUMERIC, 14::NUMERIC, 'pieza', 4::NUMERIC),
-    ('P004', 'Elote preparado', 30.00::NUMERIC, 11::NUMERIC, 'pieza', 3::NUMERIC),
-    ('P005', 'Quesadilla', 25.00::NUMERIC, 19::NUMERIC, 'pieza', 4::NUMERIC),
-    ('P006', 'Prueba CoDi', 0.01::NUMERIC, 99::NUMERIC, 'pieza', 5::NUMERIC)
-) AS datos(codigo, nombre, precio, existencia, unidad, minimo)
-WHERE c.nombre_comercial = 'Ambulante Demo';
+-- 7. Catálogos de referencia: se cargan desde el script separado de datos de prueba
 
 COMMIT;
 
--- ============================================================
--- NOTAS DE IMPLEMENTACIÓN
--- ============================================================
--- 1. Para registrar una venta:
---    insertar venta, insertar sus detalle_venta y calcular subtotal,
---    descuento y total dentro de UNA transacción.
---
--- 2. Para iniciar un cobro:
---    insertar pago con estado 'pendiente', método 'codi' o 'pey',
---    referencia_interna única y guardar los datos QR devueltos por
---    el proveedor. No marcarlo como pagado desde el cliente móvil.
---
--- 3. Para confirmar un cobro:
---    validar firma/autenticidad del webhook, registrar evento_pago
---    (idempotente), actualizar pago a 'pagado' y guardar confirmado_en.
---    Recalcular el estado de la venta considerando todos sus pagos.
---
--- 4. Inventario:
---    al confirmar la venta como pagada, descontar las cantidades de
---    detalle_venta y registrar cada movimiento en movimiento_inventario
---    dentro de la misma transacción. Evitar descontar dos veces si el
---    webhook se recibe repetido.
---
--- 5. Seguridad:
---    password_hash debe contener un hash generado con un algoritmo
---    seguro (por ejemplo Argon2id o bcrypt), nunca una contraseña plana.
---    Las credenciales/API keys de CoDi o PEY deben guardarse en un
---    gestor de secretos o configuración segura del backend, no aquí.
---
--- 6. La vista usa la zona horaria de Ciudad de México para agrupar el
---    corte diario. Si el comercio opera en otra zona, conviene guardar
---    su zona horaria en la tabla comercio y parametrizar el reporte.
+
+-- ================================================================
+
+
+-- DATOS FICTICIOS DE PRUEBA
+
+
+-- ================================================================
+-- AMBULANTE | Datos ficticios de prueba para PostgreSQL
+-- Ejecutar DESPUÉS de estructura_ambulante.sql.
+-- Contraseña ficticia: sustituir el hash por uno generado por el backend.
+
+BEGIN;
+SET search_path TO ambulante, public;
+
+INSERT INTO proveedores_pago (codigo, nombre) VALUES ('PEY','Pey');
+INSERT INTO metodos_pago (codigo, nombre, requiere_confirmacion_externa) VALUES
+ ('EFECTIVO','Efectivo',FALSE),
+ ('CODI','CoDi',TRUE),
+ ('OTRO_DIGITAL','Otro pago digital',TRUE);
+
+INSERT INTO usuarios (nombre, apellido_paterno, apellido_materno, correo, telefono, password_hash)
+VALUES ('María','López','Hernández','maria.demo@ambulante.test','4420000000','$2b$12$REEMPLAZAR_POR_HASH_BCRYPT_REAL');
+
+INSERT INTO comercios (propietario_id, nombre_comercial, descripcion, giro, telefono, correo_contacto)
+SELECT id, 'Antojitos La Esquina', 'Puesto de antojitos para pruebas', 'Alimentos preparados', '4420000000', 'maria.demo@ambulante.test'
+FROM usuarios WHERE correo = 'maria.demo@ambulante.test';
+
+INSERT INTO datos_fiscales (comercio_id, tipo_persona, nombre_legal, rfc, codigo_postal)
+SELECT id, 'fisica', 'María López Hernández', 'LOHM900101AB1', '76000'
+FROM comercios WHERE nombre_comercial = 'Antojitos La Esquina';
+
+INSERT INTO horarios_comercio (comercio_id, dia_semana, hora_apertura, hora_cierre, cerrado)
+SELECT id, d, '09:00', '18:00', FALSE FROM comercios CROSS JOIN generate_series(1,6) AS d
+WHERE nombre_comercial = 'Antojitos La Esquina';
+
+INSERT INTO categorias (comercio_id, nombre, marca, descripcion)
+SELECT id, 'Antojitos', 'Casera', 'Alimentos preparados' FROM comercios WHERE nombre_comercial = 'Antojitos La Esquina';
+
+INSERT INTO productos (comercio_id, categoria_id, codigo, nombre, descripcion, precio_venta, controla_inventario, existencia, existencia_minima, unidad_medida)
+SELECT c.id, cat.id, p.codigo, p.nombre, p.descripcion, p.precio, p.controla, p.existencia, p.minimo, 'pieza'
+FROM comercios c
+JOIN categorias cat ON cat.comercio_id = c.id AND cat.nombre = 'Antojitos'
+CROSS JOIN (VALUES
+ ('ANT-001','Quesadilla','Quesadilla de maíz',25.00,TRUE,20.000,5.000),
+ ('ANT-002','Gordita','Gordita de maíz',22.00,TRUE,15.000,4.000),
+ ('ANT-003','Agua fresca','Vaso de agua fresca',18.00,FALSE,0.000,0.000)
+) AS p(codigo,nombre,descripcion,precio,controla,existencia,minimo)
+WHERE c.nombre_comercial = 'Antojitos La Esquina';
+
+INSERT INTO movimientos_inventario (comercio_id, producto_id, tipo_movimiento, cantidad, existencia_anterior, existencia_nueva, motivo)
+SELECT p.comercio_id, p.id, 'entrada', p.existencia, 0, p.existencia, 'Existencia inicial de prueba'
+FROM productos p JOIN comercios c ON c.id = p.comercio_id
+WHERE c.nombre_comercial = 'Antojitos La Esquina' AND p.controla_inventario = TRUE;
+
+INSERT INTO clientes (comercio_id, nombre, telefono, correo)
+SELECT id, 'Cliente frecuente de prueba', '4420000001', 'cliente.demo@ambulante.test'
+FROM comercios WHERE nombre_comercial = 'Antojitos La Esquina';
+
+INSERT INTO jornadas_comercio (comercio_id, efectivo_inicial, notas)
+SELECT id, 300.00, 'Jornada de prueba abierta' FROM comercios WHERE nombre_comercial = 'Antojitos La Esquina';
+
+INSERT INTO ventas (comercio_id, jornada_id, cliente_id, folio, estado, subtotal, descuento, total, pagada_en)
+SELECT c.id, j.id, cl.id, 'VTA-DEMO-001', 'pagada', 50.00, 0.00, 50.00, NOW()
+FROM comercios c
+JOIN jornadas_comercio j ON j.comercio_id = c.id
+LEFT JOIN clientes cl ON cl.comercio_id = c.id AND cl.telefono = '4420000001'
+WHERE c.nombre_comercial = 'Antojitos La Esquina';
+
+INSERT INTO detalle_venta (venta_id, producto_id, codigo_producto, nombre_producto, cantidad, precio_unitario, descuento, importe)
+SELECT v.id, p.id, p.codigo, p.nombre, 2, 25.00, 0.00, 50.00
+FROM ventas v JOIN comercios c ON c.id = v.comercio_id
+JOIN productos p ON p.comercio_id = c.id AND p.codigo = 'ANT-001'
+WHERE c.nombre_comercial = 'Antojitos La Esquina' AND v.folio = 'VTA-DEMO-001';
+
+INSERT INTO pagos (comercio_id, venta_id, metodo_pago_id, monto, estado, confirmado_en, referencia)
+SELECT v.comercio_id, v.id, mp.id, 50.00, 'confirmado', NOW(), 'PAGO-DEMO-EFECTIVO'
+FROM ventas v JOIN comercios c ON c.id = v.comercio_id
+JOIN metodos_pago mp ON mp.codigo = 'EFECTIVO'
+WHERE c.nombre_comercial = 'Antojitos La Esquina' AND v.folio = 'VTA-DEMO-001';
+
+-- Registrar salida de inventario por la venta pagada de dos quesadillas.
+INSERT INTO movimientos_inventario (comercio_id, producto_id, tipo_movimiento, cantidad, existencia_anterior, existencia_nueva, motivo, referencia_tipo, referencia_id)
+SELECT p.comercio_id, p.id, 'venta', 2, 20, 18, 'Venta de prueba VTA-DEMO-001', 'venta', v.id
+FROM productos p JOIN comercios c ON c.id = p.comercio_id
+JOIN ventas v ON v.comercio_id = c.id AND v.folio = 'VTA-DEMO-001'
+WHERE c.nombre_comercial = 'Antojitos La Esquina' AND p.codigo = 'ANT-001';
+UPDATE productos SET existencia = 18 WHERE codigo = 'ANT-001' AND comercio_id = (SELECT id FROM comercios WHERE nombre_comercial = 'Antojitos La Esquina');
+
+-- El ejemplo de CoDi queda pendiente deliberadamente: no simula confirmación bancaria.
+INSERT INTO ventas (comercio_id, jornada_id, folio, estado, subtotal, descuento, total)
+SELECT c.id, j.id, 'VTA-DEMO-002', 'pendiente', 22.00, 0.00, 22.00
+FROM comercios c JOIN jornadas_comercio j ON j.comercio_id = c.id
+WHERE c.nombre_comercial = 'Antojitos La Esquina';
+
+INSERT INTO detalle_venta (venta_id, producto_id, codigo_producto, nombre_producto, cantidad, precio_unitario, descuento, importe)
+SELECT v.id, p.id, p.codigo, p.nombre, 1, 22.00, 0.00, 22.00
+FROM ventas v JOIN comercios c ON c.id = v.comercio_id
+JOIN productos p ON p.comercio_id = c.id AND p.codigo = 'ANT-002'
+WHERE c.nombre_comercial = 'Antojitos La Esquina' AND v.folio = 'VTA-DEMO-002';
+
+INSERT INTO pagos (comercio_id, venta_id, metodo_pago_id, monto, estado, referencia)
+SELECT v.comercio_id, v.id, mp.id, 22.00, 'pendiente', 'CODI-DEMO-PENDIENTE'
+FROM ventas v JOIN comercios c ON c.id = v.comercio_id
+JOIN metodos_pago mp ON mp.codigo = 'CODI'
+WHERE c.nombre_comercial = 'Antojitos La Esquina' AND v.folio = 'VTA-DEMO-002';
+
+COMMIT;
