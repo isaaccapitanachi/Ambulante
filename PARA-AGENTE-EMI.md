@@ -31,31 +31,32 @@ Todo el backend, la base de datos y el pipeline de Vercel **ya están funcionand
 
 ---
 
-## 2. Qué ya existe hoy en `main` (`frontend/`) vs. qué traes de Emi (`01`–`16`)
+## 2. Qué ya existe hoy en `main` (`frontend/`) vs. qué falta integrar (`01`–`07d`)
 
-Emi avanzó localmente hasta la vista `16-movimientos-de-inventario`. Mientras tanto, en `main` ya se dejó montada la base oficial de `frontend/` conectada a PostgreSQL y las pantallas **`08` a `16` ya operan en vivo contra Railway**.
+Emi avanzó localmente hasta la vista `16`. Mientras tanto, en `main` ya quedaron implementadas, probadas contra PostgreSQL y **en producción las vistas `08` hasta la `34` completas** (Cobros y pagos, Inventario, Vender POS, Carrito, Checkout CoDi real con SSE, Historial, Recibos, Transacciones, Ventas/Gráficas, Horario, Corte de caja, Seguridad, Notificaciones, Ayuda y Estado de conexión).
 
 ### Lo que ya vive en `main` dentro de `frontend/`:
 - `frontend/index.html` — Shell SPA responsive (cenefa talavera, sidebar + barra móvil inferior + contenedores `#modal-root` y `#toast-root`).
 - `frontend/vercel.json` — Configuración de cabeceras y despliegue estático en Vercel.
-- `frontend/tokens.css` — Variables oficiales de color, tipografía y superficie (*Estampa de Mercado · Papel y Tinta*).
-- `frontend/styles.css` — Hoja de estilos principal (adaptada a `tokens.css`, cero `box-shadow`, cero badges ovalados `999px`).
+- `frontend/tokens.css`, `frontend/styles.css`, `frontend/css/vistas-17-23.css`, `frontend/css/vistas-24-34.css` — Estampa de Mercado (cero `box-shadow`, cero `999px`).
 - `frontend/assets/*.svg` — Los 9 SVGs oficiales del proyecto.
-- `frontend/js/config.js` — URL de producción (`https://api-production-9af50de6.up.railway.app`) y claves de `localStorage`.
-- `frontend/js/api.js` — Cliente HTTP `fetch` nativo con manejo de Bearer token (`ambulante_auth_token`).
-- `frontend/js/app.js` — Router por hash, verificación en vivo de `/health`, notificaciones y puerta de login demo.
-- `frontend/js/views/cobros-pagos.js` — **Vistas `08`, `09` y `09b` conectadas a PostgreSQL** (Efectivo/CoDi/Pey, modales reales de datos fiscales, CLABE enmascarada, autorización Pey y prueba de conexión).
-- `frontend/js/views/inventario.js` — **Vistas `10`, `11`, `11b`, `12`, `14a`, `14b`, `15` y `16` conectadas a PostgreSQL** (KPIs reales, búsqueda/filtros, alta/edición con y sin control de existencias, categorías, entrada/ajuste físico con vista previa y exportación real a CSV).
-- `frontend/js/components/product-quick-modal.js` — **Vista `13` (modal reutilizable Detalle rápido del producto)**.
-- `frontend/js/components/toast.js` — Sistema global de notificaciones toast.
+- `frontend/js/config.js` y `frontend/js/api.js` — Cliente HTTP `fetch` nativo conectado a Railway con Bearer token (`ambulante_auth_token`) para las 47 rutas.
+- `frontend/js/app.js` — Router por hash (`#vender`, `#inventario`, `#ventas`, `#historial`, `#cobros-pagos`, `#mi-comercio`, `#seguridad`, `#ayuda`), `/health`, notificaciones y puerta de login demo.
+- `frontend/js/views/cobros-pagos.js` — **Vistas `08`, `09` y `09b` conectadas a PostgreSQL**.
+- `frontend/js/views/inventario.js` — **Vistas `10`, `11`, `11b`, `12`, `14a`, `14b`, `15` y `16` conectadas a PostgreSQL**.
+- `frontend/js/views/vender.js` + `frontend/js/components/checkout-modal.js` — **Vistas `17` a `23` conectadas a PostgreSQL y Pey CoDi real (SSE + sello PAGADO)**.
+- `frontend/js/views/historial.js` — **Vistas `24`, `25`, `26a` y `26b`**.
+- `frontend/js/views/ventas.js` — **Vistas `27a`, `28a`, `28b`, `29`, `30a` y `30b` (gráficas + corte de caja)**.
+- `frontend/js/views/utilidades.js` — **Vistas `31` (Seguridad), `33` (Ayuda) y `34` (Estado de conexión)**.
+- `frontend/js/components/product-quick-modal.js` y `toast.js` — **Vista `13`** y notificaciones toast.
 
-### Cómo integrar el trabajo de Emi (`01`–`16`) sin perder nada ni duplicar trabajo
+### Cómo integrar el trabajo de Emi (`01`–`07d`) sin pisar lo que ya opera (`08`–`34`)
 1. **Arranca desde `origin/main`** (nunca desde ramas anteriores ni borres `backend/`, `BD/`, `design/` o `deploy/`):
    ```bash
    git fetch origin
    git checkout -b feat/integracion-frontend origin/main
    ```
-2. **Vistas `01` a `07d` (LO QUE FALTA EN `main` — Prioridad #1):**
+2. **Vistas `01` a `07d` (LO ÚNICO QUE FALTA EN `main`):**
    - Integra tus pantallas de:
      - `01`: Bienvenida
      - `02a` / `02b`: Registro de comerciante + Aviso de privacidad
@@ -65,12 +66,10 @@ Emi avanzó localmente hasta la vista `16-movimientos-de-inventario`. Mientras t
      - `06`: Datos fiscales
      - `07a` / `07b` / `07c` / `07d`: Asistente de vinculación Pey (requisitos, términos, autorización/CLABE, resultado)
    - Conéctalas todas al backend real de Railway usando `frontend/js/api.js` (contrato completo en la Sección 3).
-   - Reemplaza `renderAuthGate()` de `frontend/js/app.js` para que si no hay sesión (`!getAuthToken()`), arranque en `#bienvenida` / `#login` / `#registro`, y al autenticarse redirija a `#inventario` o `#cobros-pagos`.
-3. **Vistas `08` a `16` (Cobros y pagos + Inventario):**
-   - **Recomendación:** **conserva `cobros-pagos.js` (`08`–`09b`), `inventario.js` (`10`–`16`) y `product-quick-modal.js` (`13`) que ya están en `main`**, porque ya están probados contra PostgreSQL en Railway, exportan CSV, calculan KPIs reales y se conectan directo con el descuento automático de stock cuando cae un pago CoDi.
-   - Si decides usar tus propias vistas visuales para `08`–`16`, es **obligatorio** que:
-     1. Sus datos vengan 100% de la API en Railway (cero arrays mock o `localStorage` como base de datos).
-     2. Mantengas exportado/disponible el modal reutilizable de **Vista `13` (Detalle rápido)** para el módulo **Vender** (`17`–`23`).
+   - En `frontend/js/app.js`: reemplaza `renderAuthGate()` por tu flujo `#bienvenida` / `#login` / `#registro` cuando `!appState.user` (al iniciar sesión, redirige a `#vender` o `#inventario`), y conecta `#mi-comercio` con tus pestañas **Perfil (`05`)** y **Datos fiscales (`06`)** manteniendo nuestra pestaña **Seguridad (`31`)** (`renderSeguridadView`).
+3. **Vistas `08` a `34` (YA OPERANDO EN `main` — NO SOBRESCRIBIR):**
+   - **Conserva intactos** `cobros-pagos.js`, `inventario.js`, `vender.js`, `historial.js`, `ventas.js`, `utilidades.js`, `checkout-modal.js`, `product-quick-modal.js` y `vistas-*.css`: ya están conectados de punta a punta a PostgreSQL y al QR real de CoDi vía `pey`.
+   - Desde tu vista `07d` (resultado de vinculación Pey) o desde `06` (datos fiscales), simplemente redirige a `#cobros-pagos` o `#vender`.
 
 ---
 
@@ -110,7 +109,7 @@ Todas las rutas protegidas requieren cabecera:
 - `POST /api/products/{id}/movements` (`tipo_movimiento: "entrada" | "salida" | "ajuste"`, `cantidad`, `motivo?` — en `ajuste`, `cantidad` es la **existencia final contada**)
 - `GET /api/inventory/movements` (`product_id`, `tipo_movimiento`, `limit`)
 
-### D. Siguiente bloque (si continúan con Ventas, Cobro CoDi y Corte de caja: `17`–`30`)
+### D. Módulo de Ventas, Cobro CoDi y Corte de caja (`17`–`30`) — *Ya conectados en `vender.js`, `checkout-modal.js`, `historial.js` y `ventas.js`*
 - **Jornadas / Turno:** `GET /api/shifts/current`, `POST /api/shifts/open`, `GET /api/shifts/preview-close`, `POST /api/shifts/close`, `GET /api/shifts/history`, `GET /api/shifts/cortes/{corte_id}`
 - **Crear venta (Efectivo / CoDi / Mixto):** `POST /api/sales`
   ```json

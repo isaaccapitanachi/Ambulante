@@ -286,7 +286,7 @@ async function openNotificationsModal() {
 
 async function renderCurrentRoute() {
   closeMobileMenu();
-  const rawHash = (window.location.hash || "#inventario").replace(/^#/, "");
+  const rawHash = (window.location.hash || "#vender").replace(/^#/, "");
   const [routeBase, subRoute] = rawHash.split("/");
   updateActiveNav(routeBase);
 
