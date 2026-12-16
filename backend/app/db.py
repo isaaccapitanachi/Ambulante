@@ -125,4 +125,61 @@ class Database:
                     """,
                     (hash_password(DEMO_USER_PASSWORD), DEMO_USER_EMAIL, _PLACEHOLDER_HASH),
                 )
+
+                # Asegurar que SOLO la cuenta demo tenga vinculación Pey + cuenta bancaria demo lista
+                # para que los jueces puedan probar CoDi sin bloquearse, mientras que cuentas nuevas
+                # reales sí deben registrar su propia CLABE y autorizar Pey antes de emitir QRs CoDi.
+                cur.execute(
+                    """
+                    SELECT c.id AS comercio_id
+                    FROM comercios c
+                    JOIN usuarios u ON u.id = c.propietario_id
+                    WHERE u.correo = %s
+                    LIMIT 1
+                    """,
+                    (DEMO_USER_EMAIL,),
+                )
+                demo_biz = cur.fetchone()
+                if demo_biz:
+                    demo_cid = int(demo_biz["comercio_id"])
+                    cur.execute(
+                        "SELECT id FROM cuentas_bancarias WHERE comercio_id = %s AND es_principal = TRUE LIMIT 1",
+                        (demo_cid,),
+                    )
+                    demo_bank = cur.fetchone()
+                    if not demo_bank:
+                        cur.execute(
+                            """
+                            INSERT INTO cuentas_bancarias (
+                                comercio_id, banco, titular, cuenta_enmascarada,
+                                proveedor_cuenta_id, estado, es_principal
+                            ) VALUES (
+                                %s, 'Cuenta Plataforma Pey (Demo)', 'María López Hernández (Demo)',
+                                '**** **** **** **0000', 'demo_pey_platform', 'activa', TRUE
+                            )
+                            RETURNING id
+                            """,
+                            (demo_cid,),
+                        )
+                        demo_bank_id = int(cur.fetchone()["id"])
+                    else:
+                        demo_bank_id = int(demo_bank["id"])
+
+                    cur.execute("SELECT id FROM proveedores_pago WHERE codigo = 'PEY' LIMIT 1")
+                    pey_prov = cur.fetchone()
+                    if pey_prov:
+                        cur.execute(
+                            """
+                            INSERT INTO integraciones_pago (
+                                comercio_id, proveedor_id, cuenta_bancaria_id, modalidad_integracion,
+                                identificador_comercio, referencia_credencial, webhook_configurado,
+                                estado, fecha_autorizacion, fecha_activacion
+                            ) VALUES (
+                                %s, %s, %s, 'plataforma', 'pey_demo_antojitos', 'env:PEY_API_KEY',
+                                TRUE, 'activo', NOW(), NOW()
+                            )
+                            ON CONFLICT (comercio_id, proveedor_id) DO NOTHING
+                            """,
+                            (demo_cid, int(pey_prov["id"]), demo_bank_id),
+                        )
             conn.commit()

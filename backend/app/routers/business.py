@@ -312,11 +312,20 @@ def get_payment_setup(
             authorizations = [dict(r) for r in cur.fetchall()]
 
     pey_ready = bool(settings.has_pey_api_key and settings.has_webhook_secret)
+    primary_bank = next((b for b in bank_accounts if b.get("estado") == "activa"), None)
+    active_pey = next(
+        (i for i in integrations if i.get("proveedor_codigo") == "PEY" and i.get("estado") == "activo"),
+        None,
+    )
+    merchant_codi_ready = bool(pey_ready and primary_bank and active_pey)
     return {
         "pey_platform_ready": pey_ready,
         "pey_base_url": settings.pey_base_url,
         "pey_webhook_configured": settings.has_webhook_secret,
-        "codi_enabled": pey_ready,
+        "codi_enabled": merchant_codi_ready,
+        "merchant_pey_linked": bool(active_pey),
+        "has_bank_account": bool(primary_bank),
+        "primary_bank_account": primary_bank,
         "proveedores": providers,
         "metodos_pago": methods,
         "cuentas_bancarias": bank_accounts,
@@ -410,13 +419,18 @@ def authorize_pey(
             auth_row = dict(cur.fetchone())
 
             cur.execute(
-                "SELECT id FROM cuentas_bancarias WHERE comercio_id = %s AND es_principal = TRUE LIMIT 1",
+                "SELECT id FROM cuentas_bancarias WHERE comercio_id = %s AND es_principal = TRUE AND estado = 'activa' LIMIT 1",
                 (comercio_id,),
             )
             bank_row = cur.fetchone()
+            if payload.aceptado and not bank_row:
+                raise HTTPException(
+                    status_code=status.HTTP_400_BAD_REQUEST,
+                    detail="Primero registra tu cuenta bancaria (CLABE de 18 dígitos) antes de autorizar Pey.",
+                )
             bank_id = int(bank_row["id"]) if bank_row else None
 
-            estado_integracion = "activo" if (payload.aceptado and pey_ready) else "pendiente"
+            estado_integracion = "activo" if (payload.aceptado and pey_ready and bank_id is not None) else "pendiente"
             cur.execute(
                 """
                 INSERT INTO integraciones_pago (

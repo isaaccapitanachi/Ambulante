@@ -18,6 +18,17 @@
   <link rel="stylesheet" href="./css/vistas-24-34.css" />
 </head>
 <body class="bg-papel">
+  <script>
+    (function () {
+      try {
+        var hasToken = Boolean(localStorage.getItem("ambulante_auth_token"));
+        var h = (window.location.hash || "").replace(/^#\/?/, "").split("/")[0];
+        if (!hasToken || !h || h === "bienvenida" || h === "login" || h === "registro" || h === "recuperar") {
+          document.body.classList.add("is-public-route");
+        }
+      } catch (e) {}
+    })();
+  </script>
   <!-- Cenefa talavera superior de punta a punta -->
   <div class="cenefa-talavera top-cenefa" aria-hidden="true"></div>
 

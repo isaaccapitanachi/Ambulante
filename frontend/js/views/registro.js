@@ -3,7 +3,7 @@
  * Conectado a POST /api/auth/register en Railway.
  */
 
-import { api } from "../api.js";
+import { api, escapeHtml } from "../api.js";
 import { showToast } from "../components/toast.js";
 
 function evaluatePasswordStrength(pw) {
@@ -296,7 +296,78 @@ export function renderRegistroView(container, ctx) {
         nombre_comercial,
         giro: giro || "Comercio independiente",
       });
-      await ctx.onAuthSuccess(res, `¡Bienvenido a Ambulante, ${res.user.nombre}!`);
+      await ctx.onAuthSuccess(res, `¡Cuenta creada con éxito, ${res.user.nombre}!`, { redirect: false });
+      const card = container.querySelector(".ob-auth-card");
+      if (card) {
+        const ownerFullName = [res.user.nombre, res.user.apellido_paterno, res.user.apellido_materno]
+          .filter(Boolean)
+          .join(" ");
+        const bizName = res.business?.nombre_comercial || nombre_comercial;
+        card.innerHTML = `
+          <div class="ob-callout ob-callout--ok" style="margin-top: 0; margin-bottom: 18px;">
+            <p class="ob-callout-title" style="font-size: 16px;">✓ ¡Cuenta y puesto creados con éxito!</p>
+            <p style="margin: 4px 0 0;">
+              Tu sesión ya está activa y tu puesto quedó registrado en PostgreSQL.
+            </p>
+          </div>
+
+          <h1 class="ob-auth-title" style="margin-bottom: 6px;">Bienvenido, ${escapeHtml(res.user.nombre)}</h1>
+          <p class="ob-auth-sub" style="margin-bottom: 16px;">
+            Aquí tienes el resumen de tu registro:
+          </p>
+
+          <div class="ob-kv-table" style="margin-bottom: 16px;">
+            <div class="ob-kv-row">
+              <span class="ob-kv-key">Propietario</span>
+              <span class="ob-kv-val">${escapeHtml(ownerFullName)}</span>
+            </div>
+            <div class="ob-kv-row">
+              <span class="ob-kv-key">Puesto / Comercio</span>
+              <span class="ob-kv-val">${escapeHtml(bizName)}</span>
+            </div>
+            <div class="ob-kv-row">
+              <span class="ob-kv-key">Correo registrado</span>
+              <span class="ob-kv-val" style="font-family: var(--font-mono);">${escapeHtml(res.user.correo)}</span>
+            </div>
+            <div class="ob-kv-row">
+              <span class="ob-kv-key">Estado de cuenta</span>
+              <span class="ob-kv-val"><span class="tag tag--ok">Activa · Sesión iniciada</span></span>
+            </div>
+          </div>
+
+          <div class="ob-callout ob-callout--kraft" style="margin-bottom: 14px;">
+            <p class="ob-callout-title" style="color: var(--tinta);">¿Por qué no llega un correo externo?</p>
+            <p style="margin: 4px 0 0; color: var(--tinta-sec);">
+              En esta versión de hackatón activamos tu cuenta al instante sin esperar correo de confirmación, y guardamos tu aviso de bienvenida en el buzón de notificaciones.
+            </p>
+          </div>
+
+          <div class="ob-callout ob-callout--warn" style="margin-bottom: 20px;">
+            <p class="ob-callout-title">Siguiente paso para cobrar con QR CoDi</p>
+            <p style="margin: 4px 0 0;">
+              Ya puedes vender en <strong>efectivo</strong> de inmediato. Para generar códigos <strong>QR CoDi (0% comisión)</strong>, primero vincula tu cuenta bancaria (CLABE de 18 dígitos) y autoriza Pey para saber exactamente a qué cuenta quedan asociados tus cobros.
+            </p>
+          </div>
+
+          <div style="display: flex; flex-direction: column; gap: 10px;">
+            <button type="button" id="btn-post-reg-pey" class="btn-primary" style="width: 100%; min-height: 48px;">
+              Vincular cuenta bancaria y Pey (CoDi) →
+            </button>
+            <button type="button" id="btn-post-reg-vender" class="btn-outline" style="width: 100%; min-height: 46px;">
+              Ir directo a Vender (Efectivo por ahora)
+            </button>
+          </div>
+        `;
+        card.querySelector("#btn-post-reg-pey")?.addEventListener("click", () => {
+          window.location.hash = "#vinculacion-pey";
+        });
+        card.querySelector("#btn-post-reg-vender")?.addEventListener("click", () => {
+          window.location.hash = "#vender";
+        });
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      } else {
+        window.location.hash = "#vender";
+      }
     } catch (err) {
       showError(err.message);
       showToast(err.message, "error");

@@ -437,6 +437,53 @@ async def create_sale(
                     detail=f"La suma de pagos (${payments_total}) no coincide con el total de la venta (${total}).",
                 )
 
+            destination_account: dict[str, Any] | None = None
+            if codi_amount > 0:
+                cur.execute(
+                    """
+                    SELECT ip.estado AS integracion_estado,
+                           ip.modalidad_integracion,
+                           ip.identificador_comercio,
+                           cb.banco,
+                           cb.titular,
+                           cb.cuenta_enmascarada,
+                           cb.estado AS cuenta_estado
+                    FROM integraciones_pago ip
+                    JOIN proveedores_pago pp ON pp.id = ip.proveedor_id
+                    LEFT JOIN cuentas_bancarias cb
+                      ON cb.id = COALESCE(
+                          ip.cuenta_bancaria_id,
+                          (SELECT id FROM cuentas_bancarias
+                           WHERE comercio_id = ip.comercio_id AND es_principal = TRUE AND estado = 'activa'
+                           LIMIT 1)
+                      )
+                    WHERE ip.comercio_id = %s AND pp.codigo = 'PEY'
+                    LIMIT 1
+                    """,
+                    (comercio_id,),
+                )
+                pey_link = cur.fetchone()
+                if (
+                    not pey_link
+                    or pey_link["integracion_estado"] != "activo"
+                    or not pey_link["cuenta_enmascarada"]
+                    or pey_link["cuenta_estado"] != "activa"
+                ):
+                    raise HTTPException(
+                        status_code=status.HTTP_409_CONFLICT,
+                        detail=(
+                            "Tu puesto aún no tiene una cuenta bancaria (CLABE) y vinculación Pey activas. "
+                            "Ve a «Cobros y pagos → Vincular Pey» para registrar tu cuenta de depósito antes de generar códigos QR CoDi."
+                        ),
+                    )
+                destination_account = {
+                    "banco": pey_link["banco"],
+                    "titular": pey_link["titular"],
+                    "cuenta_enmascarada": pey_link["cuenta_enmascarada"],
+                    "modalidad_integracion": pey_link["modalidad_integracion"],
+                    "identificador_comercio": pey_link["identificador_comercio"],
+                }
+
             # Obtener o abrir jornada activa si existe
             cur.execute(
                 "SELECT id FROM jornadas_comercio WHERE comercio_id = %s AND estado = 'abierta' LIMIT 1",
@@ -561,6 +608,7 @@ async def create_sale(
         "venta": venta,
         "items": resolved_lines,
         "codi_payment": codi_payment.model_dump(mode="json") if codi_payment else None,
+        "destination_account": destination_account,
         "sse_url": f"/api/payments/{codi_payment.payment_id}/events" if codi_payment else None,
         "inventory_movements": inventory_movements,
     }

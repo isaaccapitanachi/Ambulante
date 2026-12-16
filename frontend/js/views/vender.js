@@ -31,6 +31,7 @@ export async function renderVenderView(container, ctx) {
     products: [],
     categories: [],
     shift: null,
+    paymentSetup: null,
     todayTotal: 0,
     search: "",
     categoryFilter: "",
@@ -46,16 +47,18 @@ export async function renderVenderView(container, ctx) {
   `;
 
   async function fetchPosData() {
-    const [products, categories, shiftRes, daily] = await Promise.all([
+    const [products, categories, shiftRes, daily, paymentSetup] = await Promise.all([
       api.listProducts({ activo: true }),
       api.listCategories(false),
       api.getCurrentShift().catch(() => ({ jornada: null })),
       api.getDailyReport().catch(() => ({ kpis: { total_ingresos: 0 } })),
+      api.getPaymentSetup().catch(() => null),
     ]);
     state.products = products;
     state.categories = categories;
     state.shift = shiftRes?.jornada || null;
     state.todayTotal = Number(daily?.kpis?.total_ingresos || 0);
+    state.paymentSetup = paymentSetup;
   }
 
   try {
@@ -330,6 +333,17 @@ export async function renderVenderView(container, ctx) {
                 </div>`
           }
 
+          ${
+            state.paymentSetup && !state.paymentSetup.codi_enabled
+              ? `<div class="notice-bar notice-bar--warn" style="margin-bottom: 12px;">
+                  <span>
+                    <strong>CoDi sin vincular:</strong> ya puedes vender en efectivo; vincula tu CLABE y autoriza Pey para activar cobros con QR CoDi.
+                  </span>
+                  <a href="#vinculacion-pey" class="btn-outline btn-xs">Vincular Pey</a>
+                </div>`
+              : ""
+          }
+
           <div class="pos-toolbar">
             <input type="search" id="pos-search" class="input-field" placeholder="Buscar producto o código…" value="${escapeHtml(state.search)}" />
             <button type="button" id="btn-custom-amount" class="btn-outline btn-sm">+ Monto libre</button>
@@ -573,6 +587,7 @@ export async function renderVenderView(container, ctx) {
         discount: state.discount,
         notes: state.notes,
         businessName: ctx.state?.business?.nombre_comercial || "Ambulante",
+        paymentSetup: state.paymentSetup,
         onSaleCompleted: async () => {
           state.cart = [];
           state.discount = 0;

@@ -186,6 +186,23 @@ def register(payload: RegisterRequest, request: Request, db=Depends(get_db)) -> 
                     """,
                     (comercio_id,),
                 )
+                # Notificación de bienvenida persistida en el buzón del comercio
+                cur.execute(
+                    """
+                    INSERT INTO notificaciones (comercio_id, usuario_id, tipo, titulo, mensaje)
+                    VALUES (%s, %s, 'sistema', %s, %s)
+                    """,
+                    (
+                        comercio_id,
+                        user_id,
+                        "¡Cuenta y puesto creados con éxito!",
+                        (
+                            f"Bienvenido a Ambulante. Tu puesto «{payload.nombre_comercial.strip()}» ya está activo. "
+                            "Puedes cobrar en efectivo desde ahora o vincular tu cuenta bancaria (CLABE) y Pey "
+                            "en «Cobros y pagos» para activar códigos QR CoDi al 0% de comisión."
+                        ),
+                    ),
+                )
 
                 token, expires_at = _create_session(cur, user_id, request)
                 bundle = _load_account_bundle(cur, user_id)
@@ -197,7 +214,19 @@ def register(payload: RegisterRequest, request: Request, db=Depends(get_db)) -> 
                 detail="Ya existe una cuenta registrada con ese correo electrónico.",
             ) from exc
 
-    return {"token": token, "expires_at": expires_at, **bundle}
+    return {
+        "token": token,
+        "expires_at": expires_at,
+        "confirmation": {
+            "account_active": True,
+            "email_sent": False,
+            "message": (
+                "Tu cuenta y puesto fueron creados y activados correctamente. "
+                "Para generar QR CoDi vincula primero tu CLABE y autoriza Pey."
+            ),
+        },
+        **bundle,
+    }
 
 
 @router.post("/login")

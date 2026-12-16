@@ -771,6 +771,9 @@ body.is-public-route .app-main {
 
   .ob-auth-rail {
     width: 220px;
+    flex-direction: column;
+    justify-content: flex-start;
+    gap: 14px;
     border-bottom: none;
     border-right: 1.5px solid var(--borde-suave);
     align-items: flex-start;

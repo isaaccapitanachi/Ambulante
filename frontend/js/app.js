@@ -124,13 +124,17 @@ function updateActiveNav(routeBase) {
 
 const PUBLIC_ROUTES = new Set(["bienvenida", "registro", "login", "recuperar"]);
 
-async function handleAuthSuccess(res, toastMessage) {
+async function handleAuthSuccess(res, toastMessage, options = {}) {
+  const { redirect = true } = options;
   appState.user = res.user;
   appState.business = res.business;
   appState.unreadNotifications = Number(res.unread_notifications || 0);
   renderOwnerSidebar();
   if (toastMessage) {
     showToast(toastMessage, "ok");
+  }
+  if (!redirect) {
+    return;
   }
   if (window.location.hash === "#vender") {
     await renderCurrentRoute();

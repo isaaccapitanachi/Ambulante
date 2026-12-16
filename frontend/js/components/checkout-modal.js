@@ -27,6 +27,7 @@ export function openCheckoutFlow({
   discount = 0,
   notes = "",
   businessName = "Ambulante",
+  paymentSetup = null,
   onSaleCompleted,
 }) {
   const root = document.getElementById("modal-root");
@@ -36,11 +37,19 @@ export function openCheckoutFlow({
   const cleanDiscount = Math.min(subtotal, Math.max(0, round2(discount)));
   const total = round2(subtotal - cleanDiscount);
 
+  const codiReady = Boolean(paymentSetup?.codi_enabled);
+  const linkedBank =
+    paymentSetup?.primary_bank_account ||
+    (paymentSetup?.cuentas_bancarias || []).find((b) => b.es_principal && b.estado === "activa") ||
+    (paymentSetup?.cuentas_bancarias || []).find((b) => b.estado === "activa") ||
+    null;
+
   let activeEventSource = null;
   let activeTimer = null;
 
   const state = {
-    mode: "CODI", // "EFECTIVO" | "CODI" | "MIXTO"
+    mode: codiReady ? "CODI" : "EFECTIVO", // "EFECTIVO" | "CODI" | "MIXTO"
+    showCodiSetupNotice: false,
     cashPart: round2(total / 2),
     codiPart: round2(total - round2(total / 2)),
     cashReceived: total,
@@ -86,10 +95,12 @@ export function openCheckoutFlow({
     const needsCashInput = cashAmt > 0;
     const change = needsCashInput ? Math.max(0, round2(state.cashReceived - cashAmt)) : 0;
     const codiTooHigh = codiAmt > CODI_MAX_MXN;
+    const codiBlocked = codiAmt > 0 && !codiReady;
     const valid =
       Math.abs(remaining) < 0.005 &&
       total > 0 &&
       !codiTooHigh &&
+      !codiBlocked &&
       (!isMixed || (cashAmt > 0 && codiAmt > 0)) &&
       (!needsCashInput || state.cashReceived >= cashAmt);
 
@@ -115,16 +126,46 @@ export function openCheckoutFlow({
               <strong><span>$ Efectivo</span></strong>
               <span>Lo recibes en mano. Se confirma al instante y entra a tu corte.</span>
             </button>
-            <button type="button" class="pay-method-card pay-method-card--codi ${isCodi ? "is-selected" : ""}" data-select-mode="CODI">
-              <strong><span>QR CoDi</span> <span class="tag tag--ok">0% comisión</span></strong>
-              <span>QR bancario real vía Pey. Se confirma automático por webhook.</span>
+            <button type="button" class="pay-method-card pay-method-card--codi ${isCodi ? "is-selected" : ""}" data-select-mode="CODI" style="${codiReady ? "" : "opacity: 0.78;"}">
+              <strong>
+                <span>QR CoDi</span>
+                ${
+                  codiReady
+                    ? `<span class="tag tag--ok">0% comisión</span>`
+                    : `<span class="tag tag--warn">Sin vincular</span>`
+                }
+              </strong>
+              <span>
+                ${
+                  codiReady && linkedBank
+                    ? `Cuenta vinculada: ${escapeHtml(linkedBank.banco || "Banco")} · ${escapeHtml(linkedBank.cuenta_enmascarada || "")}`
+                    : "Primero vincula tu CLABE y autoriza Pey para activar cobros con QR CoDi."
+                }
+              </span>
             </button>
           </div>
 
+          ${
+            !codiReady
+              ? `<div class="notice-bar notice-bar--warn" style="margin-bottom: 12px; align-items: flex-start; flex-direction: column; gap: 8px;">
+                  <span>
+                    <strong>CoDi bloqueado hasta vincular tu cuenta:</strong> este puesto todavía no tiene una cuenta bancaria (CLABE) ni autorización Pey registradas. Por seguridad, no generamos QRs CoDi sin saber a qué cuenta quedan asociados tus cobros.
+                  </span>
+                  <button type="button" id="btn-go-link-pey" class="btn-outline btn-xs">
+                    Vincular cuenta bancaria y Pey →
+                  </button>
+                </div>`
+              : ""
+          }
+
           <div style="margin-bottom: 12px;">
-            <button type="button" id="btn-toggle-mixed" class="link-btn" style="font-size: 13px;">
-              ${isMixed ? "− Usar un solo método de pago" : "+ Dividir con otro método (Pago mixto: Efectivo + CoDi)"}
-            </button>
+            ${
+              codiReady
+                ? `<button type="button" id="btn-toggle-mixed" class="link-btn" style="font-size: 13px;">
+                    ${isMixed ? "− Usar un solo método de pago" : "+ Dividir con otro método (Pago mixto: Efectivo + CoDi)"}
+                  </button>`
+                : `<span style="font-size: 12.5px; color: var(--tinta-suave);">El pago mixto (Efectivo + CoDi) se habilita al vincular tu cuenta Pey.</span>`
+            }
           </div>
 
           ${
@@ -212,12 +253,23 @@ export function openCheckoutFlow({
 
     root.querySelectorAll("[data-select-mode]").forEach((btn) => {
       btn.addEventListener("click", () => {
-        state.mode = btn.dataset.selectMode;
+        const targetMode = btn.dataset.selectMode;
+        if (targetMode === "CODI" && !codiReady) {
+          state.showCodiSetupNotice = true;
+          showToast("Primero vincula tu CLABE y autoriza Pey para cobrar con CoDi.", "error");
+          return;
+        }
+        state.mode = targetMode;
         if (state.mode === "EFECTIVO") {
           state.cashReceived = total;
         }
         renderMethodSelection();
       });
+    });
+
+    root.querySelector("#btn-go-link-pey")?.addEventListener("click", () => {
+      closeModal();
+      window.location.hash = "#vinculacion-pey";
     });
 
     root.querySelector("#btn-toggle-mixed")?.addEventListener("click", () => {
@@ -350,7 +402,8 @@ export function openCheckoutFlow({
      ======================================================================== */
   function renderCodiQrModal(saleResponse) {
     cleanupLive();
-    const { venta, codi_payment: pay } = saleResponse;
+    const { venta, codi_payment: pay, destination_account: destAccount } = saleResponse;
+    const dest = destAccount || linkedBank || null;
     const isMixed = Number(pay.amount) < Number(venta.total);
     const expiresAtMs = pay.expires_at ? new Date(pay.expires_at).getTime() : Date.now() + 600000;
     const openedAtMs = Date.now();
@@ -392,6 +445,16 @@ export function openCheckoutFlow({
               <div>PAGO DIRECTO VÍA SPEI · 0% COMISIÓN</div>
               <div>Ref. ${escapeHtml(pay.num_ref || "—")} · Venta ${escapeHtml(venta.folio)}</div>
               <div>ID QR: ${escapeHtml(pay.codi_qr_id)}</div>
+              ${
+                dest
+                  ? `<div style="margin-top: 6px; padding-top: 6px; border-top: 1px dashed var(--borde-suave); color: var(--tinta); font-weight: 600;">
+                      Cuenta registrada: ${escapeHtml(dest.banco || "Banco")} · ${escapeHtml(dest.cuenta_enmascarada || "—")}
+                    </div>
+                    <div style="font-size: 11px; color: var(--tinta-suave);">
+                      Titular: ${escapeHtml(dest.titular || "—")} · QR emitido vía cuenta plataforma Pey
+                    </div>`
+                  : ""
+              }
             </div>
 
             <div class="codi-ticket-actions">
