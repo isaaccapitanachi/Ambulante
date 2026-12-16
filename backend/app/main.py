@@ -3,14 +3,16 @@
 from __future__ import annotations
 
 import asyncio
+from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Any, AsyncIterator
 
-from fastapi import FastAPI, HTTPException, Query, Request, status
+from fastapi import Depends, FastAPI, HTTPException, Query, Request, status
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import StreamingResponse
 
 from app.config import Settings, get_settings
+from app.db import Database
 from app.models import (
     CreateCodiPaymentRequest,
     HealthResponse,
@@ -19,6 +21,12 @@ from app.models import (
     WebhookAckResponse,
 )
 from app.pey import PeyAPIError, PeyClient, PeyConfigError, WebhookVerificationError
+from app.postgres_store import PostgresPaymentStore
+from app.routers import auth as auth_router
+from app.routers import business as business_router
+from app.routers import catalog as catalog_router
+from app.routers import sales as sales_router
+from app.security import get_optional_user
 from app.service import PaymentConfirmedHook, PaymentService
 from app.store import PaymentStore, SQLitePaymentStore
 
@@ -28,11 +36,18 @@ def create_app(
     settings: Settings | None = None,
     pey_client: PeyClient | None = None,
     store: PaymentStore | None = None,
+    db: Database | None = None,
     on_payment_confirmed: list[PaymentConfirmedHook] | None = None,
     payment_service: PaymentService | None = None,
 ) -> FastAPI:
-    """Fábrica de la app FastAPI (facilita inyectar la BD definitiva y pruebas)."""
+    """Fábrica de la app FastAPI (soporta PostgreSQL en producción y SQLite/memoria en pruebas)."""
     resolved_settings = settings or get_settings()
+
+    resolved_db: Database | None = db
+    database_backend = "custom"
+
+    if resolved_db is None and resolved_settings.database_url and store is None and payment_service is None:
+        resolved_db = Database(resolved_settings.database_url)
 
     if payment_service is None:
         resolved_client = pey_client or PeyClient(
@@ -40,13 +55,18 @@ def create_app(
             base_url=resolved_settings.pey_base_url,
             timeout_seconds=resolved_settings.pey_timeout_seconds,
         )
-        if store is None:
+        if store is not None:
+            resolved_store: PaymentStore = store
+            database_backend = "postgresql" if resolved_db is not None else "custom"
+        elif resolved_db is not None:
+            resolved_store = PostgresPaymentStore(resolved_db)
+            database_backend = "postgresql"
+        else:
             db_path = Path(resolved_settings.payment_store_path)
             if not db_path.is_absolute():
                 db_path = Path(__file__).resolve().parent.parent / db_path
-            resolved_store: PaymentStore = SQLitePaymentStore(db_path)
-        else:
-            resolved_store = store
+            resolved_store = SQLitePaymentStore(db_path)
+            database_backend = "sqlite"
 
         payment_service = PaymentService(
             pey_client=resolved_client,
@@ -57,13 +77,25 @@ def create_app(
             on_payment_confirmed=on_payment_confirmed,
         )
 
+    @asynccontextmanager
+    async def lifespan(_app: FastAPI):
+        if resolved_db is not None:
+            resolved_db.ensure_initialized()
+        try:
+            yield
+        finally:
+            if resolved_db is not None and db is None:
+                resolved_db.close()
+
     app = FastAPI(
-        title="Ambulante — API de Cobros CoDi (pey)",
-        version="0.1.0",
+        title="Ambulante — API Completa (PostgreSQL + Cobros CoDi pey)",
+        version="0.2.0",
         description=(
-            "Servicio de cobros CoDi sin comisiones mediante la API de pey y verificación "
-            "Standard Webhooks para Ambulante (Hackatón México 2026)."
+            "Backend de Ambulante para comercio independiente: autenticación, catálogo e inventario, "
+            "ventas (efectivo, CoDi vía pey y pago mixto), jornadas, corte de caja y verificación "
+            "Standard Webhooks (Hackatón México 2026)."
         ),
+        lifespan=lifespan,
     )
 
     app.add_middleware(
@@ -76,24 +108,35 @@ def create_app(
     )
 
     app.state.settings = resolved_settings
+    app.state.db = resolved_db
     app.state.payment_service = payment_service
+
+    # Registrar routers REST del dominio (PostgreSQL)
+    app.include_router(auth_router.router)
+    app.include_router(business_router.router)
+    app.include_router(catalog_router.router)
+    app.include_router(sales_router.router)
 
     @app.get("/", tags=["Sistema"])
     async def root() -> dict[str, str]:
         return {
             "service": "ambulante-backend",
             "status": "ok",
+            "database": database_backend,
             "health": "/health",
             "docs": "/docs",
         }
 
     @app.get("/health", response_model=HealthResponse, tags=["Sistema"])
     async def health() -> HealthResponse:
+        db_ok = resolved_db.ping() if resolved_db is not None else True
         return HealthResponse(
-            status="ok",
+            status="ok" if db_ok else "degraded",
             pey_base_url=resolved_settings.pey_base_url,
             pey_api_key_configured=resolved_settings.has_pey_api_key,
             pey_webhook_secret_configured=resolved_settings.has_webhook_secret,
+            database_backend=database_backend,
+            database_connected=db_ok,
         )
 
     @app.post(
@@ -102,7 +145,14 @@ def create_app(
         status_code=status.HTTP_201_CREATED,
         tags=["Cobros CoDi"],
     )
-    async def create_codi_payment(payload: CreateCodiPaymentRequest) -> PaymentRecord:
+    async def create_codi_payment(
+        payload: CreateCodiPaymentRequest,
+        current: dict[str, Any] | None = Depends(get_optional_user),
+    ) -> PaymentRecord:
+        if current and current.get("comercio_id") and "comercio_id" not in payload.metadata:
+            payload = payload.model_copy(
+                update={"metadata": {**payload.metadata, "comercio_id": current["comercio_id"]}}
+            )
         try:
             return await payment_service.create_codi_payment(payload)
         except PeyConfigError as exc:

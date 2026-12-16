@@ -95,6 +95,8 @@ def test_health_and_missing_credentials_return_503() -> None:
         "pey_base_url": "https://api.pey.mx",
         "pey_api_key_configured": False,
         "pey_webhook_secret_configured": False,
+        "database_backend": "custom",
+        "database_connected": True,
     }
 
     create_resp = client.post(

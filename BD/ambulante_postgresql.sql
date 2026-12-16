@@ -603,7 +603,7 @@ JOIN productos p ON p.comercio_id = v.comercio_id AND p.codigo = 'ANT-002'
 WHERE v.folio = 'VTA-DEMO-002';
 
 INSERT INTO pagos (comercio_id, venta_id, metodo_pago_id, monto, estado, referencia)
-SELECT v.id, v.comercio_id, mp.id, 22.00, 'pendiente', 'CODI-DEMO-PENDIENTE'
+SELECT v.comercio_id, v.id, mp.id, 22.00, 'pendiente', 'CODI-DEMO-PENDIENTE'
 FROM ventas v
 JOIN metodos_pago mp ON mp.codigo = 'CODI'
 WHERE v.folio = 'VTA-DEMO-002';

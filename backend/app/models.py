@@ -180,3 +180,5 @@ class HealthResponse(BaseModel):
     pey_base_url: str
     pey_api_key_configured: bool
     pey_webhook_secret_configured: bool
+    database_backend: str = "sqlite"
+    database_connected: bool = True
