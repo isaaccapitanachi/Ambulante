@@ -334,6 +334,25 @@ body.is-public-route .app-main {
   padding: 8px 18px 36px;
 }
 
+.ob-login {
+  max-width: 540px;
+}
+
+.ob-login form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.ob-login .ob-row-between {
+  margin: 0;
+  font-size: 13px;
+}
+
+.ob-login .ob-auth-sub {
+  text-wrap: pretty;
+}
+
 .ob-register-top,
 .ob-register-heading {
   display: flex;
@@ -375,6 +394,7 @@ body.is-public-route .app-main {
 }
 
 .ob-register .ob-auth-sub {
+  overflow-wrap: anywhere;
   margin: 8px 0 20px;
 }
 
@@ -437,7 +457,7 @@ body.is-public-route .app-main {
 }
 
 .giro-panel .input-field {
-  background: var(--papel-base);
+  background: var(--papel-card);
 }
 
 .giro-status:not(:empty) {
@@ -493,7 +513,7 @@ body.is-public-route .app-main {
   gap: 5px;
 }
 
-.ob-register .ob-required {
+.ob-required {
   color: var(--terracota);
   font-weight: 700;
 }
@@ -506,7 +526,7 @@ body.is-public-route .app-main {
   padding-inline: 24px;
 }
 
-.ob-register .ob-pw-toggle {
+.ob-pw-wrap .ob-pw-toggle {
   display: grid;
   place-items: center;
   right: 2px;
@@ -517,7 +537,7 @@ body.is-public-route .app-main {
   background: transparent;
 }
 
-.ob-register .ob-pw-toggle::after {
+.ob-pw-wrap .ob-pw-toggle::after {
   content: attr(data-tooltip);
   position: absolute;
   bottom: calc(100% + 4px);
@@ -533,12 +553,8 @@ body.is-public-route .app-main {
   transition: opacity 140ms ease;
 }
 
-.ob-register .ob-pw-toggle:is(:hover, :focus-visible)::after {
+.ob-pw-wrap .ob-pw-toggle:is(:hover, :focus-visible)::after {
   opacity: 1;
-}
-
-.ob-register .ob-pw-wrap .input-field {
-  padding-right: 48px;
 }
 
 .ob-register .input-field[aria-invalid="true"] {
@@ -595,6 +611,7 @@ body.is-public-route .app-main {
   }
 
   .ob-register .ob-auth-sub {
+  overflow-wrap: anywhere;
     text-align: center;
   }
 
@@ -628,7 +645,7 @@ body.is-public-route .app-main {
 }
 
 .ob-pw-wrap .input-field {
-  padding-right: 72px;
+  padding-right: 48px;
 }
 
 .ob-pw-toggle {

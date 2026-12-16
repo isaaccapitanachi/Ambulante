@@ -3,6 +3,7 @@
  * Conectado a POST /api/auth/forgot-password y POST /api/auth/reset-password en Railway.
  */
 
+import { authTop, authHeading, setupPasswordToggles, setupValidation } from "../components/authForm.js";
 import { api, escapeHtml } from "../api.js";
 import { showToast } from "../components/toast.js";
 
@@ -16,29 +17,22 @@ export function renderRecuperarView(container) {
 
   function render() {
     container.innerHTML = `
-      <div class="ob-auth-shell">
-        <aside class="ob-auth-rail">
-          <a href="#bienvenida" aria-label="Volver a Bienvenida" style="display: inline-flex; align-items: center; gap: 8px;">
-            <img src="./assets/logo-ambulante-primary.svg" alt="Amboolante" style="height: 36px; width: auto;" />
-          </a>
-          <a href="#login" class="ob-back-link" style="margin: 0;">← Iniciar sesión</a>
-        </aside>
-
-        <div class="ob-auth-stage">
-          <section class="ob-auth-card ob-auth-card--narrow" aria-labelledby="rec-heading">
+      <div class="ob-register ob-login">
+        ${authTop}
+        <section class="ob-auth-card" aria-labelledby="rec-heading">
             ${
               !state.sent
                 ? `
-              <h1 id="rec-heading" class="ob-auth-title">Recupera tu acceso</h1>
+              ${authHeading("rec-heading", "Recupera tu acceso")}
               <p class="ob-auth-sub">
-                Escribe el correo con el que registraste tu puesto y generaremos un enlace seguro para cambiar tu contraseña.
+                Escribe el correo con el que registraste tu negocio y generaremos un enlace seguro para cambiar tu contraseña.
               </p>
 
-              <div id="rec-error" class="ob-error" hidden></div>
+              <div id="rec-error" class="ob-error" role="alert" hidden></div>
 
               <form id="form-forgot" novalidate>
                 <div class="form-group">
-                  <label class="form-label" for="rec-correo">Correo electrónico</label>
+                  <label class="form-label" for="rec-correo">Correo electrónico <span class="ob-required" aria-hidden="true">*</span></label>
                   <input
                     id="rec-correo"
                     class="input-field"
@@ -50,7 +44,7 @@ export function renderRecuperarView(container) {
                   />
                 </div>
 
-                <button type="submit" id="btn-forgot-submit" class="btn-primary" style="width: 100%; min-height: 48px;">
+                <button type="submit" id="btn-forgot-submit" class="btn-primary ob-register-submit">
                   Enviar enlace
                 </button>
               </form>
@@ -60,7 +54,7 @@ export function renderRecuperarView(container) {
               </div>
             `
                 : `
-              <h1 id="rec-heading" class="ob-auth-title">Revisa tu correo</h1>
+              ${authHeading("rec-heading", "Revisa tu correo")}
               <p class="ob-auth-sub">
                 Procesamos tu solicitud para <strong>${escapeHtml(state.email)}</strong>.
               </p>
@@ -82,28 +76,28 @@ export function renderRecuperarView(container) {
                     El servidor entregó un código temporal para completar el flujo de inmediato.
                   </p>
 
-                  <div id="reset-error" class="ob-error" hidden></div>
+                  <div id="reset-error" class="ob-error" role="alert" hidden></div>
 
                   <form id="form-reset" novalidate>
                     <div class="form-group">
-                      <label class="form-label" for="reset-token">Código de recuperación</label>
+                      <label class="form-label" for="reset-token">Código de recuperación <span class="ob-required" aria-hidden="true">*</span></label>
                       <input id="reset-token" class="input-field" style="font-family: var(--font-mono);" required value="${escapeHtml(state.demoToken)}" />
                     </div>
                     <div class="form-group">
-                      <label class="form-label" for="reset-pw">Nueva contraseña (mínimo 6 caracteres)</label>
+                      <label class="form-label" for="reset-pw">Nueva contraseña (mínimo 6 caracteres) <span class="ob-required" aria-hidden="true">*</span></label>
                       <div class="ob-pw-wrap">
                         <input id="reset-pw" class="input-field" type="password" required minlength="6" autocomplete="new-password" placeholder="Nueva contraseña" />
-                        <button type="button" class="ob-pw-toggle" data-toggle-pw="reset-pw">Ver</button>
+                        <button type="button" class="ob-pw-toggle" data-toggle-pw="reset-pw" aria-controls="reset-pw" aria-label="Mostrar nueva contraseña"><img src="./assets/oculto.png" width="21" height="21" alt="" /></button>
                       </div>
                     </div>
                     <div class="form-group">
-                      <label class="form-label" for="reset-pw2">Confirma tu nueva contraseña</label>
+                      <label class="form-label" for="reset-pw2">Confirma tu nueva contraseña <span class="ob-required" aria-hidden="true">*</span></label>
                       <div class="ob-pw-wrap">
                         <input id="reset-pw2" class="input-field" type="password" required minlength="6" autocomplete="new-password" placeholder="Repite la nueva contraseña" />
-                        <button type="button" class="ob-pw-toggle" data-toggle-pw="reset-pw2">Ver</button>
+                        <button type="button" class="ob-pw-toggle" data-toggle-pw="reset-pw2" aria-controls="reset-pw2" aria-label="Mostrar confirmación de contraseña"><img src="./assets/oculto.png" width="21" height="21" alt="" /></button>
                       </div>
                     </div>
-                    <button type="submit" id="btn-reset-submit" class="btn-primary" style="width: 100%; min-height: 48px;">
+                    <button type="submit" id="btn-reset-submit" class="btn-primary ob-register-submit">
                       Guardar nueva contraseña
                     </button>
                   </form>
@@ -113,7 +107,7 @@ export function renderRecuperarView(container) {
               }
 
               <div class="ob-btn-row" style="flex-direction: column;">
-                <a href="#login" class="btn-outline" style="width: 100%; min-height: 48px; justify-content: center;">
+                <a href="#login" class="btn-outline" style="align-self: center; min-height: 44px;">
                   Volver a iniciar sesión
                 </a>
                 <button type="button" id="btn-retry-forgot" class="ob-link-blue" style="align-self: center;">
@@ -122,8 +116,7 @@ export function renderRecuperarView(container) {
               </div>
             `
             }
-          </section>
-        </div>
+        </section>
       </div>
     `;
 
@@ -131,15 +124,10 @@ export function renderRecuperarView(container) {
   }
 
   function bindEvents() {
-    container.querySelectorAll("[data-toggle-pw]").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        const input = container.querySelector(`#${btn.dataset.togglePw}`);
-        if (!input) return;
-        const showing = input.type === "text";
-        input.type = showing ? "password" : "text";
-        btn.textContent = showing ? "Ver" : "Ocultar";
-      });
-    });
+    setupPasswordToggles(container);
+    const forgot = container.querySelector("#form-forgot");
+    const email = container.querySelector("#rec-correo");
+    const validate = forgot && setupValidation(forgot, [email]);
 
     container.querySelector("#form-forgot")?.addEventListener("submit", async (e) => {
       e.preventDefault();
@@ -147,9 +135,8 @@ export function renderRecuperarView(container) {
       const correo = container.querySelector("#rec-correo").value.trim().toLowerCase();
       errBox.hidden = true;
 
-      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(correo)) {
-        errBox.textContent = "Ingresa un correo electrónico válido.";
-        errBox.hidden = false;
+      if (!validate(email)) {
+        email.focus();
         return;
       }
 

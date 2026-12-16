@@ -1,0 +1,291 @@
+body.is-presentation .top-cenefa {
+  display: none;
+}
+
+.presentacion {
+  --paper: var(--papel-base);
+  --card: var(--papel-card);
+  --kraft: var(--papel-kraft);
+  --ink: var(--tinta);
+  --red: var(--rojo-barro);
+  --blue: var(--azul-talavera);
+  --green: var(--verde-nopal);
+  color: var(--ink);
+  background: var(--paper);
+  font: 16px/1.6 var(--font-ui);
+}
+
+.presentacion .hero-bg,
+.presentacion #beneficios {
+  background: var(--papel-base);
+}
+
+.presentacion h1, .presentacion h2, .presentacion h3 {
+  font-family: var(--font-display);
+  line-height: 1.1;
+  margin: 0 0 18px;
+}
+
+.presentacion h1 {
+  font-size: clamp(48px,7vw,96px);
+  letter-spacing: -.045em;
+}
+
+.presentacion h2 {
+  font-size: clamp(32px,4vw,54px);
+}
+
+.presentacion h3 {
+  font-size: 26px;
+}
+
+.presentacion a {
+  color: var(--blue);
+}
+
+.presentacion .wrap {
+  max-width: 1200px;
+  margin: auto;
+  padding: 0 36px;
+}
+
+.presentacion .trim {
+  height: 24px;
+  background: url('../assets/cenefa-talavera.svg') repeat-x center;
+  border-block: 1px solid var(--ink);
+}
+
+.presentacion header {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  background: var(--paper);
+  border-bottom: 1.5px solid var(--ink);
+}
+
+.presentacion :is(#inicio, #beneficios, #pasos, #equipo) {
+  scroll-margin-top: var(--menu-height, 96px);
+}
+
+.presentacion nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  min-height: 92px;
+  flex-wrap: wrap;
+}
+
+.presentacion nav img {
+  width: 245px;
+  max-width: 100%;
+}
+
+.presentacion nav div {
+  display: flex;
+  gap: 24px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.presentacion nav a {
+  text-decoration: none;
+  font-weight: 700;
+}
+
+.presentacion .btn {
+  min-height: 44px;
+  padding-inline: 24px;
+  color: var(--blanco-puro);
+}
+
+.presentacion .hero {
+  display: grid;
+  grid-template-columns: minmax(0,1.2fr) minmax(0,1fr);
+  gap: 60px;
+  align-items: center;
+  padding-block: 70px;
+}
+
+.presentacion .mono {
+  font: 600 12px/1.5 var(--font-mono);
+  letter-spacing: .08em;
+  color: var(--blue);
+}
+
+.presentacion .hero p {
+  max-width: 530px;
+  font-size: 19px;
+}
+
+.presentacion .red {
+  color: var(--red);
+}
+
+.presentacion .visual {
+  position: relative;
+  text-align: center;
+  background: var(--card);
+  border: 1.5px solid var(--ink);
+  padding: 28px;
+  border-radius: var(--radius-lg);
+}
+
+.presentacion .visual .seal {
+  width: min(85%,270px);
+}
+
+.presentacion .star {
+  width: 55px;
+}
+
+.presentacion .ticket {
+  border-top: 1px dashed var(--ink);
+  padding-top: 18px;
+  text-align: left;
+}
+
+.presentacion .amount {
+  font: 600 clamp(26px,7vw,34px) var(--font-mono);
+  color: var(--green);
+}
+
+.presentacion .band {
+  background: var(--kraft);
+  border-block: 1.5px solid var(--ink);
+  text-align: center;
+  padding: 16px;
+  color: var(--blue);
+}
+
+.presentacion section {
+  padding-block: 60px;
+}
+
+.presentacion .cards {
+  display: grid;
+  grid-template-columns: repeat(3,1fr);
+  gap: 18px;
+}
+
+.presentacion .card {
+  background: var(--card);
+  border: 1.5px solid var(--ink);
+  padding: 24px;
+  border-radius: var(--radius-md);
+}
+
+.presentacion .card .mono {
+  display: flex;
+  justify-content: space-between;
+  border-bottom: 1px solid var(--kraft);
+  padding-bottom: 12px;
+  margin-bottom: 20px;
+}
+
+.presentacion .card p {
+  margin-bottom: 0;
+}
+
+.presentacion .steps {
+  background: var(--kraft);
+  border-block: 1.5px solid var(--ink);
+}
+
+.presentacion .step {
+  border-top: 2px solid var(--blue);
+  padding-top: 18px;
+}
+
+.presentacion .cta {
+  text-align: center;
+  background: var(--papel-base);
+  border-top: 1.5px solid var(--ink);
+}
+
+.presentacion footer {
+  padding: 40px 0;
+}
+
+.presentacion .foot {
+  display: grid;
+  grid-template-columns: 1fr 2fr;
+  gap: 40px;
+}
+
+.presentacion .foot img {
+  width: 180px;
+}
+
+.presentacion .names {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px 25px;
+  padding: 0;
+  list-style: none;
+}
+
+.presentacion .names li {
+  border-bottom: 1px solid var(--borde-suave);
+  padding: 8px 0;
+}
+
+.presentacion .end {
+  border-top: 1px solid var(--ink);
+  margin-top: 25px;
+  padding-top: 15px;
+}
+
+@media (max-width: 880px) {
+  .presentacion nav.wrap {
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    gap: 8px;
+    padding: 10px 16px;
+    font-size: 14px;
+    text-align: center;
+  }
+
+  .presentacion nav > a {
+    grid-column: 1 / 3;
+    justify-self: start;
+  }
+
+  .presentacion nav img {
+    display: block;
+    width: min(42vw, 190px);
+  }
+
+  .presentacion nav div {
+    display: contents;
+  }
+
+  .presentacion nav .btn {
+    grid-area: 1 / 3;
+    min-height: 40px;
+    padding: 6px 10px;
+  }
+}
+
+@media (max-width: 720px) {
+  .presentacion .wrap {
+    padding-inline: 20px;
+  }
+
+  .presentacion .hero, .presentacion .foot {
+    grid-template-columns: 1fr;
+    gap: 25px;
+  }
+
+  .presentacion .cards {
+    grid-template-columns: 1fr;
+  }
+
+  .presentacion .names {
+    grid-template-columns: 1fr;
+  }
+
+  .presentacion .hero {
+    padding-block: 35px;
+  }
+}

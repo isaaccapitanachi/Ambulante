@@ -301,17 +301,17 @@ export async function renderVinculacionPeyView(container, ctx, stepParam) {
             <form id="form-pey-step3" novalidate>
               <div class="ob-grid-2">
                 <div class="form-group">
-                  <label class="form-label" for="pey-banco">Banco / Alias *</label>
+                  <label class="form-label" for="pey-banco">Banco / Alias <span class="ob-required" aria-hidden="true">*</span></label>
                   <input id="pey-banco" class="input-field" required value="${escapeHtml(primaryBank?.banco || "")}" placeholder="Ej. BBVA, Banorte, Santander, Citibanamex" />
                 </div>
 
                 <div class="form-group">
-                  <label class="form-label" for="pey-titular">Nombre legal del titular *</label>
+                  <label class="form-label" for="pey-titular">Nombre legal del titular <span class="ob-required" aria-hidden="true">*</span></label>
                   <input id="pey-titular" class="input-field" required value="${escapeHtml(defaultTitular)}" placeholder="Nombre completo tal como aparece en tu banco" />
                 </div>
 
                 <div class="form-group">
-                  <label class="form-label" for="pey-entity">Tipo de titular *</label>
+                  <label class="form-label" for="pey-entity">Tipo de titular <span class="ob-required" aria-hidden="true">*</span></label>
                   <select id="pey-entity" class="select-field">
                     <option value="fisica" ${defaultTipoPersona === "fisica" ? "selected" : ""}>Persona física (PERSON)</option>
                     <option value="moral" ${defaultTipoPersona === "moral" ? "selected" : ""}>Persona moral / Empresa (BUSINESS)</option>

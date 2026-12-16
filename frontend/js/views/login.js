@@ -1,10 +1,10 @@
 /**
  * Vista 03 · Inicio de sesión (#login)
- * Conectada a POST /api/auth/login en Railway + acceso rápido a cuenta demo.
+ * Conectada a POST /api/auth/login en Railway.
  */
 
 import { api, escapeHtml } from "../api.js";
-import { DEMO_CREDENTIALS } from "../config.js";
+import { authTop, authHeading, setupPasswordToggles, setupValidation } from "../components/authForm.js";
 import { showToast } from "../components/toast.js";
 
 const REMEMBER_EMAIL_KEY = "ambulante_remembered_email";
@@ -13,26 +13,16 @@ export function renderLoginView(container, ctx) {
   const rememberedEmail = localStorage.getItem(REMEMBER_EMAIL_KEY) || "";
 
   container.innerHTML = `
-    <div class="ob-auth-shell">
-      <aside class="ob-auth-rail">
-        <a href="#bienvenida" aria-label="Volver a Bienvenida" style="display: inline-flex; align-items: center; gap: 8px;">
-          <img src="./assets/logo-ambulante-primary.svg" alt="Amboolante" style="height: 36px; width: auto;" />
-        </a>
-        <a href="#bienvenida" class="ob-back-link" style="margin: 0;">← Inicio</a>
-      </aside>
-
-      <div class="ob-auth-stage">
-        <section class="ob-auth-card ob-auth-card--narrow" aria-labelledby="login-heading">
-          <h1 id="login-heading" class="ob-auth-title">Inicia sesión</h1>
-          <p class="ob-auth-sub">
-            Entra a tu puesto para vender, controlar tu inventario y cobrar con CoDi.
-          </p>
-
-          <div id="login-error" class="ob-error" hidden></div>
+    <div class="ob-register ob-login">
+      ${authTop}
+      <section class="ob-auth-card" aria-labelledby="login-heading">
+          ${authHeading("login-heading", "Inicia sesión")}
+          <p class="ob-auth-sub">Accede a tu negocio para gestionar tu inventario y cobrar con CoDi.</p>
+          <div id="login-error" class="ob-error" role="alert" hidden></div>
 
           <form id="form-login" novalidate>
             <div class="form-group">
-              <label class="form-label" for="login-correo">Correo electrónico</label>
+              <label class="form-label" for="login-correo">Correo electrónico <span class="ob-required" aria-hidden="true">*</span></label>
               <input
                 id="login-correo"
                 class="input-field"
@@ -45,7 +35,7 @@ export function renderLoginView(container, ctx) {
             </div>
 
             <div class="form-group">
-              <label class="form-label" for="login-password">Contraseña</label>
+              <label class="form-label" for="login-password">Contraseña <span class="ob-required" aria-hidden="true">*</span></label>
               <div class="ob-pw-wrap">
                 <input
                   id="login-password"
@@ -55,40 +45,33 @@ export function renderLoginView(container, ctx) {
                   autocomplete="current-password"
                   placeholder="Tu contraseña"
                 />
-                <button type="button" class="ob-pw-toggle" id="btn-toggle-login-pw">Ver</button>
+                <button type="button" class="ob-pw-toggle" data-toggle-pw="login-password"
+                        aria-controls="login-password" aria-label="Mostrar contraseña">
+                  <img src="./assets/oculto.png" width="21" height="21" alt="" />
+                </button>
               </div>
             </div>
 
             <div class="ob-row-between">
-              <label class="ob-check-row" style="font-size: 13px;">
+              <label class="ob-check-row">
                 <input type="checkbox" id="login-remember" ${rememberedEmail ? "checked" : ""} />
-                <span>Recordarme en este equipo</span>
+                <span>Recordar mi correo</span>
               </label>
 
-              <a href="#recuperar" class="ob-link-blue" style="font-size: 13px;">
+              <a href="#recuperar" class="ob-link-blue">
                 ¿Olvidaste tu contraseña?
               </a>
             </div>
 
-            <button type="submit" id="btn-login-submit" class="btn-primary" style="width: 100%; min-height: 48px;">
+            <button type="submit" id="btn-login-submit" class="btn-primary ob-register-submit">
               Entrar
             </button>
           </form>
 
-          <div style="border-top: 1px dashed var(--borde-suave); margin-top: 18px; padding-top: 14px;">
-            <button type="button" id="btn-login-demo" class="btn-outline" style="width: 100%; min-height: 48px;">
-              Acceso rápido Demo · Antojitos La Esquina
-            </button>
-            <p style="margin: 8px 0 0; text-align: center; font-size: 12px; color: var(--tinta-sec);">
-              Demo: <code style="font-family: var(--font-mono);">${escapeHtml(DEMO_CREDENTIALS.correo)}</code>
-            </p>
-          </div>
-
           <div class="ob-link-stack">
             <a href="#registro" class="ob-link-accent">¿No tienes cuenta? Crear cuenta</a>
           </div>
-        </section>
-      </div>
+      </section>
     </div>
   `;
 
@@ -98,24 +81,22 @@ export function renderLoginView(container, ctx) {
     errBox.hidden = !msg;
   };
 
-  container.querySelector("#btn-toggle-login-pw")?.addEventListener("click", (e) => {
-    const input = container.querySelector("#login-password");
-    const showing = input.type === "text";
-    input.type = showing ? "password" : "text";
-    e.currentTarget.textContent = showing ? "Ver" : "Ocultar";
-  });
+  setupPasswordToggles(container);
+  const form = container.querySelector("#form-login");
+  const fields = [...form.querySelectorAll("input[required]")];
+  const validate = setupValidation(form, fields);
 
-  container.querySelector("#form-login")?.addEventListener("submit", async (e) => {
+  form.addEventListener("submit", async (e) => {
     e.preventDefault();
     showError("");
+    const invalid = fields.filter(field => !validate(field));
+    if (invalid.length) {
+      invalid[0].focus();
+      return;
+    }
     const correo = container.querySelector("#login-correo").value.trim().toLowerCase();
     const password = container.querySelector("#login-password").value;
     const remember = container.querySelector("#login-remember").checked;
-
-    if (!correo || !password) {
-      showError("Ingresa tu correo electrónico y tu contraseña.");
-      return;
-    }
 
     const btn = container.querySelector("#btn-login-submit");
     btn.disabled = true;
@@ -133,19 +114,6 @@ export function renderLoginView(container, ctx) {
       showToast(err.message, "error");
       btn.disabled = false;
       btn.textContent = "Entrar";
-    }
-  });
-
-  container.querySelector("#btn-login-demo")?.addEventListener("click", async (e) => {
-    const btn = e.currentTarget;
-    btn.disabled = true;
-    btn.textContent = "Conectando cuenta demo…";
-    try {
-      await ctx.onDemoLogin();
-    } catch (err) {
-      showError(err.message);
-      btn.disabled = false;
-      btn.textContent = "Acceso rápido Demo · Antojitos La Esquina";
     }
   });
 }

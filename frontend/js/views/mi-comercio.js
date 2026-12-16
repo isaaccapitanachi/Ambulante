@@ -1,3 +1,4 @@
+import { setupPasswordToggles } from "../components/authForm.js";
 /**
  * Vistas 05, 06 y 31 · Mi comercio (#mi-comercio, #mi-comercio/datos-fiscales, #mi-comercio/seguridad)
  * - 05: Perfil del comerciante (propietario único) y datos del comercio -> GET/PUT /api/business/profile
@@ -103,11 +104,11 @@ async function renderPerfilTab(panel, ctx) {
         <div class="ob-subhead" style="margin-top: 0; border-top: none; padding-top: 0;">Propietario</div>
         <div class="ob-grid-2">
           <div class="form-group">
-            <label class="form-label" for="pf-nombre">Nombre(s) *</label>
+            <label class="form-label" for="pf-nombre">Nombre(s) <span class="ob-required" aria-hidden="true">*</span></label>
             <input id="pf-nombre" class="input-field" required value="${escapeHtml(user.nombre || "")}" />
           </div>
           <div class="form-group">
-            <label class="form-label" for="pf-ap-pat">Apellido paterno *</label>
+            <label class="form-label" for="pf-ap-pat">Apellido paterno <span class="ob-required" aria-hidden="true">*</span></label>
             <input id="pf-ap-pat" class="input-field" required value="${escapeHtml(user.apellido_paterno || "")}" />
           </div>
           <div class="form-group">
@@ -127,7 +128,7 @@ async function renderPerfilTab(panel, ctx) {
         <div class="ob-subhead">Datos del comercio</div>
         <div class="ob-grid-2">
           <div class="form-group">
-            <label class="form-label" for="pf-comercio">Nombre comercial *</label>
+            <label class="form-label" for="pf-comercio">Nombre comercial <span class="ob-required" aria-hidden="true">*</span></label>
             <input id="pf-comercio" class="input-field" required value="${escapeHtml(biz.nombre_comercial || "")}" />
           </div>
           <div class="form-group">
@@ -253,7 +254,7 @@ async function renderDatosFiscalesTab(panel) {
         <div class="ob-grid-2">
           <div class="form-group ob-span-2">
             <label class="form-label" for="df-nombre" id="df-nombre-lbl">
-              ${tipoPersona === "moral" ? "Razón social *" : "Nombre legal completo *"}
+              ${tipoPersona === "moral" ? "Razón social" : "Nombre legal completo"} <span class="ob-required" aria-hidden="true">*</span>
             </label>
             <input
               id="df-nombre"
@@ -266,7 +267,7 @@ async function renderDatosFiscalesTab(panel) {
 
           <div class="form-group">
             <label class="form-label" for="df-rfc" id="df-rfc-lbl">
-              RFC * (${tipoPersona === "moral" ? "12 caracteres" : "13 caracteres"})
+              RFC <span class="ob-required" aria-hidden="true">*</span> (${tipoPersona === "moral" ? "12 caracteres" : "13 caracteres"})
             </label>
             <input
               id="df-rfc"
@@ -406,24 +407,24 @@ async function renderSeguridadTab(panel) {
         <form id="form-change-pw" novalidate>
           <div class="ob-grid-2">
             <div class="form-group ob-span-2">
-              <label class="form-label" for="sec-cur-pw">Contraseña actual *</label>
+              <label class="form-label" for="sec-cur-pw">Contraseña actual <span class="ob-required" aria-hidden="true">*</span></label>
               <div class="ob-pw-wrap">
                 <input id="sec-cur-pw" class="input-field" type="password" required autocomplete="current-password" />
-                <button type="button" class="ob-pw-toggle" data-toggle-pw="sec-cur-pw">Ver</button>
+                <button type="button" class="ob-pw-toggle" data-toggle-pw="sec-cur-pw" aria-controls="sec-cur-pw" aria-label="Mostrar contraseña actual"><img src="./assets/oculto.png" width="21" height="21" alt="" /></button>
               </div>
             </div>
             <div class="form-group">
-              <label class="form-label" for="sec-new-pw">Nueva contraseña * (mín. 6)</label>
+              <label class="form-label" for="sec-new-pw">Nueva contraseña <span class="ob-required" aria-hidden="true">*</span> (mín. 6)</label>
               <div class="ob-pw-wrap">
                 <input id="sec-new-pw" class="input-field" type="password" required minlength="6" autocomplete="new-password" />
-                <button type="button" class="ob-pw-toggle" data-toggle-pw="sec-new-pw">Ver</button>
+                <button type="button" class="ob-pw-toggle" data-toggle-pw="sec-new-pw" aria-controls="sec-new-pw" aria-label="Mostrar nueva contraseña"><img src="./assets/oculto.png" width="21" height="21" alt="" /></button>
               </div>
             </div>
             <div class="form-group">
-              <label class="form-label" for="sec-new-pw2">Confirmar nueva contraseña *</label>
+              <label class="form-label" for="sec-new-pw2">Confirmar nueva contraseña <span class="ob-required" aria-hidden="true">*</span></label>
               <div class="ob-pw-wrap">
                 <input id="sec-new-pw2" class="input-field" type="password" required minlength="6" autocomplete="new-password" />
-                <button type="button" class="ob-pw-toggle" data-toggle-pw="sec-new-pw2">Ver</button>
+                <button type="button" class="ob-pw-toggle" data-toggle-pw="sec-new-pw2" aria-controls="sec-new-pw2" aria-label="Mostrar confirmación de contraseña"><img src="./assets/oculto.png" width="21" height="21" alt="" /></button>
               </div>
             </div>
           </div>
@@ -476,15 +477,7 @@ async function renderSeguridadTab(panel) {
     </div>
   `;
 
-  panel.querySelectorAll("[data-toggle-pw]").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      const input = panel.querySelector(`#${btn.dataset.togglePw}`);
-      if (!input) return;
-      const showing = input.type === "text";
-      input.type = showing ? "password" : "text";
-      btn.textContent = showing ? "Ver" : "Ocultar";
-    });
-  });
+  setupPasswordToggles(panel);
 
   panel.querySelector("#form-change-pw")?.addEventListener("submit", async (e) => {
     e.preventDefault();

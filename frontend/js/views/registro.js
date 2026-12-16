@@ -1,3 +1,4 @@
+import { authTop, authHeading, setupPasswordToggles, setupValidation, authFieldError } from "../components/authForm.js";
 /**
  * Vistas 02a y 02b · Registro de comerciante + Modal de Términos y Aviso de Privacidad (#registro)
  * Conectado a POST /api/auth/register en Railway.
@@ -71,20 +72,9 @@ function openPrivacyModal(onAccept) {
 export function renderRegistroView(container, ctx) {
   container.innerHTML = `
     <div class="ob-register">
-      <div class="ob-register-top">
-        <a href="#bienvenida" class="ob-back-link">← Inicio</a>
-        <a href="#bienvenida" class="ob-brand-row">
-          <img src="./assets/isotipo-ambulante.svg" alt="" class="ob-brand-icon" />
-          <span class="ob-brand-word">AMBOOLANTE</span>
-        </a>
-      </div>
+      ${authTop}
       <section class="ob-auth-card" aria-labelledby="reg-heading">
-          <div class="ob-register-heading">
-            <h1 id="reg-heading" class="ob-auth-title">Registra tu negocio</h1>
-            <a href="#bienvenida" class="ob-register-badge">
-              <img src="./assets/logo-ambulante-arched.svg" alt="Amboolante" width="260" height="274" />
-            </a>
-          </div>
+          ${authHeading("reg-heading", "Registra tu negocio")}
           <p class="ob-auth-sub">Administra tu inventario y cobra con CoDi al 0% de comisión.</p>
 
           <div id="reg-error" class="ob-error" role="alert" hidden></div>
@@ -184,20 +174,7 @@ export function renderRegistroView(container, ctx) {
     errBox.hidden = !msg;
   };
 
-  // Toggle ver/ocultar contraseña
-  container.querySelectorAll("[data-toggle-pw]").forEach((btn) => {
-    const label = btn.getAttribute("aria-label");
-    btn.dataset.tooltip = "Mostrar";
-    btn.addEventListener("click", () => {
-      const input = container.querySelector(`#${btn.dataset.togglePw}`);
-      if (!input) return;
-      const showing = input.type === "text";
-      input.type = showing ? "password" : "text";
-      btn.dataset.tooltip = showing ? "Mostrar" : "Ocultar";
-      btn.setAttribute("aria-label", showing ? label : label.replace("Mostrar", "Ocultar"));
-      btn.querySelector("img").src = showing ? "./assets/oculto.png" : "./assets/ojo.png";
-    });
-  });
+  setupPasswordToggles(container);
 
   const passInput = container.querySelector("#reg-pass");
   const rules = container.querySelector("#reg-rules");
@@ -245,11 +222,8 @@ export function renderRegistroView(container, ctx) {
   function fieldError(field) {
     const value = field.value.trim();
     if (field === terms) return terms.checked ? "" : "Acepta los términos y el aviso de privacidad.";
-    if (field.required && !value) return "Este campo debe llenarse.";
-    if (field.type === "email" && (field.validity.typeMismatch ||
-        !/^[^.\s@]+(?:\.[^.\s@]+)*@[^\s@]+\.[a-z]{2,}$/i.test(value))) {
-      return "Ingresa un correo válido.";
-    }
+    const error = authFieldError(field);
+    if (error) return error;
     if (field === phone && value && !/^\d{10}$/.test(value)) {
       return "Ingresa 10 dígitos sin el código de país.";
     }
@@ -260,28 +234,10 @@ export function renderRegistroView(container, ctx) {
     return "";
   }
 
-  function validate(field) {
-    const message = fieldError(field);
-    const error = form.querySelector(`#${field.id}-error`);
-    if (error.textContent !== message) error.textContent = message;
-    if (message) field.setAttribute("aria-invalid", "true");
-    else field.removeAttribute("aria-invalid");
-    return !message;
-  }
-
-  fields.forEach((field) => {
-    const error = document.createElement("span");
-    error.id = `${field.id}-error`;
-    error.className = "ob-field-error";
-    error.setAttribute("role", "alert");
-    field.setAttribute("aria-describedby", field === passInput ? `reg-rules ${error.id}` : error.id);
-    if (field === terms) field.closest("label").after(error);
-    else field.closest(".form-group").append(error);
-    field.addEventListener("blur", () => validate(field));
-    field.addEventListener("input", () => {
-      if (field.hasAttribute("aria-invalid")) validate(field);
-      if (field === passInput && confirmPass.value) validate(confirmPass);
-    });
+  passInput.setAttribute("aria-describedby", "reg-rules");
+  const validate = setupValidation(form, fields, fieldError);
+  passInput.addEventListener("input", () => {
+    if (confirmPass.value) validate(confirmPass);
   });
 
   // Modal de términos y privacidad (02b)

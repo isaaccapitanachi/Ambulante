@@ -625,6 +625,13 @@ a {
   align-items: start;
 }
 
+.panel-card:has(form),
+.modal-box:has(form, .form-group) {
+  background: var(--papel-kraft);
+  border-color: var(--borde-suave);
+  border-radius: var(--radius-lg);
+}
+
 .panel-card {
   background: var(--papel-card);
   border: 1.5px solid var(--borde-suave);
@@ -1675,12 +1682,13 @@ a {
     bottom: 0;
     width: 256px;
     z-index: 55;
-    transform: translateX(-100%);
-    transition: transform 0.18s ease;
+    max-width: 90vw;
+    height: calc(100dvh - 16px);
+    overscroll-behavior: contain;
   }
 
-  .sidebar.is-open {
-    transform: translateX(0);
+  .sidebar:not(.is-open) {
+    display: none;
   }
 
   .sidebar-backdrop {

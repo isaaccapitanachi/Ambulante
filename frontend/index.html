@@ -16,6 +16,8 @@
   <link rel="stylesheet" href="./css/auth-onboarding.css" />
   <link rel="stylesheet" href="./css/vistas-17-23.css" />
   <link rel="stylesheet" href="./css/vistas-24-34.css" />
+  <link rel="stylesheet" href="./css/presentacion.css" />
+  <link rel="stylesheet" href="./css/responsive.css" />
 </head>
 <body class="bg-papel">
   <script>
@@ -35,6 +37,7 @@
   <div class="app-shell">
     <!-- Barra lateral escritorio / drawer móvil -->
     <aside class="sidebar" id="app-sidebar" aria-label="Navegación principal">
+      <button type="button" id="btn-close-menu" class="icon-btn" aria-label="Cerrar menú">×</button>
       <div class="sidebar-top">
         <a href="#inventario" class="sidebar-brand" aria-label="Amboolante Inicio">
           <img src="./assets/logo-ambulante-stacked.svg" alt="Amboolante" class="sidebar-logo" />
@@ -103,7 +106,7 @@
 
     <!-- Encabezado móvil -->
     <header class="mobile-header">
-      <button type="button" id="btn-mobile-menu" class="icon-btn" aria-label="Abrir menú">
+      <button type="button" id="btn-mobile-menu" class="icon-btn" aria-label="Abrir menú" aria-controls="app-sidebar" aria-expanded="false">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
       </button>
       <div class="mobile-brand">

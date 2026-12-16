@@ -6,6 +6,7 @@
 import { api, escapeHtml, formatDateTime, getAuthToken } from "./api.js";
 import { showToast } from "./components/toast.js";
 import { renderBienvenidaView } from "./views/bienvenida.js";
+import { presentationRoutes, renderPresentacionView } from "./views/presentacion.js";
 import { renderRegistroView } from "./views/registro.js";
 import { renderLoginView } from "./views/login.js";
 import { renderRecuperarView } from "./views/recuperar.js";
@@ -31,6 +32,7 @@ const els = {
   sidebar: document.getElementById("app-sidebar"),
   backdrop: document.getElementById("sidebar-backdrop"),
   btnMenu: document.getElementById("btn-mobile-menu"),
+  btnCloseMenu: document.getElementById("btn-close-menu"),
   btnStatus: document.getElementById("btn-connection-status"),
   statusLabel: document.getElementById("connection-label"),
   mobileDot: document.getElementById("mobile-status-dot"),
@@ -43,15 +45,32 @@ const els = {
 };
 
 function closeMobileMenu() {
+  const wasOpen = els.sidebar?.classList.contains("is-open");
   els.sidebar?.classList.remove("is-open");
+  els.btnMenu?.setAttribute("aria-expanded", "false");
   if (els.backdrop) els.backdrop.hidden = true;
+  if (wasOpen) els.btnMenu.focus({ preventScroll: true });
 }
 
 els.btnMenu?.addEventListener("click", () => {
   const open = els.sidebar.classList.toggle("is-open");
+  els.btnMenu.setAttribute("aria-expanded", String(open));
   if (els.backdrop) els.backdrop.hidden = !open;
+  if (open) els.btnCloseMenu.focus({ preventScroll: true });
 });
+els.btnCloseMenu.addEventListener("click", closeMobileMenu);
 els.backdrop?.addEventListener("click", closeMobileMenu);
+els.sidebar?.addEventListener("click", event => {
+  if (event.target.closest("a[href]")) closeMobileMenu();
+});
+document.addEventListener("keydown", event => {
+  if (event.key === "Escape" && els.sidebar.classList.contains("is-open")) {
+    closeMobileMenu();
+  }
+});
+window.matchMedia("(max-width: 820px)").addEventListener("change", event => {
+  if (!event.matches) closeMobileMenu();
+});
 
 async function refreshConnection() {
   try {
@@ -122,7 +141,8 @@ function updateActiveNav(routeBase) {
   });
 }
 
-const PUBLIC_ROUTES = new Set(["bienvenida", "registro", "login", "recuperar"]);
+const PUBLIC_ROUTES = new Set([...presentationRoutes, "bienvenida", "registro", "login", "recuperar"]);
+const panelTitle = document.title;
 
 async function handleAuthSuccess(res, toastMessage, options = {}) {
   const { redirect = true } = options;
@@ -252,7 +272,7 @@ async function renderCurrentRoute() {
   window.scrollTo(0, 0);
   const rawHash = (window.location.hash || "").replace(/^#/, "").replace(/^\//, "");
   const [routeBaseRaw, subRoute] = rawHash.split("/");
-  const routeBase = routeBaseRaw || (appState.user ? "vender" : "bienvenida");
+  const routeBase = routeBaseRaw || (appState.user ? "vender" : "inicio");
 
   const ctx = {
     state: appState,
@@ -264,6 +284,10 @@ async function renderCurrentRoute() {
 
   const wantsDemo =
     routeBase === "demo" || new URLSearchParams(window.location.search).get("demo") === "1";
+
+  const presentation = !appState.user && !wantsDemo && presentationRoutes.has(routeBase);
+  document.body.classList.toggle("is-presentation", presentation);
+  document.title = presentation ? "Amboolante | Tu puesto, tu futuro" : panelTitle;
 
   if (wantsDemo) {
     if (window.location.search.includes("demo=")) {
@@ -287,7 +311,9 @@ async function renderCurrentRoute() {
   if (!appState.user) {
     document.body.classList.add("is-public-route");
     updateActiveNav("");
-    if (routeBase === "registro") {
+    if (presentation) {
+      renderPresentacionView(els.main, routeBase);
+    } else if (routeBase === "registro") {
       renderRegistroView(els.main, ctx);
     } else if (routeBase === "login") {
       renderLoginView(els.main, ctx);
@@ -372,6 +398,12 @@ window.addEventListener("hashchange", () => {
 
 // Arranque
 (async function init() {
+  if (!getAuthToken() && presentationRoutes.has(location.hash.slice(1) || "inicio") &&
+      new URLSearchParams(location.search).get("demo") !== "1") {
+    await renderCurrentRoute();
+    void refreshConnection();
+    return;
+  }
   await Promise.all([refreshConnection(), hydrateSession()]);
   await renderCurrentRoute();
 })();
