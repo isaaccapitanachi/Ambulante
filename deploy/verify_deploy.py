@@ -114,7 +114,14 @@ def main() -> int:
                 json={
                     "amount": "0.01",
                     "concept": "Smoke test deploy Ambulante",
-                    "items": [{"name": "Prueba deploy", "quantity": 1, "unit_price": "0.01"}],
+                    "items": [
+                        {
+                            "product_id": "prod_smoke_test",
+                            "name": "Prueba deploy",
+                            "quantity": 1,
+                            "unit_price": "0.01",
+                        }
+                    ],
                 },
             )
             if r.status_code == 201:
