@@ -134,10 +134,6 @@ export async function renderInventarioView(container, ctx, initialTab = "product
         </article>
       </section>
 
-      <div class="notice-bar notice-bar--ok">
-        <span>Sincronizado en tiempo real con PostgreSQL: cada venta en efectivo o CoDi confirmado descuenta existencias automáticamente.</span>
-      </div>
-
       <!-- Pestañas -->
       <div class="tab-bar" role="tablist">
         <button type="button" role="tab" class="tab-btn ${state.tab === "productos" ? "is-active" : ""}" data-tab="productos" aria-selected="${state.tab === "productos"}">

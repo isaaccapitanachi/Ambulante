@@ -38,15 +38,12 @@ export async function renderCobrosPagosView(container, ctx) {
 
   let setup = null;
   let fiscal = null;
-  let health = null;
 
   async function loadData() {
-    const [h, s, f] = await Promise.all([
-      api.health().catch(() => null),
+    const [s, f] = await Promise.all([
       api.getPaymentSetup(),
       api.getFiscal().catch(() => ({ fiscal: null })),
     ]);
-    health = h;
     setup = s;
     fiscal = f?.fiscal || null;
   }
@@ -99,17 +96,6 @@ export async function renderCobrosPagosView(container, ctx) {
       </div>
       <button type="button" id="btn-test-conn" class="btn-outline">Probar conexión</button>
     </div>
-
-    ${
-      health && health.status === "ok"
-        ? `<div class="notice-bar notice-bar--ok">
-            <span><strong>Servidor activo (${escapeHtml(health.database_backend)}):</strong> API de producción de pey (${escapeHtml(health.pey_base_url)}) lista con verificación Standard Webhooks.</span>
-            <span class="tag tag--ok">0% comisión CoDi</span>
-          </div>`
-        : `<div class="notice-bar notice-bar--warn">
-            <span>Verifica la conexión con el servidor para generar códigos QR CoDi reales.</span>
-          </div>`
-    }
 
     <!-- Vista 09 / 09b: Panel Estado de activación de pagos -->
     <h2 class="section-heading">Estado de activación</h2>
@@ -313,10 +299,11 @@ export async function renderCobrosPagosView(container, ctx) {
     try {
       const h = await api.health();
       ctx.refreshConnection?.();
-      showToast(
-        `Conexión OK · BD: ${h.database_backend} · Pey: ${h.pey_api_key_configured ? "activo" : "pendiente"}`,
-        "ok"
-      );
+      if (h.status !== "ok" || h.database_connected === false) {
+        showToast("No se pudo verificar la conexión. Intenta de nuevo.", "error");
+      } else {
+        showToast("Conexión verificada.", "ok");
+      }
       await renderCobrosPagosView(container, ctx);
     } catch (err) {
       showToast(`Error de conexión: ${err.message}`, "error");
@@ -503,14 +490,12 @@ function openAuthorizePeyModal(integration, setup, onSaved) {
         <div class="modal-head">
           <div>
             <h2 id="pey-modal-title">${isLinked ? "Estado de vinculación Pey" : "Vincular cuenta Pey"}</h2>
-            <p class="modal-sub">Proveedor de emisión QR CoDi y verificación Standard Webhooks.</p>
+            <p class="modal-sub">Pey permite generar códigos QR para cobrar con CoDi.</p>
           </div>
           <button type="button" class="modal-close" data-close aria-label="Cerrar">×</button>
         </div>
 
-        <div class="notice-bar ${setup.pey_platform_ready ? "notice-bar--ok" : "notice-bar--warn"}">
-          <span>Servidor Pey (${escapeHtml(setup.pey_base_url)}): <strong>${setup.pey_platform_ready ? "Credenciales y webhook activos" : "Pendiente configurar llaves"}</strong></span>
-        </div>
+        ${setup.pey_platform_ready ? "" : '<div class="notice-bar notice-bar--warn">La vinculación con Pey no está disponible en este momento.</div>'}
 
         <form id="form-pey">
           <div class="form-group">

@@ -12,7 +12,7 @@ import { renderLoginView } from "./views/login.js";
 import { renderRecuperarView } from "./views/recuperar.js";
 import { renderMiComercioView } from "./views/mi-comercio.js";
 import { renderVinculacionPeyView } from "./views/vinculacion-pey.js";
-import { renderCobrosPagosView } from "./views/cobros-pagos.js";
+import { renderCobrosPagosView } from "./views/cobros-pagos.js?v=20261216";
 import { renderHistorialView } from "./views/historial.js";
 import { renderInventarioView } from "./views/inventario.js";
 import { openConnectionModal, renderAyudaView } from "./views/utilidades.js";

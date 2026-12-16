@@ -152,7 +152,6 @@ export async function renderVentasView(container, ctx) {
       <div class="view-header">
         <div>
           <h1 class="view-title">${escapeHtml(m.heading)}</h1>
-          <p class="view-subtitle">Ingresos confirmados en PostgreSQL, desempeño por hora y cortes de caja.</p>
         </div>
         <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
           <div class="filter-strip" style="margin:0;">
