@@ -30,8 +30,8 @@ export function renderBienvenidaView(container, ctx) {
       <div class="ob-welcome-grid">
         <div>
           <div class="ob-brand-row">
-            <img src="./assets/isotipo-ambulante.svg" alt="Ambulante" class="ob-brand-icon" />
-            <span class="ob-brand-word">AMBULANTE</span>
+            <img src="./assets/isotipo-ambulante.svg" alt="Amboolante" class="ob-brand-icon" />
+            <span class="ob-brand-word">AMBOOLANTE</span>
           </div>
 
           <h1 id="welcome-heading" class="ob-hero-title">

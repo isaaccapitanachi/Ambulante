@@ -594,7 +594,7 @@ export async function renderVenderView(container, ctx) {
         items: state.cart,
         discount: state.discount,
         notes: state.notes,
-        businessName: ctx.state?.business?.nombre_comercial || "Ambulante",
+        businessName: ctx.state?.business?.nombre_comercial || "Amboolante",
         paymentSetup: state.paymentSetup,
         onSaleCompleted: async () => {
           state.cart = [];

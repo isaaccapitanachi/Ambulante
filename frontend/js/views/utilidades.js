@@ -166,7 +166,7 @@ export function renderAyudaView(container, ctx) {
           <details class="faq-item">
             <summary>¿Puedo cobrar una parte en efectivo y otra con CoDi?</summary>
             <div class="faq-body">
-              Sí. En el modal «¿Cómo te pagan?» toca <strong>+ Dividir con otro método (Pago mixto)</strong>, indica cuánto te entregan en efectivo y Ambulante genera el QR CoDi exactamente por el monto restante.
+              Sí. En el modal «¿Cómo te pagan?» toca <strong>+ Dividir con otro método (Pago mixto)</strong>, indica cuánto te entregan en efectivo y Amboolante genera el QR CoDi exactamente por el monto restante.
             </div>
           </details>
           <details class="faq-item">
@@ -178,7 +178,7 @@ export function renderAyudaView(container, ctx) {
           <details class="faq-item">
             <summary>¿Qué es el corte de caja?</summary>
             <div class="faq-body">
-              Al cerrar tu jornada en <strong>Ventas</strong> o <strong>Vender</strong>, Ambulante suma tu fondo inicial más tus ventas en efectivo para decirte cuánto debe haber físicamente en caja, y separa el total confirmado en banco por CoDi.
+              Al cerrar tu jornada en <strong>Ventas</strong> o <strong>Vender</strong>, Amboolante suma tu fondo inicial más tus ventas en efectivo para decirte cuánto debe haber físicamente en caja, y separa el total confirmado en banco por CoDi.
             </div>
           </details>
           <details class="faq-item">
@@ -216,7 +216,7 @@ export function renderAyudaView(container, ctx) {
   container.querySelector("#form-support")?.addEventListener("submit", (e) => {
     e.preventDefault();
     e.target.reset();
-    showToast("Solicitud recibida. El equipo de Ambulante te contactará por correo.", "ok");
+    showToast("Solicitud recibida. El equipo de Amboolante te contactará por correo.", "ok");
   });
 }
 

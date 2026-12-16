@@ -444,7 +444,7 @@ async function renderSeguridadTab(panel) {
       <div class="panel-card">
         <h2 style="margin: 0 0 6px; font-family: var(--font-display); font-size: 20px;">Sesiones activas</h2>
         <p style="margin: 0 0 14px; font-size: 13.5px; color: var(--tinta-sec);">
-          Dispositivos donde tu cuenta de Ambulante tiene sesión abierta actualmente.
+          Dispositivos donde tu cuenta de Amboolante tiene sesión abierta actualmente.
         </p>
 
         <div style="display: flex; flex-direction: column; gap: 10px;">

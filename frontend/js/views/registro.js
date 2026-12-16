@@ -28,7 +28,7 @@ function openPrivacyModal(onAccept) {
         <div class="modal-head">
           <div>
             <h2 id="terms-modal-title">Términos y Aviso de Privacidad</h2>
-            <p class="modal-sub">Resumen claro para comerciantes de Ambulante.</p>
+            <p class="modal-sub">Resumen claro para comerciantes de Amboolante.</p>
           </div>
           <button type="button" class="modal-close" data-close aria-label="Cerrar">×</button>
         </div>
@@ -40,7 +40,7 @@ function openPrivacyModal(onAccept) {
           </p>
           <p style="margin: 0;">
             <strong style="color: var(--tinta);">2. Cobros CoDi sin comisiones vía Pey:</strong>
-            Ambulante utiliza CoDi como método de cobro de Banco de México (0% comisión) y Pey como proveedor tecnológico de emisión de QR y notificaciones de pago. Tus pagos se confirman únicamente cuando el banco y Pey validan la transacción mediante firma criptográfica.
+            Amboolante utiliza CoDi como método de cobro de Banco de México (0% comisión) y Pey como proveedor tecnológico de emisión de QR y notificaciones de pago. Tus pagos se confirman únicamente cuando el banco y Pey validan la transacción mediante firma criptográfica.
           </p>
           <p style="margin: 0;">
             <strong style="color: var(--tinta);">3. Seguridad de tus credenciales:</strong>
@@ -78,7 +78,7 @@ export function renderRegistroView(container, ctx) {
     <div class="ob-auth-shell">
       <aside class="ob-auth-rail">
         <a href="#bienvenida" aria-label="Volver a Bienvenida" style="display: inline-flex; align-items: center; gap: 8px;">
-          <img src="./assets/logo-ambulante-primary.svg" alt="Ambulante" style="height: 36px; width: auto;" />
+          <img src="./assets/logo-ambulante-primary.svg" alt="Amboolante" style="height: 36px; width: auto;" />
         </a>
         <a href="#bienvenida" class="ob-back-link" style="margin: 0;">← Inicio</a>
       </aside>

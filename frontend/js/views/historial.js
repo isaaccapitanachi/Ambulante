@@ -373,7 +373,7 @@ export async function openSaleReceiptModal(saleId, ctx, onUpdated = null) {
 
   try {
     const { venta, items, pagos } = await api.getSale(saleId);
-    const bizName = ctx?.state?.business?.nombre_comercial || "Ambulante";
+    const bizName = ctx?.state?.business?.nombre_comercial || "Amboolante";
 
     root.innerHTML = `
       <div class="modal-backdrop" id="modal-sale-bg">

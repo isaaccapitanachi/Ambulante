@@ -26,7 +26,7 @@ export function openCheckoutFlow({
   items,
   discount = 0,
   notes = "",
-  businessName = "Ambulante",
+  businessName = "Amboolante",
   paymentSetup = null,
   onSaleCompleted,
 }) {

@@ -16,7 +16,7 @@ export function renderLoginView(container, ctx) {
     <div class="ob-auth-shell">
       <aside class="ob-auth-rail">
         <a href="#bienvenida" aria-label="Volver a Bienvenida" style="display: inline-flex; align-items: center; gap: 8px;">
-          <img src="./assets/logo-ambulante-primary.svg" alt="Ambulante" style="height: 36px; width: auto;" />
+          <img src="./assets/logo-ambulante-primary.svg" alt="Amboolante" style="height: 36px; width: auto;" />
         </a>
         <a href="#bienvenida" class="ob-back-link" style="margin: 0;">← Inicio</a>
       </aside>

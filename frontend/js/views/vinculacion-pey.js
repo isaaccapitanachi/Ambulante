@@ -37,11 +37,11 @@ function openPeyTermsModal(onAccept) {
         <div style="display: flex; flex-direction: column; gap: 11px; font-size: 14px; line-height: 1.55; color: var(--tinta-sec);">
           <p style="margin: 0;">
             <strong style="color: var(--tinta);">1. Rol de Pey y CoDi:</strong>
-            CoDi es la plataforma de cobro digital de Banco de México al 0% de comisión. Pey actúa como proveedor tecnológico autorizado para emitir tus códigos QR dinámicos y notificar la confirmación bancaria a Ambulante.
+            CoDi es la plataforma de cobro digital de Banco de México al 0% de comisión. Pey actúa como proveedor tecnológico autorizado para emitir tus códigos QR dinámicos y notificar la confirmación bancaria a Amboolante.
           </p>
           <p style="margin: 0;">
             <strong style="color: var(--tinta);">2. Liquidación directa a tu CLABE:</strong>
-            Los pagos confirmados se liquidan a la cuenta CLABE de 18 dígitos que registres. Ambulante nunca almacena tu CLABE completa en texto claro: únicamente conserva los últimos 4 dígitos visibles como referencia.
+            Los pagos confirmados se liquidan a la cuenta CLABE de 18 dígitos que registres. Amboolante nunca almacena tu CLABE completa en texto claro: únicamente conserva los últimos 4 dígitos visibles como referencia.
           </p>
           <p style="margin: 0;">
             <strong style="color: var(--tinta);">3. Confirmación por webhook oficial:</strong>

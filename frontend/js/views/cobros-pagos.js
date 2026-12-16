@@ -246,7 +246,7 @@ export async function renderCobrosPagosView(container, ctx) {
                     ${
                       hasPeyLinked
                         ? `Estado: ${escapeHtml(peyState)} · Webhook ${peyIntegration?.webhook_configurado ? "configurado" : "pendiente"}`
-                        : "Autoriza a Ambulante para emitir QR CoDi con Pey"
+                        : "Autoriza a Amboolante para emitir QR CoDi con Pey"
                     }
                   </span>
                 </div>
@@ -291,7 +291,7 @@ export async function renderCobrosPagosView(container, ctx) {
           <details class="faq-item">
             <summary>¿Cuándo se marca una venta como pagada?</summary>
             <div class="faq-body">
-              En cobros digitales CoDi, Ambulante <strong>nunca</strong> marca una venta como pagada de forma manual ni simulada: solo pasa a «Pagada» cuando llega el webhook oficial de Pey con firma criptográfica válida (Standard Webhooks) y en ese mismo instante descuenta tu inventario.
+              En cobros digitales CoDi, Amboolante <strong>nunca</strong> marca una venta como pagada de forma manual ni simulada: solo pasa a «Pagada» cuando llega el webhook oficial de Pey con firma criptográfica válida (Standard Webhooks) y en ese mismo instante descuenta tu inventario.
             </div>
           </details>
           <details class="faq-item">
