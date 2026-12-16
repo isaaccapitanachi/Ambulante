@@ -1,0 +1,307 @@
+[
+  {
+    "nombre": "Abarrotes",
+    "categoria": "Alimentos y bebidas",
+    "es_otro": false
+  },
+  {
+    "nombre": "Alimentos preparados",
+    "categoria": "Alimentos y bebidas",
+    "es_otro": false
+  },
+  {
+    "nombre": "Antojitos mexicanos",
+    "categoria": "Alimentos y bebidas",
+    "es_otro": false
+  },
+  {
+    "nombre": "Café y té",
+    "categoria": "Alimentos y bebidas",
+    "es_otro": false
+  },
+  {
+    "nombre": "Carnes y embutidos",
+    "categoria": "Alimentos y bebidas",
+    "es_otro": false
+  },
+  {
+    "nombre": "Comida rápida",
+    "categoria": "Alimentos y bebidas",
+    "es_otro": false
+  },
+  {
+    "nombre": "Dulces y botanas",
+    "categoria": "Alimentos y bebidas",
+    "es_otro": false
+  },
+  {
+    "nombre": "Frutas y verduras",
+    "categoria": "Alimentos y bebidas",
+    "es_otro": false
+  },
+  {
+    "nombre": "Helados y postres",
+    "categoria": "Alimentos y bebidas",
+    "es_otro": false
+  },
+  {
+    "nombre": "Jugos y bebidas",
+    "categoria": "Alimentos y bebidas",
+    "es_otro": false
+  },
+  {
+    "nombre": "Panadería y repostería",
+    "categoria": "Alimentos y bebidas",
+    "es_otro": false
+  },
+  {
+    "nombre": "Pescados y mariscos",
+    "categoria": "Alimentos y bebidas",
+    "es_otro": false
+  },
+  {
+    "nombre": "Productos alimenticios",
+    "categoria": "Alimentos y bebidas",
+    "es_otro": false
+  },
+  {
+    "nombre": "Productos lácteos",
+    "categoria": "Alimentos y bebidas",
+    "es_otro": false
+  },
+  {
+    "nombre": "Tacos y tortas",
+    "categoria": "Alimentos y bebidas",
+    "es_otro": false
+  },
+  {
+    "nombre": "Barbería y peluquería",
+    "categoria": "Belleza y cuidado personal",
+    "es_otro": false
+  },
+  {
+    "nombre": "Cosméticos y maquillaje",
+    "categoria": "Belleza y cuidado personal",
+    "es_otro": false
+  },
+  {
+    "nombre": "Manicure y pedicure",
+    "categoria": "Belleza y cuidado personal",
+    "es_otro": false
+  },
+  {
+    "nombre": "Perfumería",
+    "categoria": "Belleza y cuidado personal",
+    "es_otro": false
+  },
+  {
+    "nombre": "Productos de cuidado personal",
+    "categoria": "Belleza y cuidado personal",
+    "es_otro": false
+  },
+  {
+    "nombre": "Servicios de belleza",
+    "categoria": "Belleza y cuidado personal",
+    "es_otro": false
+  },
+  {
+    "nombre": "Artesanías",
+    "categoria": "Hogar y comercio general",
+    "es_otro": false
+  },
+  {
+    "nombre": "Artículos de segunda mano",
+    "categoria": "Hogar y comercio general",
+    "es_otro": false
+  },
+  {
+    "nombre": "Artículos para el hogar",
+    "categoria": "Hogar y comercio general",
+    "es_otro": false
+  },
+  {
+    "nombre": "Decoración",
+    "categoria": "Hogar y comercio general",
+    "es_otro": false
+  },
+  {
+    "nombre": "Ferretería",
+    "categoria": "Hogar y comercio general",
+    "es_otro": false
+  },
+  {
+    "nombre": "Juguetes",
+    "categoria": "Hogar y comercio general",
+    "es_otro": false
+  },
+  {
+    "nombre": "Muebles",
+    "categoria": "Hogar y comercio general",
+    "es_otro": false
+  },
+  {
+    "nombre": "Papelería",
+    "categoria": "Hogar y comercio general",
+    "es_otro": false
+  },
+  {
+    "nombre": "Plantas y flores",
+    "categoria": "Hogar y comercio general",
+    "es_otro": false
+  },
+  {
+    "nombre": "Productos de limpieza",
+    "categoria": "Hogar y comercio general",
+    "es_otro": false
+  },
+  {
+    "nombre": "Regalos y novedades",
+    "categoria": "Hogar y comercio general",
+    "es_otro": false
+  },
+  {
+    "nombre": "Utensilios de cocina",
+    "categoria": "Hogar y comercio general",
+    "es_otro": false
+  },
+  {
+    "nombre": "Accesorios para mascotas",
+    "categoria": "Mascotas",
+    "es_otro": false
+  },
+  {
+    "nombre": "Alimentos para mascotas",
+    "categoria": "Mascotas",
+    "es_otro": false
+  },
+  {
+    "nombre": "Servicios para mascotas",
+    "categoria": "Mascotas",
+    "es_otro": false
+  },
+  {
+    "nombre": "Bolsas y accesorios",
+    "categoria": "Moda y accesorios",
+    "es_otro": false
+  },
+  {
+    "nombre": "Calzado",
+    "categoria": "Moda y accesorios",
+    "es_otro": false
+  },
+  {
+    "nombre": "Joyería y bisutería",
+    "categoria": "Moda y accesorios",
+    "es_otro": false
+  },
+  {
+    "nombre": "Ropa",
+    "categoria": "Moda y accesorios",
+    "es_otro": false
+  },
+  {
+    "nombre": "Ropa de segunda mano",
+    "categoria": "Moda y accesorios",
+    "es_otro": false
+  },
+  {
+    "nombre": "Textiles",
+    "categoria": "Moda y accesorios",
+    "es_otro": false
+  },
+  {
+    "nombre": "Artículos deportivos",
+    "categoria": "Salud y bienestar",
+    "es_otro": false
+  },
+  {
+    "nombre": "Productos de bienestar",
+    "categoria": "Salud y bienestar",
+    "es_otro": false
+  },
+  {
+    "nombre": "Productos naturales",
+    "categoria": "Salud y bienestar",
+    "es_otro": false
+  },
+  {
+    "nombre": "Servicios de carpintería",
+    "categoria": "Servicios",
+    "es_otro": false
+  },
+  {
+    "nombre": "Servicios de costura",
+    "categoria": "Servicios",
+    "es_otro": false
+  },
+  {
+    "nombre": "Servicios de fotografía",
+    "categoria": "Servicios",
+    "es_otro": false
+  },
+  {
+    "nombre": "Servicios de jardinería",
+    "categoria": "Servicios",
+    "es_otro": false
+  },
+  {
+    "nombre": "Servicios de limpieza",
+    "categoria": "Servicios",
+    "es_otro": false
+  },
+  {
+    "nombre": "Servicios de mantenimiento",
+    "categoria": "Servicios",
+    "es_otro": false
+  },
+  {
+    "nombre": "Servicios de reparación",
+    "categoria": "Servicios",
+    "es_otro": false
+  },
+  {
+    "nombre": "Servicios de transporte",
+    "categoria": "Servicios",
+    "es_otro": false
+  },
+  {
+    "nombre": "Servicios educativos",
+    "categoria": "Servicios",
+    "es_otro": false
+  },
+  {
+    "nombre": "Servicios profesionales",
+    "categoria": "Servicios",
+    "es_otro": false
+  },
+  {
+    "nombre": "Accesorios para celulares",
+    "categoria": "Tecnología y electrónica",
+    "es_otro": false
+  },
+  {
+    "nombre": "Accesorios para computadoras",
+    "categoria": "Tecnología y electrónica",
+    "es_otro": false
+  },
+  {
+    "nombre": "Electrónica",
+    "categoria": "Tecnología y electrónica",
+    "es_otro": false
+  },
+  {
+    "nombre": "Equipos de cómputo",
+    "categoria": "Tecnología y electrónica",
+    "es_otro": false
+  },
+  {
+    "nombre": "Reparación de dispositivos",
+    "categoria": "Tecnología y electrónica",
+    "es_otro": false
+  },
+  {
+    "nombre": "Otro (especificar)",
+    "categoria": "Otros",
+    "es_otro": true
+  }
+]

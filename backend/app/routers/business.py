@@ -101,7 +101,7 @@ def get_profile(current: dict[str, Any] = Depends(get_current_user), db=Depends(
             user = dict(cur.fetchone())
             cur.execute(
                 """
-                SELECT id, propietario_id, nombre_comercial, descripcion, giro,
+                SELECT id, propietario_id, nombre_comercial, descripcion, giro, id_giro, otro_giro,
                        telefono, correo_contacto, logotipo_url, estado, creado_en, actualizado_en
                 FROM comercios WHERE id = %s
                 """,
@@ -138,6 +138,25 @@ def update_profile(
                     current["user_id"],
                 ),
             )
+            # El editor de perfil admite texto libre. Si cambia, resolver de nuevo
+            # la referencia sin alterar los giros históricos de hasta 120 caracteres.
+            giro = payload.giro.strip() if payload.giro is not None else None
+            if giro is not None:
+                cur.execute(
+                    """
+                    WITH destino AS (
+                        SELECT id_giro, es_otro FROM giros_negocio g
+                        JOIN categorias_giro c USING (id_categoria)
+                        WHERE g.activo AND c.activo AND (lower(g.nombre) = lower(%s) OR g.es_otro)
+                        ORDER BY g.es_otro, g.id_giro LIMIT 1
+                    )
+                    UPDATE comercios SET (id_giro, otro_giro) = (
+                        SELECT id_giro, CASE WHEN es_otro THEN %s END FROM destino
+                        WHERE NOT es_otro OR length(%s) BETWEEN 1 AND 100
+                    ) WHERE id = %s AND giro IS DISTINCT FROM %s
+                    """,
+                    (giro, giro, giro, comercio_id, giro),
+                )
             cur.execute(
                 """
                 UPDATE comercios
@@ -153,7 +172,7 @@ def update_profile(
                 (
                     payload.nombre_comercial.strip() if payload.nombre_comercial is not None else None,
                     payload.descripcion.strip() if payload.descripcion is not None else None,
-                    payload.giro.strip() if payload.giro is not None else None,
+                    giro,
                     payload.telefono_comercio.strip() if payload.telefono_comercio is not None else None,
                     payload.correo_contacto.strip() if payload.correo_contacto is not None else None,
                     payload.logotipo_url.strip() if payload.logotipo_url is not None else None,

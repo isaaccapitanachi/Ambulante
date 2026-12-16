@@ -112,6 +112,11 @@ class Database:
                         while cur.nextset():
                             pass
 
+        with self.connection() as conn:
+            if not conn.execute("SELECT to_regclass('ambulante.giros_negocio') AS tbl").fetchone()["tbl"]:
+                migration = Path(__file__).parent / "sql" / "001_giros.sql"
+                conn.execute(migration.read_text(encoding="utf-8"))
+
         # Reemplazar el hash marcador del usuario demo para permitir inicio de sesión en pruebas/jurado
         with self.connection() as conn:
             with conn.cursor() as cur:

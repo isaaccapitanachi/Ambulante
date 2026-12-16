@@ -75,6 +75,7 @@ export async function apiRequest(path, options = {}) {
 export const api = {
   // Sistema
   health: () => apiRequest("/health", { auth: false }),
+  giros: () => apiRequest("/api/giros", { auth: false }),
 
   // Auth (Vistas 02a, 03, 04a, 04b, 31)
   register: async (payload) => {
