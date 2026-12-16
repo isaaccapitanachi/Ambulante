@@ -23,7 +23,7 @@
       try {
         var hasToken = Boolean(localStorage.getItem("ambulante_auth_token"));
         var h = (window.location.hash || "").replace(/^#\/?/, "").split("/")[0];
-        if (!hasToken || !h || h === "bienvenida" || h === "login" || h === "registro" || h === "recuperar") {
+        if (!hasToken || !h || h === "bienvenida" || h === "login" || h === "registro" || h === "recuperar" || h === "demo") {
           document.body.classList.add("is-public-route");
         }
       } catch (e) {}

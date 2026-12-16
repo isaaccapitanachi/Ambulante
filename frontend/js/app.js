@@ -258,6 +258,28 @@ async function renderCurrentRoute() {
     refreshProfile,
   };
 
+  const wantsDemo =
+    routeBase === "demo" || new URLSearchParams(window.location.search).get("demo") === "1";
+
+  if (wantsDemo) {
+    if (window.location.search.includes("demo=")) {
+      const cleanUrl = `${window.location.pathname}#vender`;
+      window.history.replaceState(null, "", cleanUrl);
+    }
+    if (appState.user && appState.user.correo === "maria.demo@ambulante.test") {
+      window.location.hash = "#vender";
+      return;
+    }
+    document.body.classList.add("is-public-route");
+    els.main.innerHTML = `<div class="ob-auth-stage"><div class="ob-auth-card" style="text-align:center;"><p style="margin:0;">Iniciando sesión en la cuenta demo (Antojitos La Esquina)…</p></div></div>`;
+    try {
+      await handleDemoLogin();
+    } catch {
+      window.location.hash = "#login";
+    }
+    return;
+  }
+
   if (!appState.user) {
     document.body.classList.add("is-public-route");
     updateActiveNav("");
