@@ -2,12 +2,23 @@
 
 from __future__ import annotations
 
+import pytest
 from fastapi.testclient import TestClient
 
 from app.config import Settings
 from app.main import create_app
+from app.pey import validate_mexican_clabe
 from app.security import generate_token, hash_password, hash_token, verify_password
 from app.store import InMemoryPaymentStore
+
+
+def test_validate_mexican_clabe_checksum() -> None:
+    assert validate_mexican_clabe("012180015826225713") == "012180015826225713"
+    assert validate_mexican_clabe("012180001234567899") == "012180001234567899"
+    with pytest.raises(ValueError, match="dígito verificador"):
+        validate_mexican_clabe("012180001234567890")
+    with pytest.raises(ValueError, match="18 dígitos"):
+        validate_mexican_clabe("12345")
 
 
 def test_scrypt_password_hashing_and_verification() -> None:

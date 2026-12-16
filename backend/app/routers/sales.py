@@ -438,6 +438,7 @@ async def create_sale(
                 )
 
             destination_account: dict[str, Any] | None = None
+            target_pey_bank_account_id: str | None = None
             if codi_amount > 0:
                 cur.execute(
                     """
@@ -447,6 +448,7 @@ async def create_sale(
                            cb.banco,
                            cb.titular,
                            cb.cuenta_enmascarada,
+                           cb.proveedor_cuenta_id,
                            cb.estado AS cuenta_estado
                     FROM integraciones_pago ip
                     JOIN proveedores_pago pp ON pp.id = ip.proveedor_id
@@ -454,7 +456,7 @@ async def create_sale(
                       ON cb.id = COALESCE(
                           ip.cuenta_bancaria_id,
                           (SELECT id FROM cuentas_bancarias
-                           WHERE comercio_id = ip.comercio_id AND es_principal = TRUE AND estado = 'activa'
+                           WHERE comercio_id = ip.comercio_id AND es_principal = TRUE
                            LIMIT 1)
                       )
                     WHERE ip.comercio_id = %s AND pp.codigo = 'PEY'
@@ -463,23 +465,41 @@ async def create_sale(
                     (comercio_id,),
                 )
                 pey_link = cur.fetchone()
-                if (
-                    not pey_link
-                    or pey_link["integracion_estado"] != "activo"
-                    or not pey_link["cuenta_enmascarada"]
-                    or pey_link["cuenta_estado"] != "activa"
-                ):
+                if not pey_link or not pey_link["cuenta_enmascarada"] or not pey_link["proveedor_cuenta_id"]:
                     raise HTTPException(
                         status_code=status.HTTP_409_CONFLICT,
                         detail=(
-                            "Tu puesto aún no tiene una cuenta bancaria (CLABE) y vinculación Pey activas. "
-                            "Ve a «Cobros y pagos → Vincular Pey» para registrar tu cuenta de depósito antes de generar códigos QR CoDi."
+                            "Tu cuenta bancaria aún no está registrada y validada en Pey. "
+                            "Ve a «Cobros y pagos → Vincular Pey» e ingresa tu CLABE de 18 dígitos para darla de alta ante Pey/Banxico."
                         ),
                     )
+                if pey_link["cuenta_estado"] in ("pendiente", "validando") or pey_link["integracion_estado"] == "validando":
+                    raise HTTPException(
+                        status_code=status.HTTP_409_CONFLICT,
+                        detail=(
+                            f"Tu cuenta ({pey_link['banco']} · {pey_link['cuenta_enmascarada']}, ID Pey {pey_link['proveedor_cuenta_id']}) "
+                            "ya está registrada en Pey, pero Banxico aún la está activando (tarda hasta 5 días hábiles). "
+                            "Por seguridad no enviamos tus cobros a otra cuenta; mientras tanto puedes cobrar en efectivo."
+                        ),
+                    )
+                if pey_link["integracion_estado"] != "activo" or pey_link["cuenta_estado"] != "activa":
+                    raise HTTPException(
+                        status_code=status.HTTP_409_CONFLICT,
+                        detail=(
+                            f"Tu cuenta bancaria en Pey no está activa (estado: {pey_link['cuenta_estado']}). "
+                            "Revisa «Cobros y pagos → Vincular Pey» para validar o registrar otra CLABE."
+                        ),
+                    )
+
+                raw_pid = str(pey_link["proveedor_cuenta_id"])
+                is_demo_account = raw_pid == "demo_pey_platform"
+                target_pey_bank_account_id = None if is_demo_account else raw_pid
                 destination_account = {
                     "banco": pey_link["banco"],
                     "titular": pey_link["titular"],
                     "cuenta_enmascarada": pey_link["cuenta_enmascarada"],
+                    "bank_account_id": raw_pid,
+                    "is_demo_account": is_demo_account,
                     "modalidad_integracion": pey_link["modalidad_integracion"],
                     "identificador_comercio": pey_link["identificador_comercio"],
                 }
@@ -583,6 +603,7 @@ async def create_sale(
             concept=concept,
             expiration_seconds=payload.codi_expiration_seconds,
             sale_id=folio,
+            bank_account_id=target_pey_bank_account_id,
             items=sale_items_for_codi,
             metadata={"db_venta_id": venta_id, "comercio_id": comercio_id},
         )

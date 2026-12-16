@@ -24,6 +24,7 @@ from app.store import PaymentStore
 logger = logging.getLogger(__name__)
 
 PaymentConfirmedHook = Callable[[PaymentRecord], Awaitable[None] | None]
+BankAccountUpdatedHook = Callable[[dict[str, Any]], Awaitable[None] | None]
 
 
 class PaymentEventBus:
@@ -78,6 +79,7 @@ class PaymentService:
         webhook_tolerance_seconds: int = 300,
         default_bank_account_id: str | None = None,
         on_payment_confirmed: list[PaymentConfirmedHook] | None = None,
+        on_bank_account_updated: list[BankAccountUpdatedHook] | None = None,
         clock: Callable[[], datetime] | None = None,
     ) -> None:
         self.pey_client = pey_client
@@ -87,11 +89,16 @@ class PaymentService:
         self.default_bank_account_id = default_bank_account_id
         self.event_bus = PaymentEventBus()
         self._on_payment_confirmed: list[PaymentConfirmedHook] = list(on_payment_confirmed or [])
+        self._on_bank_account_updated: list[BankAccountUpdatedHook] = list(on_bank_account_updated or [])
         self._clock = clock or (lambda: datetime.now(timezone.utc))
 
     def register_payment_confirmed_hook(self, hook: PaymentConfirmedHook) -> None:
         """Punto de extensión para que la capa de BD registre la venta y descuente inventario."""
         self._on_payment_confirmed.append(hook)
+
+    def register_bank_account_updated_hook(self, hook: BankAccountUpdatedHook) -> None:
+        """Punto de extensión para sincronizar `bank.account.updated` en PostgreSQL."""
+        self._on_bank_account_updated.append(hook)
 
     def _now(self) -> datetime:
         now = self._clock()
@@ -217,6 +224,23 @@ class PaymentService:
             )
 
         raw_text = raw_body.decode("utf-8", errors="replace")
+
+        if event_type == "bank.account.updated":
+            for hook in self._on_bank_account_updated:
+                result = hook(payload)
+                if inspect.isawaitable(result):
+                    await result
+            self.store.record_processed_webhook(
+                webhook_id=verified.webhook_id,
+                event_type=event_type,
+                codi_qr_id=None,
+                transaction_id=None,
+                raw_payload=raw_text,
+            )
+            return WebhookAckResponse(
+                status="processed",
+                event_type=event_type,
+            )
 
         if event_type != "codi.qr.payment_received":
             self.store.record_processed_webhook(

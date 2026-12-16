@@ -77,6 +77,57 @@ def create_app(
             on_payment_confirmed=on_payment_confirmed,
         )
 
+        if resolved_db is not None:
+            def _handle_bank_account_updated(payload: dict[str, Any]) -> None:
+                bank_account_id = payload.get("bankAccountId")
+                codi_status = str(payload.get("codiStatus") or "").upper()
+                if not bank_account_id or not isinstance(bank_account_id, str):
+                    return
+                cuenta_estado = "activa" if codi_status == "ACTIVE" else (
+                    "rechazada" if codi_status == "ERROR" else "validando"
+                )
+                int_estado = "activo" if codi_status == "ACTIVE" else (
+                    "rechazado" if codi_status == "ERROR" else "validando"
+                )
+                with resolved_db.connection() as conn:
+                    with conn.cursor() as cur:
+                        cur.execute(
+                            """
+                            UPDATE cuentas_bancarias
+                            SET estado = %s, actualizado_en = NOW()
+                            WHERE proveedor_cuenta_id = %s
+                            RETURNING id, comercio_id, banco, cuenta_enmascarada
+                            """,
+                            (cuenta_estado, bank_account_id),
+                        )
+                        updated_rows = cur.fetchall()
+                        for row in updated_rows:
+                            cur.execute(
+                                """
+                                UPDATE integraciones_pago
+                                SET estado = %s,
+                                    fecha_activacion = CASE WHEN %s = 'activo' THEN COALESCE(fecha_activacion, NOW()) ELSE fecha_activacion END,
+                                    actualizado_en = NOW()
+                                WHERE comercio_id = %s AND cuenta_bancaria_id = %s
+                                """,
+                                (int_estado, int_estado, row["comercio_id"], row["id"]),
+                            )
+                            if codi_status == "ACTIVE":
+                                cur.execute(
+                                    """
+                                    INSERT INTO notificaciones (comercio_id, tipo, titulo, mensaje)
+                                    VALUES (%s, 'pagos', %s, %s)
+                                    """,
+                                    (
+                                        row["comercio_id"],
+                                        "¡Tu cuenta bancaria ya está activa en CoDi!",
+                                        f"Banxico activó tu cuenta {row['banco']} ({row['cuenta_enmascarada']}) en Pey. Ya puedes generar códigos QR CoDi directo a tu cuenta.",
+                                    ),
+                                )
+                    conn.commit()
+
+            payment_service.register_bank_account_updated_hook(_handle_bank_account_updated)
+
     @asynccontextmanager
     async def lifespan(_app: FastAPI):
         if resolved_db is not None:

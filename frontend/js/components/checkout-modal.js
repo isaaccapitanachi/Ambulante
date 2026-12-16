@@ -40,9 +40,16 @@ export function openCheckoutFlow({
   const codiReady = Boolean(paymentSetup?.codi_enabled);
   const linkedBank =
     paymentSetup?.primary_bank_account ||
-    (paymentSetup?.cuentas_bancarias || []).find((b) => b.es_principal && b.estado === "activa") ||
-    (paymentSetup?.cuentas_bancarias || []).find((b) => b.estado === "activa") ||
+    (paymentSetup?.cuentas_bancarias || []).find((b) => b.es_principal) ||
+    (paymentSetup?.cuentas_bancarias || [])[0] ||
     null;
+  const isBankValidatingInBanxico = Boolean(
+    !codiReady &&
+      linkedBank &&
+      linkedBank.proveedor_cuenta_id &&
+      ["pendiente", "validando"].includes(linkedBank.estado)
+  );
+  const liveCodiStatus = paymentSetup?.pey_live_bank?.codiStatus || "";
 
   let activeEventSource = null;
   let activeTimer = null;
@@ -132,14 +139,18 @@ export function openCheckoutFlow({
                 ${
                   codiReady
                     ? `<span class="tag tag--ok">0% comisión</span>`
-                    : `<span class="tag tag--warn">Sin vincular</span>`
+                    : isBankValidatingInBanxico
+                      ? `<span class="tag tag--warn">En validación Banxico</span>`
+                      : `<span class="tag tag--warn">Sin validar en Pey</span>`
                 }
               </strong>
               <span>
                 ${
                   codiReady && linkedBank
-                    ? `Cuenta vinculada: ${escapeHtml(linkedBank.banco || "Banco")} · ${escapeHtml(linkedBank.cuenta_enmascarada || "")}`
-                    : "Primero vincula tu CLABE y autoriza Pey para activar cobros con QR CoDi."
+                    ? `Directo a ${escapeHtml(linkedBank.banco || "Banco")} · ${escapeHtml(linkedBank.cuenta_enmascarada || "")}`
+                    : isBankValidatingInBanxico
+                      ? `${escapeHtml(linkedBank.banco)} · ${escapeHtml(linkedBank.cuenta_enmascarada)} en espera de alta Banxico (${escapeHtml(liveCodiStatus || "PENDING")}).`
+                      : "Registra y valida tu CLABE ante Pey para cobrar con QR CoDi directo a tu cuenta."
                 }
               </span>
             </button>
@@ -149,10 +160,14 @@ export function openCheckoutFlow({
             !codiReady
               ? `<div class="notice-bar notice-bar--warn" style="margin-bottom: 12px; align-items: flex-start; flex-direction: column; gap: 8px;">
                   <span>
-                    <strong>CoDi bloqueado hasta vincular tu cuenta:</strong> este puesto todavía no tiene una cuenta bancaria (CLABE) ni autorización Pey registradas. Por seguridad, no generamos QRs CoDi sin saber a qué cuenta quedan asociados tus cobros.
+                    ${
+                      isBankValidatingInBanxico
+                        ? `<strong>Cuenta registrada en Pey (${escapeHtml(linkedBank.proveedor_cuenta_id)}):</strong> Banxico aún está activando tu CLABE (${escapeHtml(liveCodiStatus || "PENDING")}, tarda hasta 5 días hábiles). Por seguridad, no generamos QR hacia otra cuenta mientras tanto.`
+                        : `<strong>CoDi bloqueado hasta validar tu CLABE en Pey:</strong> este puesto todavía no tiene un <code>bankAccountId</code> activo en Pey. Por seguridad, nunca enviamos tus cobros a otra cuenta.`
+                    }
                   </span>
                   <button type="button" id="btn-go-link-pey" class="btn-outline btn-xs">
-                    Vincular cuenta bancaria y Pey →
+                    ${isBankValidatingInBanxico ? "Ver estado real en Pey / cambiar cuenta →" : "Validar CLABE y vincular Pey →"}
                   </button>
                 </div>`
               : ""
@@ -448,10 +463,10 @@ export function openCheckoutFlow({
               ${
                 dest
                   ? `<div style="margin-top: 6px; padding-top: 6px; border-top: 1px dashed var(--borde-suave); color: var(--tinta); font-weight: 600;">
-                      Cuenta registrada: ${escapeHtml(dest.banco || "Banco")} · ${escapeHtml(dest.cuenta_enmascarada || "—")}
+                      Depósito directo a: ${escapeHtml(dest.banco || "Banco")} · ${escapeHtml(dest.cuenta_enmascarada || "—")}
                     </div>
                     <div style="font-size: 11px; color: var(--tinta-suave);">
-                      Titular: ${escapeHtml(dest.titular || "—")} · QR emitido vía cuenta plataforma Pey
+                      Titular: ${escapeHtml(dest.titular || "—")} · ID Pey: ${escapeHtml(dest.bank_account_id || pay.bank_account_id || "—")}
                     </div>`
                   : ""
               }

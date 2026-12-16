@@ -25,8 +25,24 @@ from typing import Any, Mapping
 import httpx
 
 NUM_REF_PATTERN = re.compile(r"^[0-9]{1,7}$")
+CLABE_PATTERN = re.compile(r"^[0-9]{18}$")
+CLABE_WEIGHTS = (3, 7, 1) * 6
 MAX_CONCEPT_LENGTH = 40
 MIN_NONZERO_EXPIRATION_SECONDS = 360
+
+
+def validate_mexican_clabe(clabe: str) -> str:
+    """Valida formato de 18 dígitos y dígito verificador oficial de Banxico."""
+    cleaned = clabe.strip()
+    if not CLABE_PATTERN.match(cleaned):
+        raise ValueError("La CLABE debe contener exactamente 18 dígitos numéricos.")
+    weighted_sum = sum((int(d) * w) % 10 for d, w in zip(cleaned[:17], CLABE_WEIGHTS[:17])) % 10
+    expected_check = (10 - weighted_sum) % 10
+    if int(cleaned[17]) != expected_check:
+        raise ValueError(
+            "La CLABE no es válida: el dígito verificador de Banxico no coincide. Revisa los 18 dígitos."
+        )
+    return cleaned
 
 
 class PeyError(RuntimeError):
@@ -64,6 +80,15 @@ class PeyCodiQrResponse:
     qr_string: str | None
     qr_image: str | None
     bank_account_id: str | None
+    raw: dict[str, Any]
+
+
+@dataclass(frozen=True, slots=True)
+class PeyBankAccountResponse:
+    """Respuesta normalizada al registrar una cuenta bancaria en pey (`POST /bank-account`)."""
+
+    bank_account_id: str
+    codi_status: str
     raw: dict[str, Any]
 
 
@@ -244,9 +269,22 @@ class PeyClient:
             body = response.text
 
         if response.status_code >= 400:
-            detail = body.get("message") if isinstance(body, dict) else str(body)
+            detail: str | None = None
+            if isinstance(body, dict):
+                err_obj = body.get("error")
+                if isinstance(err_obj, dict):
+                    err_msg = err_obj.get("message")
+                    err_type = err_obj.get("type")
+                    if err_msg and err_type:
+                        detail = f"{err_msg} ({err_type})"
+                    elif err_msg:
+                        detail = str(err_msg)
+                if not detail and body.get("message"):
+                    detail = str(body.get("message"))
+            if not detail:
+                detail = str(body) if body else "sin detalle"
             raise PeyAPIError(
-                f"Error de la API de pey ({response.status_code}): {detail or 'sin detalle'}",
+                f"Error de la API de pey ({response.status_code}): {detail}",
                 status_code=response.status_code,
                 response_body=body,
             )
@@ -333,6 +371,55 @@ class PeyClient:
     async def get_qr_transactions(self, codi_qr_id: str) -> Any:
         """Consulta transacciones asociadas a un QR CoDi (`GET /transaction/codi/qr/{id}`)."""
         return await self._request("GET", f"/transaction/codi/qr/{codi_qr_id}")
+
+    async def register_bank_account(
+        self,
+        *,
+        alias: str,
+        name: str,
+        clabe: str,
+        entity: str = "PERSON",
+        tax_id: str | None = None,
+    ) -> PeyBankAccountResponse:
+        """Registra una cuenta bancaria CLABE en pey (`POST https://api.pey.mx/bank-account`).
+
+        Pey valida el dígito verificador y que el banco soporte CoDi en Banxico.
+        Las cuentas nuevas inician en `PENDING` hasta que Banxico las activa (`ACTIVE`).
+        """
+        validated_clabe = validate_mexican_clabe(clabe)
+        cleaned_alias = alias.strip()[:255]
+        cleaned_name = name.strip()[:255]
+        normalized_entity = entity.strip().upper()
+        if normalized_entity not in ("PERSON", "BUSINESS"):
+            raise ValueError('entity debe ser "PERSON" o "BUSINESS".')
+
+        payload: dict[str, Any] = {
+            "alias": cleaned_alias,
+            "name": cleaned_name,
+            "clabe": validated_clabe,
+            "entity": normalized_entity,
+        }
+        if tax_id and tax_id.strip():
+            cleaned_rfc = tax_id.strip().upper()
+            if 12 <= len(cleaned_rfc) <= 13:
+                payload["taxId"] = cleaned_rfc
+
+        data = await self._request("POST", "/bank-account", json_body=payload)
+        if not isinstance(data, dict):
+            raise PeyAPIError("Respuesta inesperada de pey al registrar cuenta bancaria.", response_body=data)
+
+        bank_account_id = data.get("id")
+        if not bank_account_id or not isinstance(bank_account_id, str):
+            raise PeyAPIError(
+                "La respuesta de pey no incluyó el identificador `id` de la cuenta bancaria.",
+                response_body=data,
+            )
+        codi_status = str(data.get("codiStatus") or "PENDING").upper()
+        return PeyBankAccountResponse(
+            bank_account_id=bank_account_id,
+            codi_status=codi_status,
+            raw=data,
+        )
 
     async def get_bank_account(self, bank_account_id: str) -> dict[str, Any]:
         """Consulta estado CoDi de una cuenta bancaria (`GET /bank-account/{id}`)."""

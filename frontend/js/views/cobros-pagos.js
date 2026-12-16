@@ -76,13 +76,20 @@ export async function renderCobrosPagosView(container, ctx) {
   const primaryBank = (setup.cuentas_bancarias || []).find((b) => b.es_principal) || setup.cuentas_bancarias?.[0] || null;
 
   const hasFiscal = Boolean(fiscal && fiscal.rfc);
-  const hasPeyLinked = Boolean(peyIntegration && ["activo", "validando"].includes(peyIntegration.estado));
-  const hasBankAccount = Boolean(primaryBank && primaryBank.cuenta_enmascarada);
+  const hasBankRegisteredInPey = Boolean(primaryBank && primaryBank.proveedor_cuenta_id);
+  const hasBankAccount = Boolean(hasBankRegisteredInPey && primaryBank.estado === "activa");
+  const hasPeyLinked = Boolean(peyIntegration && peyIntegration.estado === "activo" && hasBankAccount);
   const serverHasPeyKey = Boolean(setup.pey_platform_ready);
 
-  const allCodiReady = hasFiscal && hasPeyLinked && hasBankAccount && serverHasPeyKey;
-  const peyState = peyIntegration ? peyIntegration.estado : "pendiente";
-  const codiState = allCodiReady ? "activo" : hasPeyLinked ? "validando" : "pendiente";
+  const allCodiReady = Boolean(setup.codi_enabled);
+  const peyState = allCodiReady
+    ? "activo"
+    : primaryBank && ["pendiente", "validando"].includes(primaryBank.estado) && hasBankRegisteredInPey
+      ? "validando"
+      : peyIntegration
+        ? peyIntegration.estado
+        : "pendiente";
+  const codiState = allCodiReady ? "activo" : peyState === "validando" ? "validando" : "pendiente";
 
   container.innerHTML = `
     <div class="view-header">
@@ -466,13 +473,19 @@ function openBankModal(bank, onSaved) {
     const btn = e.target.querySelector("button[type='submit']");
     btn.disabled = true;
     try {
-      await api.saveBankAccount({
+      const res = await api.saveBankAccount({
         banco: root.querySelector("#bank-name").value.trim(),
         titular: root.querySelector("#bank-holder").value.trim(),
         clabe: root.querySelector("#bank-clabe").value.trim(),
       });
       close();
-      showToast("Cuenta bancaria registrada correctamente", "ok");
+      const st = res?.pey_bank_account?.codiStatus || "PENDING";
+      showToast(
+        st === "ACTIVE"
+          ? `Cuenta validada y ACTIVA en Pey (${res.pey_bank_account.id})`
+          : `Cuenta registrada en Pey (${res?.pey_bank_account?.id || ""}) · Estado Banxico: ${st}`,
+        "ok"
+      );
       onSaved();
     } catch (err) {
       showToast(err.message, "error");
@@ -532,13 +545,18 @@ function openAuthorizePeyModal(integration, setup, onSaved) {
     const btn = e.target.querySelector("button[type='submit']");
     btn.disabled = true;
     try {
-      await api.authorizePey({
+      const res = await api.authorizePey({
         version_terminos: "v1.0-hackaton-2026",
         aceptado: root.querySelector("#pey-accept").checked,
         identificador_comercio: root.querySelector("#pey-merchant-id").value.trim() || null,
       });
       close();
-      showToast("Integración con Pey activada", "ok");
+      showToast(
+        res?.integracion?.estado === "activo"
+          ? "Integración con Pey activa"
+          : `Autorización guardada · Estado actual: ${res?.integracion?.estado || "validando"}`,
+        "ok"
+      );
       onSaved();
     } catch (err) {
       showToast(err.message, "error");

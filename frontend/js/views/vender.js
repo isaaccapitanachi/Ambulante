@@ -335,12 +335,20 @@ export async function renderVenderView(container, ctx) {
 
           ${
             state.paymentSetup && !state.paymentSetup.codi_enabled
-              ? `<div class="notice-bar notice-bar--warn" style="margin-bottom: 12px;">
-                  <span>
-                    <strong>CoDi sin vincular:</strong> ya puedes vender en efectivo; vincula tu CLABE y autoriza Pey para activar cobros con QR CoDi.
-                  </span>
-                  <a href="#vinculacion-pey" class="btn-outline btn-xs">Vincular Pey</a>
-                </div>`
+              ? (() => {
+                  const pb = state.paymentSetup.primary_bank_account;
+                  const validating = pb && pb.proveedor_cuenta_id && ["pendiente", "validando"].includes(pb.estado);
+                  return `<div class="notice-bar notice-bar--warn" style="margin-bottom: 12px;">
+                    <span>
+                      ${
+                        validating
+                          ? `<strong>CoDi en validación con Banxico:</strong> tu cuenta ${escapeHtml(pb.banco)} (${escapeHtml(pb.cuenta_enmascarada)}) fue registrada en Pey (${escapeHtml(pb.proveedor_cuenta_id)}) y espera activación. Ya puedes cobrar en efectivo.`
+                          : `<strong>CoDi pendiente de validación en Pey:</strong> ya puedes vender en efectivo; registra y valida tu CLABE en Pey para cobrar con QR CoDi directo a tu cuenta.`
+                      }
+                    </span>
+                    <a href="#vinculacion-pey" class="btn-outline btn-xs">${validating ? "Ver estado Pey" : "Validar en Pey"}</a>
+                  </div>`;
+                })()
               : ""
           }
 
