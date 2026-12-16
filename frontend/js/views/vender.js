@@ -13,6 +13,7 @@ import { STORAGE_KEYS } from "../config.js";
 import { openCheckoutFlow } from "../components/checkout-modal.js";
 import { openProductQuickModal, pickProductColor } from "../components/product-quick-modal.js";
 import { showToast } from "../components/toast.js";
+import { openCloseShiftModal, openScheduleModal } from "./ventas.js";
 
 const FALLBACK_CAT_COLORS = ["#C83E2B", "#1B3A7A", "#1E6B3A", "#C9821E", "#7C4A1F", "#9E2257", "#4A5568"];
 
@@ -312,14 +313,20 @@ export async function renderVenderView(container, ctx) {
                     <strong><span class="status-dot" style="background: var(--nopal);"></span> Jornada abierta</strong>
                     <span>Desde ${escapeHtml(formatDateTime(state.shift.abierta_en))} · Fondo inicial: ${formatMoney(state.shift.efectivo_inicial)}</span>
                   </div>
-                  <a href="#ventas" class="btn-outline btn-xs">Ver ventas / corte</a>
+                  <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                    <button type="button" id="btn-pos-schedule" class="btn-outline btn-xs">Horario</button>
+                    <button type="button" id="btn-pos-close-shift" class="btn-outline btn-xs">Cerrar y hacer corte</button>
+                  </div>
                 </div>`
               : `<div class="shift-banner shift-banner--closed">
                   <div class="shift-banner-info">
-                    <strong><span class="status-dot" style="background: var(--cempasuchil);"></span> Sin jornada abierta</strong>
+                    <strong><span class="status-dot" style="background: var(--cempasuchil);"></span> Negocio cerrado</strong>
                     <span>Abre tu jornada para llevar el control exacto del corte de caja del día.</span>
                   </div>
-                  <button type="button" id="btn-open-shift" class="btn-ink btn-xs">Abrir jornada</button>
+                  <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                    <button type="button" id="btn-pos-schedule" class="btn-outline btn-xs">Horario</button>
+                    <button type="button" id="btn-open-shift" class="btn-ink btn-xs">Abrir negocio</button>
+                  </div>
                 </div>`
           }
 
@@ -477,6 +484,13 @@ export async function renderVenderView(container, ctx) {
 
     // Listeners
     container.querySelector("#btn-open-shift")?.addEventListener("click", openStartShiftModal);
+    container.querySelector("#btn-pos-schedule")?.addEventListener("click", () => openScheduleModal());
+    container.querySelector("#btn-pos-close-shift")?.addEventListener("click", () =>
+      openCloseShiftModal(async () => {
+        await fetchPosData();
+        render();
+      })
+    );
     container.querySelector("#btn-custom-amount")?.addEventListener("click", openCustomAmountModal);
 
     container.querySelector("#pos-search")?.addEventListener("input", (e) => {

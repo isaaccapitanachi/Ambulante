@@ -148,13 +148,41 @@ export const api = {
   // Ventas, Cobros CoDi, Jornadas y Reportes (Vistas 17-30)
   getCurrentShift: () => apiRequest("/api/shifts/current"),
   openShift: (payload) => apiRequest("/api/shifts/open", { method: "POST", body: payload }),
+  previewCloseShift: () => apiRequest("/api/shifts/preview-close"),
+  closeShift: (payload) => apiRequest("/api/shifts/close", { method: "POST", body: payload }),
+  listShiftsHistory: (limit = 30) => apiRequest(`/api/shifts/history?limit=${limit}`),
+  getCorteDetail: (corteId) => apiRequest(`/api/shifts/cortes/${corteId}`),
+
   createSale: (payload) => apiRequest("/api/sales", { method: "POST", body: payload }),
+  listSales: (params = {}) => {
+    const qs = new URLSearchParams();
+    Object.entries(params).forEach(([k, v]) => {
+      if (v !== undefined && v !== null && v !== "") qs.set(k, String(v));
+    });
+    const suffix = qs.toString() ? `?${qs.toString()}` : "";
+    return apiRequest(`/api/sales${suffix}`);
+  },
   getSale: (id) => apiRequest(`/api/sales/${id}`),
   cancelSale: (id) => apiRequest(`/api/sales/${id}/cancel`, { method: "POST" }),
+  listTransactions: (params = {}) => {
+    const qs = new URLSearchParams();
+    Object.entries(params).forEach(([k, v]) => {
+      if (v !== undefined && v !== null && v !== "") qs.set(k, String(v));
+    });
+    const suffix = qs.toString() ? `?${qs.toString()}` : "";
+    return apiRequest(`/api/transactions${suffix}`);
+  },
   getPayment: (paymentId) => apiRequest(`/api/payments/${paymentId}`, { auth: false }),
   getDailyReport: (fecha) =>
     apiRequest(fecha ? `/api/reports/daily?fecha=${encodeURIComponent(fecha)}` : "/api/reports/daily"),
   paymentEventsUrl: (paymentId) => `${getApiBaseUrl()}/api/payments/${encodeURIComponent(paymentId)}/events`,
+
+  // Horarios y Seguridad (Vistas 27, 31)
+  getSchedule: () => apiRequest("/api/business/schedule"),
+  updateSchedule: (horarios) => apiRequest("/api/business/schedule", { method: "PUT", body: { horarios } }),
+  changePassword: (payload) => apiRequest("/api/auth/change-password", { method: "PUT", body: payload }),
+  listSessions: () => apiRequest("/api/auth/sessions"),
+  revokeSession: (sessionId) => apiRequest(`/api/auth/sessions/${sessionId}`, { method: "DELETE" }),
 };
 
 export function formatMoney(amount) {

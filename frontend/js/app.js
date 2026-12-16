@@ -7,8 +7,11 @@ import { api, escapeHtml, formatDateTime, getAuthToken } from "./api.js";
 import { DEMO_CREDENTIALS, getApiBaseUrl } from "./config.js";
 import { showToast } from "./components/toast.js";
 import { renderCobrosPagosView } from "./views/cobros-pagos.js";
+import { renderHistorialView } from "./views/historial.js";
 import { renderInventarioView } from "./views/inventario.js";
+import { openConnectionModal, renderAyudaView, renderSeguridadView } from "./views/utilidades.js";
 import { renderVenderView } from "./views/vender.js";
+import { renderVentasView } from "./views/ventas.js";
 
 const appState = {
   user: null,
@@ -224,35 +227,58 @@ async function openNotificationsModal() {
   try {
     const items = await api.listNotifications();
     const body = root.querySelector("#notif-body");
-    if (!items.length) {
-      body.innerHTML = `<p style="color: var(--tinta-suave); margin: 0;">No tienes notificaciones todavía. Aquí verás cada pago CoDi confirmado.</p>`;
-      return;
-    }
-    body.innerHTML = `
-      <div style="display:flex; justify-content:flex-end; margin-bottom:10px;">
-        <button type="button" id="btn-read-all-notifs" class="link-btn" style="font-size:12.5px;">Marcar todas como leídas</button>
-      </div>
-      <div style="display:flex; flex-direction:column; gap:8px;">
-        ${items
-          .map(
-            (n) => `
-          <div style="padding:10px 12px; border:1px solid var(--borde-suave); border-radius:6px; background:${n.leida_en ? "var(--papel-base)" : "var(--nopal-tint)"};">
-            <strong style="display:block; font-size:13.5px;">${escapeHtml(n.titulo)}</strong>
-            <p style="margin:3px 0 4px; font-size:12.5px; color:var(--tinta-sec);">${escapeHtml(n.mensaje)}</p>
-            <small style="font-size:11px; color:var(--tinta-suave);">${escapeHtml(formatDateTime(n.creada_en))}</small>
+    let notifFilter = "todas";
+
+    const renderNotifs = () => {
+      const filtered = items.filter((n) => {
+        if (notifFilter === "no_leidas") return !n.leida_en;
+        if (notifFilter === "pagos") return (n.tipo || "").includes("pago");
+        if (notifFilter === "inventario") return (n.tipo || "").includes("inventario") || (n.tipo || "").includes("stock");
+        return true;
+      });
+      body.innerHTML = `
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:10px;">
+          <div class="filter-strip" style="margin:0;">
+            <button type="button" class="filter-btn ${notifFilter === "todas" ? "is-active" : ""}" data-nf="todas" style="padding:4px 8px; font-size:12px;">Todas</button>
+            <button type="button" class="filter-btn ${notifFilter === "no_leidas" ? "is-active" : ""}" data-nf="no_leidas" style="padding:4px 8px; font-size:12px;">No leídas</button>
+            <button type="button" class="filter-btn ${notifFilter === "pagos" ? "is-active" : ""}" data-nf="pagos" style="padding:4px 8px; font-size:12px;">Pagos</button>
+            <button type="button" class="filter-btn ${notifFilter === "inventario" ? "is-active" : ""}" data-nf="inventario" style="padding:4px 8px; font-size:12px;">Inventario</button>
           </div>
-        `
-          )
-          .join("")}
-      </div>
-    `;
-    body.querySelector("#btn-read-all-notifs")?.addEventListener("click", async () => {
-      await api.markAllNotificationsRead();
-      appState.unreadNotifications = 0;
-      renderOwnerSidebar();
-      close();
-      showToast("Notificaciones marcadas como leídas", "ok");
-    });
+          ${items.length ? `<button type="button" id="btn-read-all-notifs" class="link-btn" style="font-size:12px;">Marcar todas leídas</button>` : ""}
+        </div>
+        ${
+          filtered.length === 0
+            ? `<p style="color: var(--tinta-suave); margin: 12px 0;">Sin notificaciones en esta categoría.</p>`
+            : `<div style="display:flex; flex-direction:column; gap:8px;">
+                ${filtered
+                  .map(
+                    (n) => `
+                  <div style="padding:10px 12px; border:1px solid var(--borde-suave); border-radius:6px; background:${n.leida_en ? "var(--papel-base)" : "var(--nopal-tint)"};">
+                    <strong style="display:block; font-size:13.5px;">${escapeHtml(n.titulo)}</strong>
+                    <p style="margin:3px 0 4px; font-size:12.5px; color:var(--tinta-sec);">${escapeHtml(n.mensaje)}</p>
+                    <small style="font-size:11px; color:var(--tinta-suave);">${escapeHtml(formatDateTime(n.creada_en))}</small>
+                  </div>
+                `
+                  )
+                  .join("")}
+              </div>`
+        }
+      `;
+      body.querySelectorAll("[data-nf]").forEach((b) => {
+        b.addEventListener("click", () => {
+          notifFilter = b.dataset.nf;
+          renderNotifs();
+        });
+      });
+      body.querySelector("#btn-read-all-notifs")?.addEventListener("click", async () => {
+        await api.markAllNotificationsRead();
+        appState.unreadNotifications = 0;
+        renderOwnerSidebar();
+        close();
+        showToast("Notificaciones marcadas como leídas", "ok");
+      });
+    };
+    renderNotifs();
   } catch (err) {
     root.querySelector("#notif-body").textContent = err.message;
   }
@@ -284,27 +310,23 @@ async function renderCurrentRoute() {
   } else if (routeBase === "vender") {
     await renderVenderView(els.main, ctx);
   } else if (routeBase === "ventas") {
-    renderTeammateModuleNotice("Ventas y corte de caja", "Panel del día, gráficas y corte de caja (Vistas 27–30).");
+    await renderVentasView(els.main, ctx);
   } else if (routeBase === "historial") {
-    renderTeammateModuleNotice("Historial", "Historial de ventas, recibos y transacciones CoDi (Vistas 24–26).");
+    await renderHistorialView(els.main, ctx, subRoute === "transacciones" ? "transacciones" : "ventas");
+  } else if (routeBase === "seguridad") {
+    await renderSeguridadView(els.main);
   } else if (routeBase === "mi-comercio") {
-    renderTeammateModuleNotice("Mi comercio", "Perfil del comerciante, datos fiscales y seguridad (Vistas 05–06, 31 — módulo de Emi).");
+    await renderSeguridadView(els.main);
   } else if (routeBase === "ayuda") {
-    await renderCobrosPagosView(els.main, ctx);
+    renderAyudaView(els.main, ctx);
   } else {
     await renderInventarioView(els.main, ctx, "productos");
   }
 }
 
 // Eventos globales
-els.btnStatus?.addEventListener("click", async () => {
-  await refreshConnection();
-  showToast(
-    appState.online
-      ? `Servidor en línea (${appState.health?.database_backend || "ok"})`
-      : "No se pudo contactar al servidor",
-    appState.online ? "ok" : "error"
-  );
+els.btnStatus?.addEventListener("click", () => {
+  openConnectionModal({ refreshConnection });
 });
 
 els.btnNotif?.addEventListener("click", openNotificationsModal);
