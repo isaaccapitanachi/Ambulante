@@ -8,6 +8,7 @@ import { DEMO_CREDENTIALS, getApiBaseUrl } from "./config.js";
 import { showToast } from "./components/toast.js";
 import { renderCobrosPagosView } from "./views/cobros-pagos.js";
 import { renderInventarioView } from "./views/inventario.js";
+import { renderVenderView } from "./views/vender.js";
 
 const appState = {
   user: null,
@@ -281,7 +282,7 @@ async function renderCurrentRoute() {
       : "productos";
     await renderInventarioView(els.main, ctx, validSub);
   } else if (routeBase === "vender") {
-    renderTeammateModuleNotice("Vender", "Punto de venta, carrito y cobro CoDi / Efectivo / Mixto (Vistas 17–23).");
+    await renderVenderView(els.main, ctx);
   } else if (routeBase === "ventas") {
     renderTeammateModuleNotice("Ventas y corte de caja", "Panel del día, gráficas y corte de caja (Vistas 27–30).");
   } else if (routeBase === "historial") {

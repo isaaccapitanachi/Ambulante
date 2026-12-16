@@ -144,6 +144,17 @@ export const api = {
     return apiRequest(`/api/inventory/movements${suffix}`);
   },
   inventorySummary: () => apiRequest("/api/inventory/summary"),
+
+  // Ventas, Cobros CoDi, Jornadas y Reportes (Vistas 17-30)
+  getCurrentShift: () => apiRequest("/api/shifts/current"),
+  openShift: (payload) => apiRequest("/api/shifts/open", { method: "POST", body: payload }),
+  createSale: (payload) => apiRequest("/api/sales", { method: "POST", body: payload }),
+  getSale: (id) => apiRequest(`/api/sales/${id}`),
+  cancelSale: (id) => apiRequest(`/api/sales/${id}/cancel`, { method: "POST" }),
+  getPayment: (paymentId) => apiRequest(`/api/payments/${paymentId}`, { auth: false }),
+  getDailyReport: (fecha) =>
+    apiRequest(fecha ? `/api/reports/daily?fecha=${encodeURIComponent(fecha)}` : "/api/reports/daily"),
+  paymentEventsUrl: (paymentId) => `${getApiBaseUrl()}/api/payments/${encodeURIComponent(paymentId)}/events`,
 };
 
 export function formatMoney(amount) {
