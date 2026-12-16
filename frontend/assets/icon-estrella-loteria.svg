@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" fill="none" role="img" aria-label="Estrella estilo Lotería Mexicana">
+  <!-- Inspirada en carta #35 La Estrella -->
+  <g stroke="#2C1D14" stroke-width="2.5" stroke-linejoin="round">
+    <!-- Rayos -->
+    <g stroke="#E8A525" stroke-width="2" stroke-linecap="round">
+      <line x1="60" y1="4" x2="60" y2="14"/>
+      <line x1="88" y1="14" x2="82" y2="23"/>
+      <line x1="112" y1="42" x2="102" y2="46"/>
+      <line x1="108" y1="78" x2="98" y2="74"/>
+      <line x1="82" y1="108" x2="76" y2="99"/>
+      <line x1="38" y1="108" x2="44" y2="99"/>
+      <line x1="12" y1="78" x2="22" y2="74"/>
+      <line x1="8" y1="42" x2="18" y2="46"/>
+      <line x1="32" y1="14" x2="38" y2="23"/>
+    </g>
+
+    <!-- Mitades sombreadas y claras de estrella de 5 puntas (efecto grabado biselado) -->
+    <!-- Punta superior -->
+    <polygon points="60,18 60,60 49,47" fill="#FBF8F1"/>
+    <polygon points="60,18 71,47 60,60" fill="#4E8FA8"/>
+    <!-- Punta derecha -->
+    <polygon points="100,47 60,60 71,47" fill="#FBF8F1"/>
+    <polygon points="100,47 75,71 60,60" fill="#4E8FA8"/>
+    <!-- Punta inferior derecha -->
+    <polygon points="85,96 60,60 75,71" fill="#FBF8F1"/>
+    <polygon points="85,96 60,78 60,60" fill="#4E8FA8"/>
+    <!-- Punta inferior izquierda -->
+    <polygon points="35,96 60,60 60,78" fill="#FBF8F1"/>
+    <polygon points="35,96 45,71 60,60" fill="#4E8FA8"/>
+    <!-- Punta izquierda -->
+    <polygon points="20,47 60,60 45,71" fill="#FBF8F1"/>
+    <polygon points="20,47 49,47 60,60" fill="#4E8FA8"/>
+  </g>
+</svg>

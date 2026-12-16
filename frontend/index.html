@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ambulante — Panel del Comerciante</title>
+  <link rel="icon" type="image/svg+xml" href="./assets/isotipo-ambulante.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400..800;1,9..40,400..700&family=Fraunces:opsz,wght@9..144,600;9..144,700;9..144,800;9..144,900&family=IBM+Plex+Mono:wght@400;500;600;700&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="./tokens.css" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body class="bg-papel">
+  <!-- Cenefa talavera superior de punta a punta -->
+  <div class="cenefa-talavera top-cenefa" aria-hidden="true"></div>
+
+  <div class="app-shell">
+    <!-- Barra lateral escritorio / drawer móvil -->
+    <aside class="sidebar" id="app-sidebar" aria-label="Navegación principal">
+      <div class="sidebar-top">
+        <a href="#inventario" class="sidebar-brand" aria-label="Ambulante Inicio">
+          <img src="./assets/logo-ambulante-stacked.svg" alt="Ambulante" class="sidebar-logo" />
+        </a>
+
+        <div class="sidebar-status-row">
+          <button type="button" id="btn-connection-status" class="status-chip status-chip--checking" title="Verificar conexión con el servidor">
+            <span class="status-dot" aria-hidden="true"></span>
+            <span id="connection-label">Conectando…</span>
+          </button>
+
+          <button type="button" id="btn-notifications" class="icon-btn" aria-label="Notificaciones" title="Notificaciones">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/>
+              <path d="M13.73 21a2 2 0 0 1-3.46 0"/>
+            </svg>
+            <span class="notif-badge" id="notif-badge" hidden>0</span>
+          </button>
+        </div>
+      </div>
+
+      <nav class="sidebar-nav" id="sidebar-nav">
+        <a href="#vender" class="nav-item" data-route="vender">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>
+          <span>Vender</span>
+        </a>
+        <a href="#inventario" class="nav-item" data-route="inventario">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>
+          <span>Inventario</span>
+        </a>
+        <a href="#ventas" class="nav-item" data-route="ventas">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+          <span>Ventas</span>
+        </a>
+        <a href="#historial" class="nav-item" data-route="historial">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+          <span>Historial</span>
+        </a>
+        <a href="#cobros-pagos" class="nav-item" data-route="cobros-pagos">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="1" y="4" width="22" height="16" rx="2"/><line x1="1" y1="10" x2="23" y2="10"/></svg>
+          <span>Cobros y pagos</span>
+        </a>
+        <a href="#mi-comercio" class="nav-item" data-route="mi-comercio">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+          <span>Mi comercio</span>
+        </a>
+        <a href="#ayuda" class="nav-item" data-route="ayuda">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+          <span>Ayuda</span>
+        </a>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="owner-card" id="owner-card">
+          <div class="owner-avatar" id="owner-avatar">ML</div>
+          <div class="owner-meta">
+            <strong id="owner-name">Sin sesión</strong>
+            <span id="owner-store">Conecta tu cuenta</span>
+          </div>
+        </div>
+        <button type="button" id="btn-auth-action" class="btn-outline btn-xs" style="width: 100%; margin-top: 8px;">
+          Iniciar sesión
+        </button>
+      </div>
+    </aside>
+
+    <!-- Encabezado móvil -->
+    <header class="mobile-header">
+      <button type="button" id="btn-mobile-menu" class="icon-btn" aria-label="Abrir menú">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+      </button>
+      <div class="mobile-brand">
+        <img src="./assets/isotipo-ambulante.svg" alt="" width="24" height="24" />
+        <span class="mobile-brand-word">AMBULANTE</span>
+      </div>
+      <div class="mobile-header-actions">
+        <span class="status-dot" id="mobile-status-dot" title="Estado de conexión"></span>
+      </div>
+    </header>
+
+    <div class="sidebar-backdrop" id="sidebar-backdrop" hidden></div>
+
+    <!-- Contenido principal -->
+    <main class="app-main" id="app-main" tabindex="-1">
+      <!-- Renderizado dinámico de vistas -->
+    </main>
+  </div>
+
+  <!-- Barra inferior móvil -->
+  <nav class="mobile-bottom-nav" aria-label="Navegación rápida móvil">
+    <a href="#inventario" class="mobile-tab" data-route="inventario">Inventario</a>
+    <a href="#cobros-pagos" class="mobile-tab" data-route="cobros-pagos">Cobros</a>
+    <a href="#vender" class="mobile-tab" data-route="vender">Vender</a>
+    <a href="#ventas" class="mobile-tab" data-route="ventas">Ventas</a>
+  </nav>
+
+  <!-- Contenedores globales para modales y toasts -->
+  <div id="modal-root"></div>
+  <div id="toast-root" class="toast-root" aria-live="polite" aria-atomic="true"></div>
+
+  <script type="module" src="./js/app.js"></script>
+</body>
+</html>
