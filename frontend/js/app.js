@@ -4,12 +4,17 @@
  */
 
 import { api, escapeHtml, formatDateTime, getAuthToken } from "./api.js";
-import { DEMO_CREDENTIALS, getApiBaseUrl } from "./config.js";
 import { showToast } from "./components/toast.js";
+import { renderBienvenidaView } from "./views/bienvenida.js";
+import { renderRegistroView } from "./views/registro.js";
+import { renderLoginView } from "./views/login.js";
+import { renderRecuperarView } from "./views/recuperar.js";
+import { renderMiComercioView } from "./views/mi-comercio.js";
+import { renderVinculacionPeyView } from "./views/vinculacion-pey.js";
 import { renderCobrosPagosView } from "./views/cobros-pagos.js";
 import { renderHistorialView } from "./views/historial.js";
 import { renderInventarioView } from "./views/inventario.js";
-import { openConnectionModal, renderAyudaView, renderSeguridadView } from "./views/utilidades.js";
+import { openConnectionModal, renderAyudaView } from "./views/utilidades.js";
 import { renderVenderView } from "./views/vender.js";
 import { renderVentasView } from "./views/ventas.js";
 
@@ -117,86 +122,37 @@ function updateActiveNav(routeBase) {
   });
 }
 
-function renderAuthGate() {
-  els.main.innerHTML = `
-    <div style="max-width: 440px; margin: 28px auto;">
-      <div class="panel-card" style="border-color: var(--tinta);">
-        <div style="text-align: center; margin-bottom: 16px;">
-          <img src="./assets/logo-ambulante-primary.svg" alt="Ambulante" style="height: 44px; width: auto;" />
-          <h1 style="margin: 12px 0 4px; font-family: var(--font-display); font-size: 24px;">Inicia sesión en tu puesto</h1>
-          <p style="margin: 0; font-size: 13.5px; color: var(--tinta-sec);">
-            Conecta con el servidor en producción (${escapeHtml(getApiBaseUrl())}) para administrar tu inventario y cobros CoDi.
-          </p>
-        </div>
+const PUBLIC_ROUTES = new Set(["bienvenida", "registro", "login", "recuperar"]);
 
-        <form id="form-quick-login">
-          <div class="form-group">
-            <label class="form-label" for="login-email">Correo electrónico</label>
-            <input id="login-email" class="input-field" type="email" required value="${escapeHtml(DEMO_CREDENTIALS.correo)}" />
-          </div>
-          <div class="form-group">
-            <label class="form-label" for="login-pass">Contraseña</label>
-            <input id="login-pass" class="input-field" type="password" required value="${escapeHtml(DEMO_CREDENTIALS.password)}" />
-          </div>
-          <button type="submit" class="btn-primary" style="width: 100%; margin-top: 4px;">Entrar</button>
-        </form>
-
-        <div style="border-top: 1px dashed var(--borde-suave); margin-top: 14px; padding-top: 12px; text-align: center;">
-          <button type="button" id="btn-login-demo" class="btn-outline" style="width: 100%;">
-            Acceso rápido Demo · Antojitos La Esquina
-          </button>
-        </div>
-      </div>
-    </div>
-  `;
-
-  const doLogin = async (correo, password) => {
-    try {
-      const res = await api.login(correo, password);
-      appState.user = res.user;
-      appState.business = res.business;
-      appState.unreadNotifications = Number(res.unread_notifications || 0);
-      renderOwnerSidebar();
-      showToast(`Bienvenido, ${res.user.nombre}`, "ok");
-      await renderCurrentRoute();
-    } catch (err) {
-      showToast(err.message, "error");
-    }
-  };
-
-  els.main.querySelector("#form-quick-login")?.addEventListener("submit", async (e) => {
-    e.preventDefault();
-    await doLogin(
-      els.main.querySelector("#login-email").value.trim(),
-      els.main.querySelector("#login-pass").value
-    );
-  });
-
-  els.main.querySelector("#btn-login-demo")?.addEventListener("click", () =>
-    doLogin(DEMO_CREDENTIALS.correo, DEMO_CREDENTIALS.password)
-  );
+async function handleAuthSuccess(res, toastMessage) {
+  appState.user = res.user;
+  appState.business = res.business;
+  appState.unreadNotifications = Number(res.unread_notifications || 0);
+  renderOwnerSidebar();
+  if (toastMessage) {
+    showToast(toastMessage, "ok");
+  }
+  if (window.location.hash === "#vender") {
+    await renderCurrentRoute();
+  } else {
+    window.location.hash = "#vender";
+  }
 }
 
-function renderTeammateModuleNotice(title, description) {
-  els.main.innerHTML = `
-    <div class="view-header">
-      <div>
-        <h1 class="view-title">${escapeHtml(title)}</h1>
-        <p class="view-subtitle">${escapeHtml(description)}</p>
-      </div>
-    </div>
-    <div class="empty-box">
-      <h3>Módulo en integración con el equipo</h3>
-      <p style="margin: 0 0 14px;">
-        Esta pantalla se conecta con el resto del reparto del equipo. Ya puedes usar los módulos completos de
-        <strong>Cobros y pagos (08–09b)</strong> e <strong>Inventario (10–16)</strong> conectados en vivo a PostgreSQL.
-      </p>
-      <div style="display: flex; justify-content: center; gap: 10px; flex-wrap: wrap;">
-        <a href="#inventario" class="btn-primary">Ir a Inventario</a>
-        <a href="#cobros-pagos" class="btn-outline">Ir a Cobros y pagos</a>
-      </div>
-    </div>
-  `;
+async function handleDemoLogin() {
+  try {
+    const res = await api.loginDemo();
+    await handleAuthSuccess(res, `Sesión demo activa · ${res.business?.nombre_comercial || "Antojitos La Esquina"}`);
+  } catch (err) {
+    showToast(err.message, "error");
+    throw err;
+  }
+}
+
+function refreshProfile(user, business) {
+  if (user) appState.user = user;
+  if (business) appState.business = business;
+  renderOwnerSidebar();
 }
 
 async function openNotificationsModal() {
@@ -286,41 +242,72 @@ async function openNotificationsModal() {
 
 async function renderCurrentRoute() {
   closeMobileMenu();
-  const rawHash = (window.location.hash || "#vender").replace(/^#/, "");
-  const [routeBase, subRoute] = rawHash.split("/");
-  updateActiveNav(routeBase);
-
-  if (!appState.user) {
-    renderAuthGate();
-    return;
-  }
+  const rawHash = (window.location.hash || "").replace(/^#/, "").replace(/^\//, "");
+  const [routeBaseRaw, subRoute] = rawHash.split("/");
+  const routeBase = routeBaseRaw || (appState.user ? "vender" : "bienvenida");
 
   const ctx = {
     state: appState,
     refreshConnection,
+    onAuthSuccess: handleAuthSuccess,
+    onDemoLogin: handleDemoLogin,
+    refreshProfile,
   };
+
+  if (!appState.user) {
+    document.body.classList.add("is-public-route");
+    updateActiveNav("");
+    if (routeBase === "registro") {
+      renderRegistroView(els.main, ctx);
+    } else if (routeBase === "login") {
+      renderLoginView(els.main, ctx);
+    } else if (routeBase === "recuperar") {
+      renderRecuperarView(els.main, ctx);
+    } else {
+      renderBienvenidaView(els.main, ctx);
+    }
+    return;
+  }
+
+  document.body.classList.remove("is-public-route");
+
+  if (PUBLIC_ROUTES.has(routeBase)) {
+    window.location.hash = "#vender";
+    return;
+  }
+
+  updateActiveNav(routeBase);
 
   if (routeBase === "cobros-pagos") {
     await renderCobrosPagosView(els.main, ctx);
-  } else if (routeBase === "inventario" || !routeBase) {
+  } else if (routeBase === "vinculacion-pey") {
+    updateActiveNav("cobros-pagos");
+    await renderVinculacionPeyView(els.main, ctx, subRoute);
+  } else if (routeBase === "inventario") {
     const validSub = ["productos", "categorias", "movimientos"].includes(subRoute)
       ? subRoute
       : "productos";
     await renderInventarioView(els.main, ctx, validSub);
-  } else if (routeBase === "vender") {
+  } else if (routeBase === "mi-comercio") {
+    await renderMiComercioView(els.main, ctx, subRoute || "perfil");
+  } else if (routeBase === "datos-fiscales") {
+    updateActiveNav("mi-comercio");
+    await renderMiComercioView(els.main, ctx, "datos-fiscales");
+  } else if (routeBase === "seguridad") {
+    updateActiveNav("mi-comercio");
+    await renderMiComercioView(els.main, ctx, "seguridad");
+  } else if (routeBase === "vender" || !routeBase) {
+    updateActiveNav("vender");
     await renderVenderView(els.main, ctx);
   } else if (routeBase === "ventas") {
     await renderVentasView(els.main, ctx);
   } else if (routeBase === "historial") {
     await renderHistorialView(els.main, ctx, subRoute === "transacciones" ? "transacciones" : "ventas");
-  } else if (routeBase === "seguridad") {
-    await renderSeguridadView(els.main);
-  } else if (routeBase === "mi-comercio") {
-    await renderSeguridadView(els.main);
   } else if (routeBase === "ayuda") {
     renderAyudaView(els.main, ctx);
   } else {
-    await renderInventarioView(els.main, ctx, "productos");
+    updateActiveNav("vender");
+    await renderVenderView(els.main, ctx);
   }
 }
 
@@ -339,9 +326,13 @@ els.btnAuthAction?.addEventListener("click", async () => {
     appState.unreadNotifications = 0;
     renderOwnerSidebar();
     showToast("Sesión cerrada");
-    renderAuthGate();
+    if (window.location.hash === "#bienvenida" || !window.location.hash) {
+      await renderCurrentRoute();
+    } else {
+      window.location.hash = "#bienvenida";
+    }
   } else {
-    renderAuthGate();
+    window.location.hash = "#login";
   }
 });
 

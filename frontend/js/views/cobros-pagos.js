@@ -339,12 +339,12 @@ export async function renderCobrosPagosView(container, ctx) {
   container.querySelector("#btn-edit-bank")?.addEventListener("click", () =>
     openBankModal(primaryBank, () => renderCobrosPagosView(container, ctx))
   );
-  container.querySelector("#btn-link-pey")?.addEventListener("click", () =>
-    openAuthorizePeyModal(peyIntegration, setup, () => renderCobrosPagosView(container, ctx))
-  );
-  container.querySelector("#btn-pey-action")?.addEventListener("click", () =>
-    openAuthorizePeyModal(peyIntegration, setup, () => renderCobrosPagosView(container, ctx))
-  );
+  container.querySelector("#btn-link-pey")?.addEventListener("click", () => {
+    window.location.hash = hasPeyLinked ? "#vinculacion-pey/4" : "#vinculacion-pey";
+  });
+  container.querySelector("#btn-pey-action")?.addEventListener("click", () => {
+    window.location.hash = peyState === "activo" || peyState === "validando" ? "#vinculacion-pey/4" : "#vinculacion-pey";
+  });
 }
 
 function openFiscalModal(fiscal, onSaved) {

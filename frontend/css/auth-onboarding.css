@@ -1,0 +1,784 @@
+/* ==========================================================================
+   AMBULANTE — Estilos aislados para Vistas 01 a 07d (Bienvenida, Registro,
+   Login, Recuperar contraseña, Mi comercio, Datos fiscales y Vinculación Pey)
+   Alineado estrictamente a tokens.css + styles.css:
+     - CERO box-shadow
+     - CERO badges/óvalos border-radius: 999px
+     - Mobile-first (390px sin overflow horizontal) + Desktop 1440px
+   ========================================================================== */
+
+/* --- Modo público sin sidebar ni barra inferior móvil (01, 02a, 03, 04a/b) --- */
+body.is-public-route .sidebar,
+body.is-public-route .mobile-header,
+body.is-public-route .mobile-bottom-nav,
+body.is-public-route .sidebar-backdrop {
+  display: none !important;
+}
+
+body.is-public-route .app-shell {
+  display: block;
+  min-height: calc(100vh - 16px);
+}
+
+body.is-public-route .app-main {
+  padding: 0;
+  max-width: none;
+  width: 100%;
+}
+
+/* ==========================================================================
+   VISTA 01 · BIENVENIDA (#bienvenida)
+   ========================================================================== */
+.ob-welcome {
+  min-height: calc(100vh - 16px);
+  display: flex;
+  flex-direction: column;
+}
+
+.ob-ticker {
+  background: var(--tinta);
+  color: var(--papel-base);
+  border-bottom: 1.5px solid var(--tinta);
+  overflow: hidden;
+  white-space: nowrap;
+  padding: 10px 0;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.ob-ticker-track {
+  display: inline-flex;
+  align-items: center;
+  gap: 18px;
+  padding-left: 16px;
+}
+
+.ob-ticker-dot {
+  color: var(--cempasuchil);
+}
+
+.ob-welcome-grid {
+  flex: 1;
+  width: 100%;
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 28px 18px 44px;
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 32px;
+  align-items: center;
+}
+
+.ob-brand-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.ob-brand-icon {
+  width: 36px;
+  height: 36px;
+  display: block;
+}
+
+.ob-brand-word {
+  font-family: var(--font-display);
+  font-size: 20px;
+  font-weight: 900;
+  letter-spacing: 0.04em;
+}
+
+.ob-hero-title {
+  margin: 0 0 14px;
+  font-family: var(--font-display);
+  font-size: clamp(34px, 6vw, 54px);
+  font-weight: 900;
+  line-height: 1.05;
+  letter-spacing: -0.025em;
+}
+
+.ob-hero-title-accent {
+  color: var(--terracota);
+  display: block;
+}
+
+.ob-hero-sub {
+  margin: 0 0 22px;
+  max-width: 500px;
+  font-size: 16px;
+  line-height: 1.55;
+  color: var(--tinta-sec);
+}
+
+.ob-stats-strip {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  background: var(--papel-card);
+  border: 1.5px solid var(--tinta);
+  border-radius: var(--radius-md);
+  margin-bottom: 24px;
+  overflow: hidden;
+}
+
+.ob-stat-cell {
+  padding: 12px 8px;
+  text-align: center;
+  border-right: 1px solid var(--borde-suave);
+}
+
+.ob-stat-cell:last-child {
+  border-right: none;
+}
+
+.ob-stat-num {
+  display: block;
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--tinta);
+}
+
+.ob-stat-lbl {
+  display: block;
+  font-size: 12px;
+  color: var(--tinta-sec);
+  margin-top: 2px;
+}
+
+.ob-hero-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.ob-hero-actions .btn-primary,
+.ob-hero-actions .btn-outline {
+  min-height: 48px;
+  justify-content: center;
+}
+
+.ob-preview-wrap {
+  display: flex;
+  justify-content: center;
+}
+
+.ob-preview-card {
+  width: 100%;
+  max-width: 310px;
+  background: var(--papel-card);
+  border: 2px solid var(--tinta);
+  border-radius: 18px;
+  overflow: hidden;
+}
+
+.ob-preview-top {
+  height: 12px;
+  background-image: url("../assets/cenefa-talavera.svg");
+  background-repeat: repeat-x;
+  background-size: auto 12px;
+  border-bottom: 1px solid var(--tinta);
+}
+
+.ob-preview-body {
+  padding: 20px 18px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+}
+
+.ob-preview-label {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--tinta-sec);
+}
+
+.ob-preview-amount {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 32px;
+  font-weight: 700;
+  line-height: 1.05;
+}
+
+.ob-preview-paid {
+  width: 100%;
+  padding: 10px 12px;
+  background: var(--nopal-tint);
+  border: 1.5px solid var(--nopal);
+  border-radius: var(--radius-sm);
+  color: var(--nopal);
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+/* ==========================================================================
+   SHELL DE AUTENTICACIÓN (02a, 03, 04a, 04b)
+   ========================================================================== */
+.ob-auth-shell {
+  min-height: calc(100vh - 16px);
+  display: flex;
+  flex-direction: column;
+}
+
+.ob-auth-rail {
+  background: var(--papel-card);
+  border-bottom: 1.5px solid var(--borde-suave);
+  padding: 12px 18px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.ob-auth-stage {
+  flex: 1;
+  padding: 24px 16px 44px;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+}
+
+.ob-auth-card {
+  width: 100%;
+  max-width: 540px;
+  background: var(--papel-card);
+  border: 1.5px solid var(--tinta);
+  border-radius: var(--radius-lg);
+  padding: 24px 20px;
+}
+
+.ob-auth-card--narrow {
+  max-width: 440px;
+}
+
+.ob-auth-title {
+  margin: 0 0 6px;
+  font-family: var(--font-display);
+  font-size: 27px;
+  font-weight: 900;
+  line-height: 1.1;
+}
+
+.ob-auth-sub {
+  margin: 0 0 20px;
+  font-size: 14.5px;
+  color: var(--tinta-sec);
+}
+
+.ob-grid-2 {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 14px;
+}
+
+.ob-span-2 {
+  grid-column: span 1;
+}
+
+.ob-pw-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.ob-pw-wrap .input-field {
+  padding-right: 72px;
+}
+
+.ob-pw-toggle {
+  position: absolute;
+  right: 8px;
+  min-height: 34px;
+  padding: 4px 10px;
+  border: 1px solid var(--borde-suave);
+  border-radius: var(--radius-xs);
+  background: var(--papel-card);
+  color: var(--talavera);
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.ob-strength {
+  margin-top: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.ob-strength-bars {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 5px;
+}
+
+.ob-strength-seg {
+  height: 5px;
+  border-radius: 2px;
+  background: var(--papel-hundido);
+  border: 1px solid var(--borde-suave);
+}
+
+.ob-strength-seg.is-weak { background: var(--terracota); border-color: var(--terracota); }
+.ob-strength-seg.is-mid { background: var(--cempasuchil); border-color: var(--cempasuchil); }
+.ob-strength-seg.is-strong { background: var(--nopal); border-color: var(--nopal); }
+
+.ob-strength-lbl {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.ob-check-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  font-size: 13.5px;
+  cursor: pointer;
+}
+
+.ob-check-row input[type="checkbox"] {
+  width: 19px;
+  height: 19px;
+  margin-top: 1px;
+  accent-color: var(--talavera);
+  flex-shrink: 0;
+}
+
+.ob-row-between {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.ob-link-stack {
+  margin-top: 16px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+.ob-link-accent {
+  border: none;
+  background: transparent;
+  padding: 2px 0;
+  color: var(--terracota);
+  font-size: 13.5px;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.ob-link-blue {
+  border: none;
+  background: transparent;
+  padding: 2px 0;
+  color: var(--talavera);
+  font-size: 13.5px;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.ob-error {
+  margin: 0 0 12px;
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--terracota-tint);
+  border: 1px solid var(--terracota);
+  color: var(--terracota);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.ob-callout {
+  padding: 14px 16px;
+  border-radius: var(--radius-md);
+  border: 1.5px solid var(--borde-suave);
+  font-size: 13.5px;
+  line-height: 1.5;
+}
+
+.ob-callout--ok {
+  background: var(--nopal-tint);
+  border-color: var(--nopal);
+}
+
+.ob-callout--warn {
+  background: var(--cempasuchil-tint);
+  border-color: var(--cempasuchil);
+}
+
+.ob-callout--kraft {
+  background: var(--papel-hundido);
+  border-color: var(--borde-fuerte);
+}
+
+.ob-callout-title {
+  margin: 0 0 4px;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.ob-callout--ok .ob-callout-title { color: var(--nopal); }
+.ob-callout--warn .ob-callout-title { color: var(--oro-texto); }
+
+/* ==========================================================================
+   VISTAS 05, 06, 31 · MI COMERCIO (TABS + FORMULARIOS)
+   ========================================================================== */
+.ob-workspace-wrap {
+  max-width: 780px;
+}
+
+.ob-tabs {
+  display: flex;
+  gap: 4px;
+  border-bottom: 1.5px solid var(--borde-suave);
+  margin-bottom: 20px;
+  overflow-x: auto;
+}
+
+.ob-tab {
+  min-height: 46px;
+  padding: 10px 16px;
+  border: none;
+  border-bottom: 3px solid transparent;
+  background: transparent;
+  font-size: 14.5px;
+  font-weight: 600;
+  color: var(--tinta-sec);
+  cursor: pointer;
+  white-space: nowrap;
+  margin-bottom: -1.5px;
+}
+
+.ob-tab.is-active {
+  color: var(--tinta);
+  font-weight: 700;
+  border-bottom-color: var(--terracota);
+}
+
+.ob-logo-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px;
+  padding-bottom: 16px;
+  margin-bottom: 16px;
+  border-bottom: 1px dashed var(--borde-suave);
+}
+
+.ob-logo-square {
+  width: 64px;
+  height: 64px;
+  border-radius: var(--radius-md);
+  background: var(--terracota);
+  border: 1.5px solid var(--tinta);
+  color: #FFFFFF;
+  font-family: var(--font-display);
+  font-size: 28px;
+  font-weight: 900;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.ob-logo-square img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.ob-subhead {
+  margin: 18px 0 12px;
+  padding-top: 14px;
+  border-top: 1px solid var(--borde-suave);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--tinta-sec);
+}
+
+.ob-segmented {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  padding: 4px;
+  background: var(--papel-hundido);
+  border: 1.5px solid var(--tinta);
+  border-radius: var(--radius-md);
+  margin-bottom: 16px;
+}
+
+.ob-seg-btn {
+  min-height: 44px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-xs);
+  background: transparent;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--tinta);
+  cursor: pointer;
+}
+
+.ob-seg-btn.is-active {
+  background: var(--tinta);
+  color: var(--papel-card);
+}
+
+.ob-status-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 11px 14px;
+  background: var(--papel-hundido);
+  border: 1px solid var(--borde-fuerte);
+  border-radius: var(--radius-sm);
+  margin-bottom: 16px;
+  font-size: 13.5px;
+  font-weight: 600;
+}
+
+/* ==========================================================================
+   VISTAS 07a–07d · ASISTENTE DE VINCULACIÓN PEY
+   ========================================================================== */
+.ob-back-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  margin-bottom: 6px;
+  border: none;
+  background: transparent;
+  padding: 0;
+  color: var(--talavera);
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.ob-back-link:hover { text-decoration: underline; }
+
+.ob-stepper {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 18px;
+}
+
+.ob-step-btn {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px;
+  background: var(--papel-card);
+  border: 1px solid var(--borde-suave);
+  border-bottom: 3px solid transparent;
+  border-radius: var(--radius-sm);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--tinta-sec);
+  cursor: pointer;
+  text-align: left;
+}
+
+.ob-step-btn.is-active {
+  border-color: var(--tinta);
+  border-bottom-color: var(--terracota);
+  color: var(--tinta);
+  font-weight: 700;
+}
+
+.ob-step-btn.is-done {
+  border-color: var(--nopal);
+  color: var(--nopal);
+}
+
+.ob-step-num {
+  width: 24px;
+  height: 24px;
+  border-radius: var(--radius-xs);
+  background: var(--papel-hundido);
+  border: 1px solid var(--tinta);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.ob-step-btn.is-active .ob-step-num {
+  background: var(--terracota);
+  color: #FFFFFF;
+}
+
+.ob-step-btn.is-done .ob-step-num {
+  background: var(--nopal);
+  border-color: var(--nopal);
+  color: #FFFFFF;
+}
+
+.ob-req-list {
+  list-style: none;
+  margin: 14px 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.ob-req-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 11px 13px;
+  background: var(--papel-base);
+  border: 1px solid var(--borde-suave);
+  border-radius: var(--radius-sm);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.ob-req-item.is-done {
+  background: var(--nopal-tint);
+  border-color: var(--nopal);
+  color: var(--nopal);
+}
+
+.ob-flow-diagram {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin: 16px 0;
+  padding: 14px;
+  background: var(--papel-base);
+  border: 1px dashed var(--tinta);
+  border-radius: var(--radius-md);
+}
+
+.ob-flow-node {
+  padding: 8px 13px;
+  border-radius: var(--radius-sm);
+  border: 1.5px solid var(--tinta);
+  background: var(--papel-card);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.ob-flow-node--secure {
+  background: var(--talavera);
+  color: #FFFFFF;
+}
+
+.ob-kv-table {
+  margin: 16px 0;
+  border: 1.5px solid var(--tinta);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+}
+
+.ob-kv-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 11px 14px;
+  border-bottom: 1px solid var(--borde-suave);
+  font-size: 13.5px;
+}
+
+.ob-kv-row:last-child { border-bottom: none; }
+.ob-kv-key { color: var(--tinta-sec); font-weight: 600; }
+.ob-kv-val { font-weight: 700; text-align: right; }
+
+.ob-btn-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 18px;
+}
+
+.ob-session-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  background: var(--papel-base);
+  border: 1px solid var(--borde-suave);
+  border-radius: var(--radius-sm);
+  font-size: 13px;
+}
+
+@media (min-width: 640px) {
+  .ob-hero-actions {
+    flex-direction: row;
+  }
+
+  .ob-grid-2 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .ob-span-2 {
+    grid-column: span 2;
+  }
+
+  .ob-stepper {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .ob-auth-card {
+    padding: 28px;
+  }
+}
+
+@media (min-width: 960px) {
+  .ob-welcome-grid {
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+    padding: 48px 32px;
+  }
+
+  .ob-auth-shell {
+    flex-direction: row;
+  }
+
+  .ob-auth-rail {
+    width: 220px;
+    border-bottom: none;
+    border-right: 1.5px solid var(--borde-suave);
+    align-items: flex-start;
+    padding: 24px 18px;
+  }
+
+  .ob-auth-stage {
+    align-items: center;
+    padding: 36px 32px;
+  }
+}
