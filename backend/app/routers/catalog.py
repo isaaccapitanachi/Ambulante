@@ -14,6 +14,17 @@ from app.security import get_current_user, get_db
 router = APIRouter(prefix="/api", tags=["Catálogo e Inventario"])
 
 
+@router.get("/giros")
+def list_giros(db=Depends(get_db)) -> list[dict[str, Any]]:
+    with db.connection() as conn:
+        return conn.execute(
+            """SELECT g.id_giro, g.nombre, g.es_otro, c.nombre AS categoria
+               FROM giros_negocio g JOIN categorias_giro c USING (id_categoria)
+               WHERE g.activo AND c.activo
+               ORDER BY g.es_otro, c.nombre, g.nombre"""
+        ).fetchall()
+
+
 class CategoryRequest(BaseModel):
     nombre: str = Field(min_length=1, max_length=100)
     marca: str | None = Field(default=None, max_length=100)

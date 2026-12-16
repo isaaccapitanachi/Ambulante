@@ -24,7 +24,7 @@ def main() -> int:
     parser.add_argument("base_url", help="URL pública del backend (ej. https://ambulante-api.up.railway.app)")
     parser.add_argument(
         "--origin",
-        default="https://ambulante.vercel.app",
+        default="https://amboolante.vercel.app",
         help="Origen de frontend a probar en CORS preflight",
     )
     parser.add_argument(

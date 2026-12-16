@@ -17,6 +17,7 @@ build/
 !.env.example
 
 # Local temporary databases
+/frontend-local-*/
 *.db
 *.sqlite
 *.sqlite3

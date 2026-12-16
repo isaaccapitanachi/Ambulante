@@ -6,7 +6,7 @@
 
 :root {
   /* --- 1. Superficies (Papel algodón y kraft) --- */
-  --papel-base: #F6F1E6;          /* Fondo principal cálido, baja fatiga bajo el sol */
+  --papel-base: #FFFFFF;          /* Fondo principal blanco uniforme */
   --papel-card: #FBF8F1;          /* Tarjetas / etiquetas elevadas */
   --papel-kraft: #EAE0CC;         /* Superficie secundaria, chips, cabeceras de tabla */
   --papel-puro: #FFFFFF;          /* EXCLUSIVO para zona de silencio (quiet-zone) del QR CoDi */
@@ -80,11 +80,6 @@
 
 .bg-papel {
   background-color: var(--papel-base);
-  background-image:
-    radial-gradient(rgba(26, 23, 21, 0.035) 1px, transparent 0),
-    radial-gradient(rgba(198, 58, 39, 0.02) 1px, transparent 0);
-  background-size: 20px 20px, 31px 31px;
-  background-position: 0 0, 10px 15px;
   color: var(--tinta-negro);
   font-family: var(--font-ui);
 }

@@ -4,10 +4,11 @@ from __future__ import annotations
 
 from datetime import datetime, timedelta, timezone
 from typing import Any
+from unicodedata import category
 
 from fastapi import APIRouter, Depends, HTTPException, Request, status
 from psycopg.errors import UniqueViolation
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 from app.security import (
     generate_token,
@@ -27,10 +28,21 @@ class RegisterRequest(BaseModel):
     apellido_materno: str | None = Field(default=None, max_length=100)
     correo: str = Field(min_length=5, max_length=254)
     telefono: str | None = Field(default=None, max_length=20)
-    password: str = Field(min_length=6, max_length=128)
+    password: str = Field(min_length=8, max_length=128)
     nombre_comercial: str = Field(min_length=1, max_length=160)
-    giro: str | None = Field(default="Comercio independiente", max_length=120)
+    id_giro: int | None = Field(default=None, strict=True)
+    otro_giro: str | None = None
     descripcion: str | None = Field(default=None, max_length=500)
+
+    @field_validator("password")
+    @classmethod
+    def validate_password(cls, value: str) -> str:
+        categories = {category(char) for char in value}
+        if not {"Lu", "Ll", "Nd"} <= categories or not any(
+            code.startswith(("P", "S")) for code in categories
+        ):
+            raise ValueError("Incluye una mayúscula, una minúscula, un número y un símbolo.")
+        return value
 
 
 class LoginRequest(BaseModel):
@@ -84,7 +96,7 @@ def _load_account_bundle(cur: Any, user_id: int) -> dict[str, Any]:
 
     cur.execute(
         """
-        SELECT id, propietario_id, nombre_comercial, descripcion, giro,
+        SELECT id, propietario_id, nombre_comercial, descripcion, giro, id_giro, otro_giro,
                telefono, correo_contacto, logotipo_url, estado, creado_en
         FROM comercios
         WHERE propietario_id = %s
@@ -123,14 +135,38 @@ def _load_account_bundle(cur: Any, user_id: int) -> dict[str, Any]:
     }
 
 
+def resolve_giro(cur, payload: RegisterRequest) -> tuple[str, str | None]:
+    error = "Selecciona el giro de tu negocio"
+    if not payload.id_giro or not 0 < payload.id_giro <= 2147483647:
+        raise HTTPException(422, error)
+    cur.execute(
+        """SELECT g.nombre, g.es_otro FROM giros_negocio g
+           JOIN categorias_giro c USING (id_categoria)
+           WHERE g.id_giro = %s AND g.activo AND c.activo FOR SHARE""",
+        (payload.id_giro,),
+    )
+    giro = cur.fetchone()
+    if not giro:
+        raise HTTPException(422, error)
+    if not giro["es_otro"]:
+        return giro["nombre"], None
+    custom = (payload.otro_giro or "").strip()
+    if not custom:
+        raise HTTPException(422, "Especifica el giro de tu negocio")
+    if len(custom) > 100:
+        raise HTTPException(422, "El giro del negocio no puede superar los 100 caracteres")
+    return custom, custom
+
+
 @router.post("/register", status_code=status.HTTP_201_CREATED)
 def register(payload: RegisterRequest, request: Request, db=Depends(get_db)) -> dict[str, Any]:
     email = payload.correo.strip().lower()
-    pw_hash = hash_password(payload.password)
 
     with db.connection() as conn:
         try:
             with conn.cursor() as cur:
+                giro, otro_giro = resolve_giro(cur, payload)
+                pw_hash = hash_password(payload.password)
                 cur.execute(
                     """
                     INSERT INTO usuarios (
@@ -154,15 +190,17 @@ def register(payload: RegisterRequest, request: Request, db=Depends(get_db)) -> 
                     """
                     INSERT INTO comercios (
                         propietario_id, nombre_comercial, descripcion, giro,
-                        telefono, correo_contacto, estado
-                    ) VALUES (%s, %s, %s, %s, %s, %s, 'activo')
+                        id_giro, otro_giro, telefono, correo_contacto, estado
+                    ) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, 'activo')
                     RETURNING id
                     """,
                     (
                         user_id,
                         payload.nombre_comercial.strip(),
                         payload.descripcion.strip() if payload.descripcion else None,
-                        payload.giro.strip() if payload.giro else None,
+                        giro,
+                        payload.id_giro,
+                        otro_giro,
                         payload.telefono.strip() if payload.telefono else None,
                         email,
                     ),

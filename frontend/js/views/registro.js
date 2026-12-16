@@ -4,21 +4,16 @@
  */
 
 import { api, escapeHtml } from "../api.js";
+import { mountGiro } from "../components/giro.js";
 import { showToast } from "../components/toast.js";
 
-function evaluatePasswordStrength(pw) {
-  if (!pw) return { score: 0, label: "", cls: "" };
-  let score = 0;
-  if (pw.length >= 6) score += 1;
-  if (pw.length >= 10) score += 1;
-  if (/[A-Z]/.test(pw) && /[a-z]/.test(pw)) score += 1;
-  if (/\d/.test(pw) || /[^A-Za-z0-9]/.test(pw)) score += 1;
-
-  if (score <= 1) return { score: 1, label: "Débil", cls: "is-weak" };
-  if (score === 2) return { score: 2, label: "Regular", cls: "is-mid" };
-  if (score === 3) return { score: 3, label: "Buena", cls: "is-strong" };
-  return { score: 4, label: "Fuerte", cls: "is-strong" };
-}
+const passwordRules = [
+  ["Al menos 8 caracteres", value => [...value].length >= 8],
+  ["Una mayúscula", value => /\p{Lu}/u.test(value)],
+  ["Una minúscula", value => /\p{Ll}/u.test(value)],
+  ["Un número", value => /\p{Nd}/u.test(value)],
+  ["Un símbolo (ej. !, #, $)", value => /[\p{P}\p{S}]/u.test(value)],
+];
 
 function openPrivacyModal(onAccept) {
   const root = document.getElementById("modal-root");
@@ -75,111 +70,111 @@ function openPrivacyModal(onAccept) {
 
 export function renderRegistroView(container, ctx) {
   container.innerHTML = `
-    <div class="ob-auth-shell">
-      <aside class="ob-auth-rail">
-        <a href="#bienvenida" aria-label="Volver a Bienvenida" style="display: inline-flex; align-items: center; gap: 8px;">
-          <img src="./assets/logo-ambulante-primary.svg" alt="Amboolante" style="height: 36px; width: auto;" />
+    <div class="ob-register">
+      <div class="ob-register-top">
+        <a href="#bienvenida" class="ob-back-link">← Inicio</a>
+        <a href="#bienvenida" class="ob-brand-row">
+          <img src="./assets/isotipo-ambulante.svg" alt="" class="ob-brand-icon" />
+          <span class="ob-brand-word">AMBOOLANTE</span>
         </a>
-        <a href="#bienvenida" class="ob-back-link" style="margin: 0;">← Inicio</a>
-      </aside>
+      </div>
+      <section class="ob-auth-card" aria-labelledby="reg-heading">
+          <div class="ob-register-heading">
+            <h1 id="reg-heading" class="ob-auth-title">Registra tu negocio</h1>
+            <a href="#bienvenida" class="ob-register-badge">
+              <img src="./assets/logo-ambulante-arched.svg" alt="Amboolante" width="260" height="274" />
+            </a>
+          </div>
+          <p class="ob-auth-sub">Administra tu inventario y cobra con CoDi al 0% de comisión.</p>
 
-      <div class="ob-auth-stage">
-        <section class="ob-auth-card" aria-labelledby="reg-heading">
-          <h1 id="reg-heading" class="ob-auth-title">Registra tu puesto</h1>
-          <p class="ob-auth-sub">
-            Crea tu cuenta como propietario único para llevar tu inventario y cobrar con CoDi al 0% de comisión.
-          </p>
-
-          <div id="reg-error" class="ob-error" hidden></div>
+          <div id="reg-error" class="ob-error" role="alert" hidden></div>
 
           <form id="form-registro" novalidate>
-            <div class="ob-grid-2">
-              <div class="form-group">
-                <label class="form-label" for="reg-nombre">Nombre(s) *</label>
-                <input id="reg-nombre" class="input-field" type="text" required autocomplete="given-name" placeholder="Ej. María" />
-              </div>
-
-              <div class="form-group">
-                <label class="form-label" for="reg-ap-paterno">Apellido paterno *</label>
-                <input id="reg-ap-paterno" class="input-field" type="text" required autocomplete="family-name" placeholder="Ej. López" />
-              </div>
-
-              <div class="form-group">
-                <label class="form-label" for="reg-ap-materno">Apellido materno</label>
-                <input id="reg-ap-materno" class="input-field" type="text" placeholder="Ej. Hernández (opcional)" />
-              </div>
-
-              <div class="form-group">
-                <label class="form-label" for="reg-comercio">Nombre comercial de tu puesto *</label>
-                <input id="reg-comercio" class="input-field" type="text" required placeholder="Ej. Antojitos La Esquina" />
-              </div>
-
-              <div class="form-group">
-                <label class="form-label" for="reg-correo">Correo electrónico *</label>
-                <input id="reg-correo" class="input-field" type="email" required autocomplete="email" placeholder="tu@correo.com" />
-              </div>
-
-              <div class="form-group">
-                <label class="form-label" for="reg-telefono">Celular (10 dígitos)</label>
-                <input id="reg-telefono" class="input-field" type="tel" inputmode="numeric" maxlength="15" autocomplete="tel" placeholder="4421234567" />
-              </div>
-
-              <div class="form-group ob-span-2">
-                <label class="form-label" for="reg-giro">Giro del negocio</label>
-                <input id="reg-giro" class="input-field" type="text" placeholder="Ej. Antojitos y bebidas, Abarrotes, Ropa" value="Comercio independiente" />
-              </div>
-
-              <div class="form-group ob-span-2">
-                <label class="form-label" for="reg-pass">Contraseña * (mínimo 6 caracteres)</label>
-                <div class="ob-pw-wrap">
-                  <input id="reg-pass" class="input-field" type="password" required minlength="6" autocomplete="new-password" placeholder="Crea una contraseña segura" />
-                  <button type="button" class="ob-pw-toggle" data-toggle-pw="reg-pass">Ver</button>
+            <fieldset>
+              <legend>Datos personales</legend>
+              <div class="ob-register-fields">
+                <div class="form-group">
+                  <label class="form-label" for="reg-nombre">Nombre(s) <span class="ob-required" aria-hidden="true">*</span></label>
+                  <input id="reg-nombre" class="input-field" type="text" required autocomplete="given-name" placeholder="Ej. María" />
                 </div>
-                <div class="ob-strength" id="reg-strength" hidden>
-                  <div class="ob-strength-bars">
-                    <span class="ob-strength-seg" data-seg="1"></span>
-                    <span class="ob-strength-seg" data-seg="2"></span>
-                    <span class="ob-strength-seg" data-seg="3"></span>
-                    <span class="ob-strength-seg" data-seg="4"></span>
+                <div class="form-group">
+                  <label class="form-label" for="reg-ap-paterno">Primer apellido <span class="ob-required" aria-hidden="true">*</span></label>
+                  <input id="reg-ap-paterno" class="input-field" type="text" required autocomplete="family-name" placeholder="Ej. López" />
+                </div>
+                <div class="form-group">
+                  <label class="form-label" for="reg-ap-materno">Segundo apellido</label>
+                  <input id="reg-ap-materno" class="input-field" type="text" placeholder="Ej. Hernández (opcional)" />
+                </div>
+                <div class="form-group">
+                  <label class="form-label" for="reg-correo">Correo electrónico <span class="ob-required" aria-hidden="true">*</span></label>
+                  <input id="reg-correo" class="input-field" type="email" required autocomplete="email" placeholder="tu@correo.com" />
+                </div>
+                <div class="form-group">
+                  <label class="form-label" for="reg-telefono">Celular (10 dígitos)</label>
+                  <input id="reg-telefono" class="input-field" type="tel" inputmode="numeric" maxlength="10" pattern="[0-9]{10}" autocomplete="tel-national" placeholder="4421234567" />
+                </div>
+              </div>
+            </fieldset>
+
+            <fieldset>
+              <legend>Tu negocio</legend>
+              <div class="ob-register-fields">
+                <div class="form-group">
+                  <label class="form-label" for="reg-comercio">Nombre comercial <span class="ob-required" aria-hidden="true">*</span></label>
+                  <input id="reg-comercio" class="input-field" type="text" required autocomplete="organization" placeholder="Ej. Antojitos La Esquina" />
+                </div>
+                <div class="form-group" id="giro-field"></div>
+              </div>
+            </fieldset>
+
+            <fieldset>
+              <legend>Seguridad</legend>
+              <div class="ob-register-fields">
+                <div class="form-group">
+                  <label class="form-label" for="reg-pass">Contraseña <span class="ob-required" aria-hidden="true">*</span></label>
+                  <div class="ob-pw-wrap">
+                    <input id="reg-pass" class="input-field" type="password" required minlength="8" autocomplete="new-password" placeholder="Crea tu contraseña" />
+                    <button type="button" class="ob-pw-toggle" data-toggle-pw="reg-pass" aria-controls="reg-pass" aria-label="Mostrar contraseña">
+                      <img src="./assets/oculto.png" width="21" height="21" alt="" />
+                    </button>
                   </div>
-                  <span class="ob-strength-lbl" id="reg-strength-lbl"></span>
+                  <ul id="reg-rules" aria-label="Requisitos de contraseña" aria-live="polite" hidden>
+                    ${passwordRules.map(([label]) => `<li><span></span>${label}</li>`).join("")}
+                  </ul>
+                </div>
+                <div class="form-group">
+                  <label class="form-label" for="reg-pass2">Confirma tu contraseña <span class="ob-required" aria-hidden="true">*</span></label>
+                  <div class="ob-pw-wrap">
+                    <input id="reg-pass2" class="input-field" type="password" required minlength="8" autocomplete="new-password" placeholder="Repite tu contraseña" />
+                    <button type="button" class="ob-pw-toggle" data-toggle-pw="reg-pass2" aria-controls="reg-pass2" aria-label="Mostrar confirmación de contraseña">
+                      <img src="./assets/oculto.png" width="21" height="21" alt="" />
+                    </button>
+                  </div>
                 </div>
               </div>
-
-              <div class="form-group ob-span-2">
-                <label class="form-label" for="reg-pass2">Confirma tu contraseña *</label>
-                <div class="ob-pw-wrap">
-                  <input id="reg-pass2" class="input-field" type="password" required minlength="6" autocomplete="new-password" placeholder="Repite tu contraseña" />
-                  <button type="button" class="ob-pw-toggle" data-toggle-pw="reg-pass2">Ver</button>
-                </div>
-              </div>
-            </div>
+            </fieldset>
 
             <div style="margin: 14px 0 18px;">
               <label class="ob-check-row">
-                <input type="checkbox" id="reg-terms" />
+                <input type="checkbox" id="reg-terms" required />
                 <span>
                   Acepto los
                   <button type="button" id="btn-open-terms" class="ob-link-blue" style="font-size: inherit;">
                     términos y el aviso de privacidad
-                  </button>
+                  </button> <span class="ob-required" aria-hidden="true">*</span>
                 </span>
               </label>
             </div>
 
-            <button type="submit" id="btn-reg-submit" class="btn-primary" style="width: 100%; min-height: 48px;">
+            <button type="submit" id="btn-reg-submit" class="btn-primary ob-register-submit">
               Crear cuenta
             </button>
           </form>
 
           <div class="ob-link-stack">
             <a href="#login" class="ob-link-accent">Ya tengo cuenta: iniciar sesión</a>
-            <button type="button" id="btn-reg-demo" class="ob-link-blue">
-              Probar sin registrarme (Cuenta demo)
-            </button>
           </div>
-        </section>
-      </div>
+      </section>
     </div>
   `;
 
@@ -191,31 +186,101 @@ export function renderRegistroView(container, ctx) {
 
   // Toggle ver/ocultar contraseña
   container.querySelectorAll("[data-toggle-pw]").forEach((btn) => {
+    const label = btn.getAttribute("aria-label");
+    btn.dataset.tooltip = "Mostrar";
     btn.addEventListener("click", () => {
       const input = container.querySelector(`#${btn.dataset.togglePw}`);
       if (!input) return;
       const showing = input.type === "text";
       input.type = showing ? "password" : "text";
-      btn.textContent = showing ? "Ver" : "Ocultar";
+      btn.dataset.tooltip = showing ? "Mostrar" : "Ocultar";
+      btn.setAttribute("aria-label", showing ? label : label.replace("Mostrar", "Ocultar"));
+      btn.querySelector("img").src = showing ? "./assets/oculto.png" : "./assets/ojo.png";
     });
   });
 
-  // Medidor de fortaleza de contraseña
   const passInput = container.querySelector("#reg-pass");
-  const strengthWrap = container.querySelector("#reg-strength");
-  const strengthLbl = container.querySelector("#reg-strength-lbl");
-  passInput?.addEventListener("input", () => {
-    const val = passInput.value;
-    if (!val) {
-      strengthWrap.hidden = true;
-      return;
+  const rules = container.querySelector("#reg-rules");
+  function updateRules() {
+    const results = passwordRules.map(([, test]) => test(passInput.value));
+    results.forEach((met, index) => {
+      const item = rules.children[index];
+      const marker = item.firstElementChild;
+      const icon = met ? "✓" : "○";
+      if (marker.textContent === icon) return;
+      item.classList.toggle("is-met", met);
+      marker.textContent = icon;
+      marker.setAttribute("role", "img");
+      marker.setAttribute("aria-label", met ? "Cumplido" : "Pendiente");
+    });
+    rules.hidden = results.every(Boolean);
+  }
+  passInput.addEventListener("focus", updateRules);
+  passInput.addEventListener("input", () => {
+    if (!rules.hidden || document.activeElement === passInput) updateRules();
+  });
+
+  const form = container.querySelector("#form-registro");
+  const giro = mountGiro(form.querySelector("#giro-field"));
+  const phone = form.querySelector("#reg-telefono");
+  const confirmPass = form.querySelector("#reg-pass2");
+  const terms = form.querySelector("#reg-terms");
+  const fields = [...form.querySelectorAll("input[required], #reg-telefono")];
+
+  // Limpia el número antes de que maxlength recorte un teléfono pegado con formato.
+  phone.addEventListener("paste", (event) => {
+    event.preventDefault();
+    let digits = event.clipboardData.getData("text").replace(/\D/g, "");
+    if (/^52\d{10}$/.test(digits)) digits = digits.slice(2);
+    const { selectionStart, selectionEnd, value } = phone;
+    const space = 10 - value.length + selectionEnd - selectionStart;
+    phone.setRangeText(digits.slice(0, space), selectionStart, selectionEnd, "end");
+    phone.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+  phone.addEventListener("input", () => {
+    const digits = phone.value.replace(/\D/g, "").slice(0, 10);
+    if (digits !== phone.value) phone.value = digits;
+  });
+
+  function fieldError(field) {
+    const value = field.value.trim();
+    if (field === terms) return terms.checked ? "" : "Acepta los términos y el aviso de privacidad.";
+    if (field.required && !value) return "Este campo debe llenarse.";
+    if (field.type === "email" && (field.validity.typeMismatch ||
+        !/^[^.\s@]+(?:\.[^.\s@]+)*@[^\s@]+\.[a-z]{2,}$/i.test(value))) {
+      return "Ingresa un correo válido.";
     }
-    const res = evaluatePasswordStrength(val);
-    strengthWrap.hidden = false;
-    strengthLbl.textContent = `Seguridad: ${res.label}`;
-    container.querySelectorAll(".ob-strength-seg").forEach((seg) => {
-      const idx = Number(seg.dataset.seg);
-      seg.className = "ob-strength-seg" + (idx <= res.score ? ` ${res.cls}` : "");
+    if (field === phone && value && !/^\d{10}$/.test(value)) {
+      return "Ingresa 10 dígitos sin el código de país.";
+    }
+    if (field === passInput && !passwordRules.every(([, test]) => test(field.value))) {
+      return "Completa los requisitos de la contraseña.";
+    }
+    if (field === confirmPass && field.value !== passInput.value) return "Las contraseñas no coinciden.";
+    return "";
+  }
+
+  function validate(field) {
+    const message = fieldError(field);
+    const error = form.querySelector(`#${field.id}-error`);
+    if (error.textContent !== message) error.textContent = message;
+    if (message) field.setAttribute("aria-invalid", "true");
+    else field.removeAttribute("aria-invalid");
+    return !message;
+  }
+
+  fields.forEach((field) => {
+    const error = document.createElement("span");
+    error.id = `${field.id}-error`;
+    error.className = "ob-field-error";
+    error.setAttribute("role", "alert");
+    field.setAttribute("aria-describedby", field === passInput ? `reg-rules ${error.id}` : error.id);
+    if (field === terms) field.closest("label").after(error);
+    else field.closest(".form-group").append(error);
+    field.addEventListener("blur", () => validate(field));
+    field.addEventListener("input", () => {
+      if (field.hasAttribute("aria-invalid")) validate(field);
+      if (field === passInput && confirmPass.value) validate(confirmPass);
     });
   });
 
@@ -223,26 +288,13 @@ export function renderRegistroView(container, ctx) {
   container.querySelector("#btn-open-terms")?.addEventListener("click", (e) => {
     e.preventDefault();
     openPrivacyModal(() => {
-      const chk = container.querySelector("#reg-terms");
-      if (chk) chk.checked = true;
+      terms.checked = true;
+      validate(terms);
     });
   });
 
-  // Demo rápida
-  container.querySelector("#btn-reg-demo")?.addEventListener("click", async (e) => {
-    const btn = e.currentTarget;
-    btn.disabled = true;
-    btn.textContent = "Conectando cuenta demo…";
-    try {
-      await ctx.onDemoLogin();
-    } catch {
-      btn.disabled = false;
-      btn.textContent = "Probar sin registrarme (Cuenta demo)";
-    }
-  });
-
   // Envío real a POST /api/auth/register
-  container.querySelector("#form-registro")?.addEventListener("submit", async (e) => {
+  form.addEventListener("submit", async (e) => {
     e.preventDefault();
     showError("");
 
@@ -252,33 +304,11 @@ export function renderRegistroView(container, ctx) {
     const nombre_comercial = container.querySelector("#reg-comercio").value.trim();
     const correo = container.querySelector("#reg-correo").value.trim().toLowerCase();
     const telefono = container.querySelector("#reg-telefono").value.trim();
-    const giro = container.querySelector("#reg-giro").value.trim();
     const password = container.querySelector("#reg-pass").value;
-    const password2 = container.querySelector("#reg-pass2").value;
-    const accepted = container.querySelector("#reg-terms").checked;
-
-    if (!nombre || !apellido_paterno || !nombre_comercial || !correo) {
-      showError("Completa los campos obligatorios marcados con *.");
-      return;
-    }
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(correo)) {
-      showError("Ingresa un correo electrónico válido.");
-      return;
-    }
-    if (telefono && !/^\d{10,15}$/.test(telefono.replace(/\s|-/g, ""))) {
-      showError("El teléfono debe tener al menos 10 dígitos numéricos.");
-      return;
-    }
-    if (password.length < 6) {
-      showError("La contraseña debe tener al menos 6 caracteres.");
-      return;
-    }
-    if (password !== password2) {
-      showError("Las contraseñas no coinciden.");
-      return;
-    }
-    if (!accepted) {
-      showError("Debes aceptar los términos y el aviso de privacidad para continuar.");
+    const invalid = fields.filter((field) => !validate(field));
+    const invalidGiro = giro.validate();
+    if (invalid.length || invalidGiro) {
+      form.querySelector('[aria-invalid="true"]').focus();
       return;
     }
 
@@ -291,10 +321,10 @@ export function renderRegistroView(container, ctx) {
         apellido_paterno,
         apellido_materno: apellido_materno || null,
         correo,
-        telefono: telefono ? telefono.replace(/\s|-/g, "") : null,
+        telefono: telefono || null,
         password,
         nombre_comercial,
-        giro: giro || "Comercio independiente",
+        ...giro.payload(),
       });
       await ctx.onAuthSuccess(res, `¡Cuenta creada con éxito, ${res.user.nombre}!`, { redirect: false });
       const card = container.querySelector(".ob-auth-card");

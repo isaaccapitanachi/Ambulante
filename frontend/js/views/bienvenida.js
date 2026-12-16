@@ -4,26 +4,17 @@
  * Sigue la estética "Estampa de Mercado · FinTech de Papel y Tinta".
  */
 
+const tickerItems = ["0% COMISIÓN", "INVENTARIO", "CORTE DE CAJA", "COBRA CON CODI"]
+  .map(label => `<span>${label}</span><span class="ob-ticker-dot">•</span>`)
+  .join("");
+
 export function renderBienvenidaView(container, ctx) {
   container.innerHTML = `
     <section class="ob-welcome" aria-labelledby="welcome-heading">
       <div class="ob-ticker" aria-hidden="true">
         <div class="ob-ticker-track">
-          <span>0% COMISIÓN</span>
-          <span class="ob-ticker-dot">•</span>
-          <span>INVENTARIO</span>
-          <span class="ob-ticker-dot">•</span>
-          <span>CORTE DE CAJA</span>
-          <span class="ob-ticker-dot">•</span>
-          <span>COBRA CON CODI</span>
-          <span class="ob-ticker-dot">•</span>
-          <span>0% COMISIÓN</span>
-          <span class="ob-ticker-dot">•</span>
-          <span>INVENTARIO</span>
-          <span class="ob-ticker-dot">•</span>
-          <span>CORTE DE CAJA</span>
-          <span class="ob-ticker-dot">•</span>
-          <span>COBRA CON CODI</span>
+          <div class="ob-ticker-group">${tickerItems.repeat(3)}</div>
+          <div class="ob-ticker-group">${tickerItems.repeat(3)}</div>
         </div>
       </div>
 
@@ -45,9 +36,9 @@ export function renderBienvenidaView(container, ctx) {
           </p>
 
           <div class="ob-stats-strip" role="list" aria-label="Beneficios clave">
-            <div class="ob-stat-cell" role="listitem">
-              <span class="ob-stat-num">0%</span>
-              <span class="ob-stat-lbl">comisión</span>
+            <div class="ob-stat-cell ob-commission" role="listitem" aria-label="0% de comisión">
+              <span class="ob-stat-num" aria-hidden="true">0%</span>
+              <span class="ob-stat-lbl" aria-hidden="true">comisión</span>
             </div>
             <div class="ob-stat-cell" role="listitem">
               <span class="ob-stat-num">10 min</span>
@@ -97,6 +88,25 @@ export function renderBienvenidaView(container, ctx) {
       </div>
     </section>
   `;
+
+  const commission = container.querySelector(".ob-commission");
+  if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    const number = commission.querySelector(".ob-stat-num");
+    let percent = 5;
+    commission.classList.add("is-counting");
+    number.textContent = "5%";
+    const timer = setInterval(() => {
+      if (!commission.isConnected) {
+        clearInterval(timer);
+        return;
+      }
+      number.textContent = `${--percent}%`;
+      if (percent === 0) {
+        clearInterval(timer);
+        commission.classList.remove("is-counting");
+      }
+    }, 250);
+  }
 
   container.querySelector("#btn-welcome-demo")?.addEventListener("click", async (e) => {
     const btn = e.currentTarget;
