@@ -76,7 +76,16 @@ export const api = {
   // Sistema
   health: () => apiRequest("/health", { auth: false }),
 
-  // Auth
+  // Auth (Vistas 02a, 03, 04a, 04b, 31)
+  register: async (payload) => {
+    const res = await apiRequest("/api/auth/register", {
+      method: "POST",
+      auth: false,
+      body: payload,
+    });
+    if (res && res.token) setAuthToken(res.token);
+    return res;
+  },
   login: async (correo, password) => {
     const res = await apiRequest("/api/auth/login", {
       method: "POST",
@@ -95,8 +104,27 @@ export const api = {
     }
   },
   me: () => apiRequest("/api/auth/me"),
+  forgotPassword: (correo) =>
+    apiRequest("/api/auth/forgot-password", {
+      method: "POST",
+      auth: false,
+      body: { correo },
+    }),
+  resetPassword: (token, new_password) =>
+    apiRequest("/api/auth/reset-password", {
+      method: "POST",
+      auth: false,
+      body: { token, new_password },
+    }),
+  changePassword: (payload) =>
+    apiRequest("/api/auth/change-password", { method: "PUT", body: payload }),
+  listSessions: () => apiRequest("/api/auth/sessions"),
+  revokeSession: (sessionId) =>
+    apiRequest(`/api/auth/sessions/${encodeURIComponent(sessionId)}`, { method: "DELETE" }),
 
-  // Comercio y Pagos (Vistas 08, 09, 09b)
+  // Perfil, Fiscales y Pagos (Vistas 05, 06, 07a–07d, 08, 09, 09b)
+  getProfile: () => apiRequest("/api/business/profile"),
+  updateProfile: (payload) => apiRequest("/api/business/profile", { method: "PUT", body: payload }),
   getPaymentSetup: () => apiRequest("/api/business/payment-setup"),
   getFiscal: () => apiRequest("/api/business/fiscal"),
   saveFiscal: (payload) => apiRequest("/api/business/fiscal", { method: "PUT", body: payload }),
