@@ -283,21 +283,25 @@
   align-items: start;
 }
 
+.panel-card {
+  min-width: 0;
+}
+
 @media (max-width: 920px) {
   .sales-hero-grid,
   .charts-two-col,
   .help-two-col {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .sales-mini-kpis,
   .corte-top-kpis {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 
 @media (max-width: 640px) {
   .schedule-row {
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   }
 }

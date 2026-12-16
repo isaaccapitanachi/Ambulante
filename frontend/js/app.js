@@ -246,6 +246,10 @@ async function openNotificationsModal() {
 
 async function renderCurrentRoute() {
   closeMobileMenu();
+  if (document.activeElement && typeof document.activeElement.blur === "function") {
+    document.activeElement.blur();
+  }
+  window.scrollTo(0, 0);
   const rawHash = (window.location.hash || "").replace(/^#/, "").replace(/^\//, "");
   const [routeBaseRaw, subRoute] = rawHash.split("/");
   const routeBase = routeBaseRaw || (appState.user ? "vender" : "bienvenida");

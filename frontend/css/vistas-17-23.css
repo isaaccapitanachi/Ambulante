@@ -700,7 +700,7 @@
 
 @media (max-width: 820px) {
   .pos-layout {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .cart-panel {
@@ -747,6 +747,6 @@
   }
 
   .codi-ticket-actions {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 }
