@@ -266,6 +266,8 @@ async function openNotificationsModal() {
 
 async function renderCurrentRoute() {
   closeMobileMenu();
+  const modalRoot = document.getElementById("modal-root");
+  if (modalRoot) modalRoot.innerHTML = "";
   if (document.activeElement && typeof document.activeElement.blur === "function") {
     document.activeElement.blur();
   }

@@ -9,13 +9,23 @@ import { setupPasswordToggles } from "../components/authForm.js";
 import { api, escapeHtml, formatDateTime } from "../api.js";
 import { showToast } from "../components/toast.js";
 
-const REGIMENES_SUGERIDOS = [
-  "626 - Régimen Simplificado de Confianza (RESICO)",
-  "612 - Personas Físicas con Actividades Empresariales y Profesionales",
-  "621 - Incorporación Fiscal",
-  "601 - General de Ley Personas Morales",
-  "605 - Sueldos y Salarios e Ingresos Asimilados",
+const REGIMENES_SAT = [
+  { value: "626 - Régimen Simplificado de Confianza (RESICO)", tipo: "ambas" },
+  { value: "612 - Personas Físicas con Actividades Empresariales y Profesionales", tipo: "fisica" },
+  { value: "621 - Incorporación Fiscal", tipo: "fisica" },
+  { value: "625 - Actividades Empresariales con ingresos a través de Plataformas Tecnológicas", tipo: "fisica" },
+  { value: "605 - Sueldos y Salarios e Ingresos Asimilados", tipo: "fisica" },
+  { value: "606 - Arrendamiento", tipo: "fisica" },
+  { value: "616 - Sin obligaciones fiscales", tipo: "fisica" },
+  { value: "601 - General de Ley Personas Morales", tipo: "moral" },
+  { value: "603 - Personas Morales con Fines no Lucrativos", tipo: "moral" },
 ];
+
+const normalizeSearch = (text) =>
+  String(text || "")
+    .normalize("NFD")
+    .replace(/\p{M}/gu, "")
+    .toLowerCase();
 
 export async function renderMiComercioView(container, ctx, initialTab = "perfil") {
   const validTabs = ["perfil", "datos-fiscales", "seguridad"];
@@ -293,18 +303,35 @@ async function renderDatosFiscalesTab(panel) {
             />
           </div>
 
-          <div class="form-group ob-span-2">
-            <label class="form-label" for="df-regimen">Régimen fiscal</label>
-            <input
-              id="df-regimen"
-              class="input-field"
-              list="regimenes-sat-list"
-              value="${escapeHtml(fiscal?.regimen_fiscal || "")}"
-              placeholder="Ej. 626 - Régimen Simplificado de Confianza (RESICO)"
-            />
-            <datalist id="regimenes-sat-list">
-              ${REGIMENES_SUGERIDOS.map((r) => `<option value="${escapeHtml(r)}"></option>`).join("")}
-            </datalist>
+          <div class="form-group ob-span-2" id="regimen-field">
+            <label class="form-label" for="df-regimen-trigger">Régimen fiscal</label>
+            <input type="hidden" id="df-regimen" value="${escapeHtml(fiscal?.regimen_fiscal || "")}" />
+            <button
+              type="button"
+              id="df-regimen-trigger"
+              class="input-field giro-trigger ${fiscal?.regimen_fiscal ? "has-selection" : ""}"
+              aria-haspopup="listbox"
+              aria-expanded="false"
+              aria-controls="df-regimen-options"
+            >
+              <span>${escapeHtml(fiscal?.regimen_fiscal || "Selecciona tu régimen fiscal")}</span>
+            </button>
+            <div class="giro-panel" id="df-regimen-panel" hidden>
+              <input
+                type="search"
+                id="df-regimen-search"
+                class="input-field"
+                role="combobox"
+                aria-expanded="true"
+                aria-label="Buscar régimen fiscal"
+                aria-controls="df-regimen-options"
+                aria-autocomplete="list"
+                autocomplete="off"
+                placeholder="Buscar clave o nombre (ej. 626)..."
+              />
+              <div class="giro-status" id="df-regimen-status" role="status"></div>
+              <div id="df-regimen-options" class="ob-dropdown-options" role="listbox" aria-label="Regímenes fiscales SAT"></div>
+            </div>
           </div>
         </div>
 
@@ -327,6 +354,134 @@ async function renderDatosFiscalesTab(panel) {
     </div>
   `;
 
+  // Dropdown editorial Papel y Tinta para Régimen fiscal (estilo consistente con Giro del negocio)
+  const regField = panel.querySelector("#regimen-field");
+  const regHidden = panel.querySelector("#df-regimen");
+  const regTrigger = panel.querySelector("#df-regimen-trigger");
+  const regPanel = panel.querySelector("#df-regimen-panel");
+  const regSearch = panel.querySelector("#df-regimen-search");
+  const regList = panel.querySelector("#df-regimen-options");
+  const regStatus = panel.querySelector("#df-regimen-status");
+  let regVisible = [];
+  let regActive = -1;
+
+  function getRegimenOptions() {
+    const allowed = REGIMENES_SAT.filter((r) => r.tipo === "ambas" || r.tipo === tipoPersona).map((r) => r.value);
+    const currentVal = (regHidden?.value || "").trim();
+    if (currentVal && !allowed.includes(currentVal)) {
+      allowed.unshift(currentVal);
+    }
+    return allowed;
+  }
+
+  function highlightReg(idx) {
+    regList.querySelector(".is-active")?.classList.remove("is-active");
+    regActive = idx;
+    const opt = regList.querySelector(`[data-reg-idx="${idx}"]`);
+    if (!opt) {
+      regSearch?.removeAttribute("aria-activedescendant");
+      return;
+    }
+    opt.classList.add("is-active");
+    regSearch?.setAttribute("aria-activedescendant", opt.id);
+    opt.scrollIntoView({ block: "nearest" });
+  }
+
+  function renderRegOptions() {
+    const query = normalizeSearch(regSearch?.value.trim() || "");
+    const all = getRegimenOptions();
+    regVisible = query ? all.filter((val) => normalizeSearch(val).includes(query)) : all;
+    regList.replaceChildren();
+    regList.scrollTop = 0;
+    const currentVal = (regHidden?.value || "").trim();
+    regVisible.forEach((val, idx) => {
+      const opt = document.createElement("div");
+      opt.id = `df-regimen-opt-${idx}`;
+      opt.dataset.regIdx = String(idx);
+      opt.setAttribute("role", "option");
+      opt.setAttribute("aria-selected", String(val === currentVal));
+      opt.textContent = val;
+      regList.append(opt);
+    });
+    regStatus.textContent = regVisible.length ? "" : "Sin coincidencias en el catálogo del SAT.";
+    highlightReg(-1);
+  }
+
+  function closeRegDropdown() {
+    regPanel.hidden = true;
+    regTrigger.setAttribute("aria-expanded", "false");
+    document.removeEventListener("pointerdown", handleRegOutside);
+  }
+
+  function handleRegOutside(ev) {
+    if (regField && !regField.contains(ev.target)) closeRegDropdown();
+  }
+
+  function openRegDropdown() {
+    regSearch.value = "";
+    regPanel.hidden = false;
+    regTrigger.setAttribute("aria-expanded", "true");
+    document.addEventListener("pointerdown", handleRegOutside);
+    renderRegOptions();
+    regSearch.focus();
+    const selIdx = regVisible.indexOf((regHidden?.value || "").trim());
+    if (selIdx >= 0) highlightReg(selIdx);
+    else regPanel.scrollIntoView({ block: "nearest" });
+  }
+
+  function selectRegimen(val) {
+    regHidden.value = val;
+    regTrigger.querySelector("span").textContent = val || "Selecciona tu régimen fiscal";
+    regTrigger.classList.toggle("has-selection", Boolean(val));
+    closeRegDropdown();
+    regTrigger.focus();
+  }
+
+  regTrigger?.addEventListener("click", () => (regPanel.hidden ? openRegDropdown() : closeRegDropdown()));
+  regTrigger?.addEventListener("keydown", (ev) => {
+    if (ev.key === "ArrowDown" || ev.key === "ArrowUp") {
+      ev.preventDefault();
+      openRegDropdown();
+      if (regActive < 0 && regVisible.length) {
+        highlightReg(ev.key === "ArrowDown" ? 0 : regVisible.length - 1);
+      }
+    }
+  });
+  regSearch?.addEventListener("input", renderRegOptions);
+  regSearch?.addEventListener("keydown", (ev) => {
+    if (ev.isComposing) return;
+    if (ev.key === "Enter") {
+      ev.preventDefault();
+      if (regVisible.length) selectRegimen(regVisible[Math.max(0, regActive)]);
+    } else if (ev.key === "ArrowDown" || ev.key === "ArrowUp") {
+      ev.preventDefault();
+      if (regVisible.length) {
+        highlightReg(
+          ev.key === "ArrowDown"
+            ? (regActive + 1) % regVisible.length
+            : regActive <= 0
+              ? regVisible.length - 1
+              : regActive - 1
+        );
+      }
+    }
+  });
+  regField?.addEventListener("keydown", (ev) => {
+    if (!regPanel.hidden && ev.key === "Escape") {
+      ev.preventDefault();
+      closeRegDropdown();
+      regTrigger.focus();
+    }
+  });
+  regField?.addEventListener("focusout", (ev) => {
+    if (ev.relatedTarget && !regField.contains(ev.relatedTarget)) closeRegDropdown();
+  });
+  regList?.addEventListener("mousedown", (ev) => ev.preventDefault());
+  regList?.addEventListener("click", (ev) => {
+    const opt = ev.target.closest("[data-reg-idx]");
+    if (opt) selectRegimen(regVisible[Number(opt.dataset.regIdx)]);
+  });
+
   // Cambio entre Persona física y Persona moral
   panel.querySelectorAll("[data-tipo]").forEach((btn) => {
     btn.addEventListener("click", () => {
@@ -338,6 +493,14 @@ async function renderDatosFiscalesTab(panel) {
         tipoPersona === "moral" ? "Razón social *" : "Nombre legal completo *";
       panel.querySelector("#df-rfc-lbl").textContent =
         `RFC * (${tipoPersona === "moral" ? "12 caracteres" : "13 caracteres"})`;
+      const currentVal = (regHidden?.value || "").trim();
+      const match = REGIMENES_SAT.find((r) => r.value === currentVal);
+      if (match && match.tipo !== "ambas" && match.tipo !== tipoPersona) {
+        regHidden.value = "";
+        regTrigger.querySelector("span").textContent = "Selecciona tu régimen fiscal";
+        regTrigger.classList.remove("has-selection");
+      }
+      if (!regPanel.hidden) renderRegOptions();
     });
   });
 
@@ -373,7 +536,7 @@ async function renderDatosFiscalesTab(panel) {
         codigo_postal: codigo_postal || null,
         regimen_fiscal: regimen_fiscal || null,
       });
-      showToast("Datos fiscales guardados en PostgreSQL", "ok");
+      showToast("Datos fiscales guardados", "ok");
       await renderDatosFiscalesTab(panel);
     } catch (err) {
       errBox.textContent = err.message;

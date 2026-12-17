@@ -425,11 +425,12 @@ body.is-public-route .app-main {
   overflow-wrap: anywhere;
 }
 
-.ob-register .giro-trigger {
+.giro-trigger {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
+  width: 100%;
   text-align: left;
   color: var(--tinta-sec);
   cursor: pointer;
@@ -468,7 +469,8 @@ body.is-public-route .app-main {
   display: none;
 }
 
-#giro-options {
+#giro-options,
+.ob-dropdown-options {
   max-height: min(280px, 34dvh);
   scroll-padding-bottom: 80px;
   overflow-y: auto;
@@ -482,29 +484,34 @@ body.is-public-route .app-main {
   border-top: 1px solid var(--borde-suave);
 }
 
-#giro-options strong {
+#giro-options strong,
+.ob-dropdown-options strong {
   display: block;
   padding: 8px;
   color: var(--tinta-sec);
   font-size: 13px;
 }
 
-#giro-options [role="option"] {
+#giro-options [role="option"],
+.ob-dropdown-options [role="option"] {
   padding: 10px 8px;
   min-height: 44px;
   cursor: pointer;
 }
 
-#giro-options [role="option"]:is(:hover, .is-active) {
+#giro-options [role="option"]:is(:hover, .is-active),
+.ob-dropdown-options [role="option"]:is(:hover, .is-active) {
   background: var(--papel-kraft);
 }
 
-#giro-options [aria-selected="true"] {
+#giro-options [aria-selected="true"],
+.ob-dropdown-options [aria-selected="true"] {
   color: var(--verde-nopal);
   font-weight: 700;
 }
 
-#giro-options [aria-selected="true"]::before {
+#giro-options [aria-selected="true"]::before,
+.ob-dropdown-options [aria-selected="true"]::before {
   content: "✓ ";
 }
 

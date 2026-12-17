@@ -440,7 +440,7 @@ export async function openScheduleModal() {
 
   root.innerHTML = `
     <div class="modal-backdrop" id="modal-sched-bg">
-      <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="sched-title">
+      <div class="modal-box modal-box--schedule" role="dialog" aria-modal="true" aria-labelledby="sched-title">
         <div class="modal-head">
           <div>
             <h2 id="sched-title">Horario del negocio</h2>
@@ -450,6 +450,13 @@ export async function openScheduleModal() {
         </div>
 
         <form id="form-schedule">
+          <div class="schedule-col-heads" aria-hidden="true">
+            <span>Día y estado</span>
+            <div class="schedule-col-heads-times">
+              <span>Apertura</span>
+              <span>Cierre</span>
+            </div>
+          </div>
           <div class="schedule-list">
             ${orderedDays
               .map((d) => {
@@ -458,14 +465,25 @@ export async function openScheduleModal() {
                 const openTime = (rec?.hora_apertura || "09:00").slice(0, 5);
                 const closeTime = (rec?.hora_cierre || "18:00").slice(0, 5);
                 return `
-                  <div class="schedule-row" data-day="${d}">
-                    <strong>${DAY_NAMES[d]}</strong>
-                    <label style="display:inline-flex; align-items:center; gap:6px; font-size:12px; cursor:pointer;">
-                      <input type="checkbox" class="toggle-input" data-day-open="${d}" ${open ? "checked" : ""} />
-                      <span>${open ? "Abierto" : "Cerrado"}</span>
-                    </label>
-                    <input type="time" class="input-field" data-day-start="${d}" value="${openTime}" ${open ? "" : "disabled"} />
-                    <input type="time" class="input-field" data-day-end="${d}" value="${closeTime}" ${open ? "" : "disabled"} />
+                  <div class="schedule-row ${open ? "" : "is-closed"}" data-day="${d}">
+                    <div class="schedule-day-head">
+                      <strong class="schedule-day-name">${DAY_NAMES[d]}</strong>
+                      <label class="schedule-toggle-lbl">
+                        <input type="checkbox" class="toggle-input" data-day-open="${d}" ${open ? "checked" : ""} />
+                        <span>${open ? "Abierto" : "Cerrado"}</span>
+                      </label>
+                    </div>
+                    <div class="schedule-times">
+                      <label class="schedule-time-field">
+                        <span class="schedule-time-lbl">Abre</span>
+                        <input type="time" class="input-field" aria-label="Apertura ${DAY_NAMES[d]}" data-day-start="${d}" value="${openTime}" ${open ? "" : "disabled"} />
+                      </label>
+                      <span class="schedule-time-sep" aria-hidden="true">–</span>
+                      <label class="schedule-time-field">
+                        <span class="schedule-time-lbl">Cierra</span>
+                        <input type="time" class="input-field" aria-label="Cierre ${DAY_NAMES[d]}" data-day-end="${d}" value="${closeTime}" ${open ? "" : "disabled"} />
+                      </label>
+                    </div>
                   </div>
                 `;
               })
@@ -485,6 +503,7 @@ export async function openScheduleModal() {
   root.querySelectorAll("[data-day-open]").forEach((chk) => {
     chk.addEventListener("change", () => {
       const d = chk.dataset.dayOpen;
+      const row = chk.closest(".schedule-row");
       const start = root.querySelector(`[data-day-start="${d}"]`);
       const end = root.querySelector(`[data-day-end="${d}"]`);
       const lbl = chk.parentElement.querySelector("span");
@@ -492,10 +511,12 @@ export async function openScheduleModal() {
         start.disabled = false;
         end.disabled = false;
         lbl.textContent = "Abierto";
+        row?.classList.remove("is-closed");
       } else {
         start.disabled = true;
         end.disabled = true;
         lbl.textContent = "Cerrado";
+        row?.classList.add("is-closed");
       }
     });
   });
