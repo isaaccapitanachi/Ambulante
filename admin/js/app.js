@@ -215,6 +215,11 @@ views.resumen = main => {
       store.cargarEjemplo();
       toast("Datos de ejemplo cargados", "ok");
       render();
+
+// App instalable y sin internet
+if ("serviceWorker" in navigator && location.protocol !== "file:") {
+  window.addEventListener("load", () => navigator.serviceWorker.register("./sw.js").catch(() => {}));
+}
     };
     return;
   }
@@ -551,6 +556,11 @@ function ticketModal(v, recien = false) {
           store.cancelarVenta(v.id);
           toast("Venta cancelada", "ok");
           render();
+
+// App instalable y sin internet
+if ("serviceWorker" in navigator && location.protocol !== "file:") {
+  window.addEventListener("load", () => navigator.serviceWorker.register("./sw.js").catch(() => {}));
+}
         }
       });
     },
@@ -754,6 +764,11 @@ function productoModal(p = null) {
           store.deleteProducto(p.id);
           toast("Producto eliminado", "ok");
           render();
+
+// App instalable y sin internet
+if ("serviceWorker" in navigator && location.protocol !== "file:") {
+  window.addEventListener("load", () => navigator.serviceWorker.register("./sw.js").catch(() => {}));
+}
         }
       });
       f.onsubmit = e => {
@@ -763,6 +778,11 @@ function productoModal(p = null) {
         close();
         toast(p ? "Producto actualizado" : "Producto agregado", "ok");
         render();
+
+// App instalable y sin internet
+if ("serviceWorker" in navigator && location.protocol !== "file:") {
+  window.addEventListener("load", () => navigator.serviceWorker.register("./sw.js").catch(() => {}));
+}
       };
     },
   });
@@ -802,6 +822,11 @@ function stockModal(p) {
         close();
         toast("Existencias actualizadas", "ok");
         render();
+
+// App instalable y sin internet
+if ("serviceWorker" in navigator && location.protocol !== "file:") {
+  window.addEventListener("load", () => navigator.serviceWorker.register("./sw.js").catch(() => {}));
+}
       };
     },
   });
@@ -889,6 +914,11 @@ function gastoModal(g = null) {
         close();
         toast("Gasto guardado", "ok");
         render();
+
+// App instalable y sin internet
+if ("serviceWorker" in navigator && location.protocol !== "file:") {
+  window.addEventListener("load", () => navigator.serviceWorker.register("./sw.js").catch(() => {}));
+}
       };
     },
   });
@@ -975,6 +1005,11 @@ function abonoModal(c) {
         close();
         toast("Abono registrado", "ok");
         render();
+
+// App instalable y sin internet
+if ("serviceWorker" in navigator && location.protocol !== "file:") {
+  window.addEventListener("load", () => navigator.serviceWorker.register("./sw.js").catch(() => {}));
+}
       };
     },
   });
@@ -1050,6 +1085,11 @@ views.ajustes = main => {
     store.saveNegocio(formData(e.target));
     toast("Datos del negocio guardados", "ok");
     render();
+
+// App instalable y sin internet
+if ("serviceWorker" in navigator && location.protocol !== "file:") {
+  window.addEventListener("load", () => navigator.serviceWorker.register("./sw.js").catch(() => {}));
+}
   };
   $("#f-pin").onsubmit = async e => {
     e.preventDefault();
@@ -1059,6 +1099,11 @@ views.ajustes = main => {
     sessionStorage.setItem("amb_admin_unlocked", "1");
     toast("PIN guardado", "ok");
     render();
+
+// App instalable y sin internet
+if ("serviceWorker" in navigator && location.protocol !== "file:") {
+  window.addEventListener("load", () => navigator.serviceWorker.register("./sw.js").catch(() => {}));
+}
   };
   $("#btn-nopin")?.addEventListener("click", async () => { await store.setPin(null); toast("PIN desactivado", "ok"); render(); });
   $("#btn-exp").onclick = () => download(`respaldo-${(n.nombre || "negocio").toLowerCase().replace(/[^a-z0-9]+/g, "-")}-${today()}.json`, store.exportJson());
@@ -1070,6 +1115,11 @@ views.ajustes = main => {
       store.importJson(await file.text());
       toast("Respaldo importado", "ok");
       render();
+
+// App instalable y sin internet
+if ("serviceWorker" in navigator && location.protocol !== "file:") {
+  window.addEventListener("load", () => navigator.serviceWorker.register("./sw.js").catch(() => {}));
+}
     } catch (err) {
       toast(err.message || "No se pudo leer el archivo", "error");
     }
@@ -1080,12 +1130,22 @@ views.ajustes = main => {
     toast("Datos de ejemplo cargados", "ok");
     location.hash = "#resumen";
     render();
+
+// App instalable y sin internet
+if ("serviceWorker" in navigator && location.protocol !== "file:") {
+  window.addEventListener("load", () => navigator.serviceWorker.register("./sw.js").catch(() => {}));
+}
   };
   $("#btn-reset").onclick = async () => {
     if (!(await confirmModal("Se borrarán productos, ventas, gastos y clientes de este dispositivo. Exporta un respaldo antes si lo necesitas.", { okText: "Borrar todo", danger: true }))) return;
     store.resetAll();
     toast("Datos borrados", "ok");
     render();
+
+// App instalable y sin internet
+if ("serviceWorker" in navigator && location.protocol !== "file:") {
+  window.addEventListener("load", () => navigator.serviceWorker.register("./sw.js").catch(() => {}));
+}
   };
 };
 
@@ -1111,6 +1171,11 @@ function renderLock(main) {
       sessionStorage.setItem("amb_admin_unlocked", "1");
       document.body.classList.remove("is-locked");
       render();
+
+// App instalable y sin internet
+if ("serviceWorker" in navigator && location.protocol !== "file:") {
+  window.addEventListener("load", () => navigator.serviceWorker.register("./sw.js").catch(() => {}));
+}
     } else {
       toast("PIN incorrecto", "error");
       f.pin.value = "";
@@ -1152,6 +1217,11 @@ window.addEventListener("hashchange", () => {
   if (location.hash !== lastRoute) window.scrollTo(0, 0);
   lastRoute = location.hash;
   render();
+
+// App instalable y sin internet
+if ("serviceWorker" in navigator && location.protocol !== "file:") {
+  window.addEventListener("load", () => navigator.serviceWorker.register("./sw.js").catch(() => {}));
+}
 });
 
 // Menú móvil
@@ -1181,6 +1251,16 @@ $("#btn-lock").onclick = () => {
   sessionStorage.removeItem("amb_admin_unlocked");
   closeMenu();
   render();
+
+// App instalable y sin internet
+if ("serviceWorker" in navigator && location.protocol !== "file:") {
+  window.addEventListener("load", () => navigator.serviceWorker.register("./sw.js").catch(() => {}));
+}
 };
 
 render();
+
+// App instalable y sin internet
+if ("serviceWorker" in navigator && location.protocol !== "file:") {
+  window.addEventListener("load", () => navigator.serviceWorker.register("./sw.js").catch(() => {}));
+}

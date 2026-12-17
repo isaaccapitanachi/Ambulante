@@ -40,3 +40,17 @@ cd admin && python -m http.server 8090   # http://127.0.0.1:8090/
 Es estático: puedes desplegar la carpeta `admin/` como proyecto aparte en Vercel (Root Directory = `admin`).
 Al ser datos locales, cada navegador/dispositivo tiene su propia copia: usa Exportar/Importar respaldo para moverlos.
 El PIN es una cerradura de conveniencia en el dispositivo, no cifra los datos.
+
+## Instalar como app (PWA)
+
+La carpeta incluye `manifest.webmanifest`, íconos y `sw.js`, así que se instala desde el navegador y abre sin internet.
+
+1. Despliega `admin/` con HTTPS (Vercel: nuevo proyecto con Root Directory = `admin`).
+2. Comparte el enlace con cada empleado:
+   - **Android (Chrome):** menú ⋮ → *Instalar app* / *Agregar a la pantalla principal*.
+   - **iPhone (Safari):** botón Compartir → *Agregar a inicio*.
+   - **Computadora (Chrome/Edge):** ícono de instalar en la barra de direcciones.
+3. En cada despliegue, sube `VERSION` en `sw.js` para que los celulares tomen los cambios.
+
+**Importante:** hoy los datos viven en cada dispositivo. Para que todos los empleados vean las mismas
+ventas e inventario hace falta conectar el panel a un servidor compartido.
