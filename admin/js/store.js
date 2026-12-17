@@ -93,6 +93,7 @@ export function saveProducto(p) {
     precio: Math.max(0, Number(p.precio) || 0),
     minimo: Math.max(0, Number(p.minimo) || 0),
     unidad: p.unidad === "kg" ? "kg" : "pza",
+    codigo: String(p.codigo || "").trim(),
     controlaStock: p.controlaStock !== false,
     activo: p.activo !== false,
   };
@@ -266,24 +267,33 @@ export function cargarEjemplo() {
   db.pinHash = pin;
   db.negocio = { nombre: "Pollería La Granja", dueno: "Pancho Ramírez", giro: "Pollería", telefono: "55 1234 5678", direccion: "Mercado Morelos, local 14" };
 
-  // [nombre, categoría, unidad, costo, precio, surtido diario, mínimo, peso típico de venta]
+  // [nombre, categoría, unidad, costo, precio, surtido, mínimo, cantidades típicas, código]
+  // Pollo crudo: se surte diario. Abarrotes: se surten cada semana.
   const base = [
-    ["Pollo entero", "Pollo fresco", "kg", 46, 62, 45, 8, [1.8, 2, 2.2, 2.5]],
-    ["Pechuga", "Piezas", "kg", 88, 125, 18, 4, [0.5, 1, 1, 1.5]],
-    ["Pierna y muslo", "Piezas", "kg", 52, 75, 16, 4, [0.5, 1, 1, 2]],
-    ["Alas", "Piezas", "kg", 58, 85, 8, 2, [0.5, 1, 1]],
-    ["Milanesa de pechuga", "Preparados", "kg", 112, 160, 6, 2, [0.5, 0.5, 1]],
-    ["Molleja e hígado", "Menudencias", "kg", 34, 55, 4, 1, [0.25, 0.5, 0.5]],
-    ["Patas", "Menudencias", "kg", 18, 32, 4, 1, [0.5, 1]],
-    ["Huacal / carcasa", "Menudencias", "kg", 14, 28, 6, 1, [0.5, 1, 1]],
-    ["Pollo rostizado", "Preparados", "pza", 95, 165, 12, 3, [1, 1, 2]],
-    ["Huevo blanco", "Abarrotes", "kg", 31, 44, 15, 3, [0.5, 1, 1]],
+    ["Pollo entero", "Pollo", "kg", 46, 62, 45, 8, [1.8, 2, 2.2, 2.5], "P01"],
+    ["Pechuga", "Pollo", "kg", 88, 125, 18, 4, [0.5, 1, 1, 1.5], "P02"],
+    ["Pierna y muslo", "Pollo", "kg", 52, 75, 16, 4, [0.5, 1, 1, 2], "P03"],
+    ["Alas", "Pollo", "kg", 58, 85, 8, 2, [0.5, 1, 1], "P04"],
+    ["Milanesa de pechuga", "Pollo", "kg", 112, 160, 6, 2, [0.5, 0.5, 1], "P05"],
+    ["Molleja e hígado", "Menudencias", "kg", 34, 55, 4, 1, [0.25, 0.5, 0.5], "M01"],
+    ["Patas", "Menudencias", "kg", 18, 32, 4, 1, [0.5, 1], "M02"],
+    ["Huacal / carcasa", "Menudencias", "kg", 14, 28, 6, 1, [0.5, 1, 1], "M03"],
+    ["Huevo blanco", "Abarrotes", "kg", 31, 44, 40, 6, [0.5, 1, 1], "A01"],
+    ["Aceite vegetal 1 L", "Abarrotes", "pza", 34, 45, 24, 6, [1, 1, 2], "A02"],
+    ["Arroz 1 kg", "Abarrotes", "pza", 24, 34, 20, 5, [1, 1, 2], "A03"],
+    ["Frijol negro 1 kg", "Abarrotes", "pza", 32, 44, 20, 5, [1, 1], "A04"],
+    ["Sopa de pasta 200 g", "Abarrotes", "pza", 8, 13, 48, 10, [1, 2, 3], "A05"],
+    ["Puré de tomate 210 g", "Abarrotes", "pza", 9, 14, 36, 8, [1, 2], "A06"],
+    ["Consomé de pollo en cubos", "Abarrotes", "pza", 14, 22, 24, 6, [1, 1], "A07"],
+    ["Sal de mesa 1 kg", "Abarrotes", "pza", 12, 18, 12, 3, [1], "A08"],
+    ["Refresco de cola 2 L", "Bebidas", "pza", 29, 40, 24, 6, [1, 1, 2], "B01"],
+    ["Agua natural 1.5 L", "Bebidas", "pza", 9, 15, 24, 6, [1, 2], "B02"],
   ];
   const meta = new Map();
-  for (const [nombre, categoria, unidad, costo, precio, diario, minimo, pesos] of base) {
-    const p = { id: uid(), nombre, categoria, unidad, costo, precio, minimo, stock: 0, controlaStock: true, activo: true, creado: new Date().toISOString() };
+  for (const [nombre, categoria, unidad, costo, precio, surtido, minimo, pesos, codigo] of base) {
+    const p = { id: uid(), nombre, categoria, unidad, costo, precio, minimo, codigo, stock: 0, controlaStock: true, activo: true, creado: new Date().toISOString() };
     db.productos.push(p);
-    meta.set(p.id, { diario, pesos });
+    meta.set(p.id, { surtido, pesos, diario: categoria === "Pollo" || categoria === "Menudencias" });
   }
 
   db.clientes = [
@@ -296,8 +306,8 @@ export function cargarEjemplo() {
   const rnd = () => ((seed = (seed * 9301 + 49297) % 233280) / 233280);
   const pick = arr => arr[Math.floor(rnd() * arr.length)];
   const metodos = ["efectivo", "efectivo", "efectivo", "efectivo", "transferencia", "tarjeta", "codi"];
-  // Pesos de venta: el pollo entero y las piezas se mueven más
-  const pesosProducto = [6, 5, 5, 2, 2, 1, 1, 1, 3, 2];
+  // Qué tanto se vende cada producto (el pollo es lo principal)
+  const pesosProducto = [7, 6, 6, 2, 2, 1, 1, 1, 3, 1.2, 1, 1, 1.5, 0.8, 0.8, 0.4, 1.5, 1];
   const elegir = () => {
     let r = rnd() * pesosProducto.reduce((a, b) => a + b, 0);
     for (let i = 0; i < pesosProducto.length; i++) if ((r -= pesosProducto[i]) < 0) return db.productos[i];
@@ -305,17 +315,22 @@ export function cargarEjemplo() {
   };
 
   for (let d = 13; d >= 0; d--) {
-    // Surtido de la mañana: se completa el inventario y se paga al proveedor
-    let compra = 0;
+    // Surtido de la mañana: el pollo diario; los abarrotes cada lunes
+    const lunes = new Date(daysAgo(d)).getDay() === 1 || d === 13;
+    let compraPollo = 0;
+    let compraAbarrotes = 0;
     for (const p of db.productos) {
-      const { diario } = meta.get(p.id);
-      const falta = Math.max(0, Math.round((diario - p.stock) * 10) / 10);
+      const m = meta.get(p.id);
+      if (!m.diario && !lunes) continue;
+      const falta = Math.max(0, Math.round((m.surtido - p.stock) * 10) / 10);
       if (falta > 0) {
-        movimiento(p, "entrada", falta, p.unidad === "kg" ? "Surtido del proveedor" : "Preparados del día", daysAgo(d, 7));
-        compra += falta * p.costo;
+        movimiento(p, "entrada", falta, m.diario ? "Surtido del proveedor de pollo" : "Compra de abarrotes", daysAgo(d, 7));
+        if (m.diario) compraPollo += falta * p.costo;
+        else compraAbarrotes += falta * p.costo;
       }
     }
-    db.gastos.push({ id: uid(), concepto: "Surtido de pollo y piezas (proveedor)", categoria: "Compra de pollo", monto: Math.round(compra), metodo: "efectivo", fecha: daysAgo(d, 7) });
+    db.gastos.push({ id: uid(), concepto: "Surtido de pollo (proveedor)", categoria: "Compra de mercancía", monto: Math.round(compraPollo), metodo: "efectivo", fecha: daysAgo(d, 7) });
+    if (compraAbarrotes) db.gastos.push({ id: uid(), concepto: "Abarrotes (mayoreo)", categoria: "Compra de mercancía", monto: Math.round(compraAbarrotes), metodo: "transferencia", fecha: daysAgo(d, 7, 30) });
 
     // Merma del día anterior (pollo fresco que ya no se vende)
     if (d % 3 === 0) {
@@ -346,11 +361,11 @@ export function cargarEjemplo() {
 
   const gastos = [
     [13, "Renta del local (quincena)", "Renta", 2200],
-    [12, "Gas del rostizador", "Gas / carbón", 650],
+    [12, "Bolsas para pollo y abarrotes", "Insumos", 280],
     [10, "Bolsas y papel encerado", "Insumos", 320],
-    [7, "Luz CFE", "Servicios", 480],
+    [7, "Luz CFE (refrigeración)", "Servicios", 720],
     [6, "Ayudante (semana)", "Sueldos", 1600],
-    [5, "Gas del rostizador", "Gas / carbón", 650],
+    [5, "Mantenimiento del refrigerador", "Mantenimiento", 450],
     [4, "Hielo y sal", "Insumos", 140],
     [3, "Afilado de cuchillos", "Mantenimiento", 150],
   ];

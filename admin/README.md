@@ -1,6 +1,6 @@
 # Amboolante Admin (panel personal)
 
-Versión privada de Amboolante para administrar **una pollería** propia. Usa el mismo sistema
+Versión privada de Amboolante para administrar **una pollería de pollo crudo con abarrotes**. Usa el mismo sistema
 visual que la app pública (`frontend/`: tokens, tipografías, cenefa talavera, sello), pero:
 
 - **Sin registro, sin servidor y sin Pey.** Todos los datos viven en `localStorage` de tu navegador.
@@ -10,12 +10,14 @@ visual que la app pública (`frontend/`: tokens, tipografías, cenefa talavera, 
 ## Pensado para pollería
 
 - **Venta por kilo con báscula:** al tocar un producto por kilo se pide el peso (atajos de 250 g, ½ kg, 1 kg…)
-  o **por pesos** («deme $100 de pechuga» → 0.8 kg). También hay productos por pieza (pollo rostizado).
-- **Surtido del proveedor** como entrada de inventario y gasto en la categoría «Compra de pollo». Esa compra
+  o **por pesos** («deme $100 de pechuga» → 0.8 kg). Los abarrotes se venden por pieza.
+- **Código de barras o clave** por producto: en Vender, escanea con un lector USB/Bluetooth (o escribe la clave)
+  y presiona Enter para agregarlo al ticket. Si es por kilo, se abre la báscula.
+- **Surtido** del pollo (diario) y de abarrotes (mayoreo) como entrada de inventario y gasto en «Compra de mercancía». Esa compra
   no se resta dos veces: la utilidad usa el costo por kilo de lo vendido y el pago al proveedor se muestra como dato.
 - **Merma** como salida de inventario y **conteo/pesaje** al cierre para cuadrar existencias.
 - **Fiado** para fondas y taquerías que compran a cuenta.
-- Datos de ejemplo: «Pollería La Granja» (pollo entero, pechuga, pierna y muslo, alas, milanesa, menudencias, rostizado, huevo).
+- Datos de ejemplo: «Pollería La Granja» (pollo entero, pechuga, pierna y muslo, alas, milanesa, menudencias, huevo, aceite, arroz, frijol, sopa, puré, consomé, sal, refresco y agua).
 
 ## Módulos
 

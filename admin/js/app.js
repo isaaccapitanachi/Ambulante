@@ -37,8 +37,9 @@ const METODOS = {
   codi: "CoDi",
   fiado: "Fiado",
 };
-const COMPRAS = "Compra de pollo"; // mercancía: ya se cuenta como costo de lo vendido
-const GASTO_CATS = ["Compra de pollo", "Insumos", "Gas / carbón", "Renta", "Sueldos", "Servicios", "Transporte", "Mantenimiento", "Impuestos", "Otros"];
+// Compras de mercancía (pollo y abarrotes): ya se cuentan como costo de lo vendido
+const esCompra = g => g.categoria === "Compra de mercancía" || g.categoria === "Compra de pollo";
+const GASTO_CATS = ["Compra de mercancía", "Insumos", "Renta", "Sueldos", "Servicios", "Transporte", "Mantenimiento", "Impuestos", "Otros"];
 const SWATCHES = ["#C63A27", "#1B3B7B", "#1E6B3A", "#C9821E", "#7C4A1F", "#9E2257", "#4A5568"];
 
 function colorFor(text) {
@@ -146,8 +147,8 @@ function metricas(range) {
   const ingresos = ventas.reduce((s, v) => s + v.total, 0);
   const costo = ventas.reduce((s, v) => s + (v.costo || 0), 0);
   const delPeriodo = db.gastos.filter(g => inRange(g.fecha, range));
-  const gastos = delPeriodo.filter(g => g.categoria !== COMPRAS).reduce((s, g) => s + g.monto, 0);
-  const compras = delPeriodo.filter(g => g.categoria === COMPRAS).reduce((s, g) => s + g.monto, 0);
+  const gastos = delPeriodo.filter(g => !esCompra(g)).reduce((s, g) => s + g.monto, 0);
+  const compras = delPeriodo.filter(g => esCompra(g)).reduce((s, g) => s + g.monto, 0);
   return {
     ventas,
     n: ventas.length,
@@ -250,7 +251,7 @@ views.resumen = main => {
     <section class="kpi-strip kpi-strip--4">
       <article class="kpi-card"><div class="kpi-label">Vendido hoy</div><div class="kpi-value">${fmt(hoy.ingresos)}</div><div class="kpi-foot">${hoy.n} ventas · ticket ${fmt(hoy.ticket)}</div></article>
       <article class="kpi-card"><div class="kpi-label">Gastos de operación hoy</div><div class="kpi-value">${fmt(hoy.gastos)}</div><div class="kpi-foot">Pagado al proveedor ${fmt(hoy.compras)}</div></article>
-      <article class="kpi-card ${hoy.utilidad >= 0 ? "kpi-card--ok" : "kpi-card--danger"}"><div class="kpi-label">Utilidad hoy</div><div class="kpi-value">${fmt(hoy.utilidad)}</div><div class="kpi-foot">Ventas − costo del pollo − gastos</div></article>
+      <article class="kpi-card ${hoy.utilidad >= 0 ? "kpi-card--ok" : "kpi-card--danger"}"><div class="kpi-label">Utilidad hoy</div><div class="kpi-value">${fmt(hoy.utilidad)}</div><div class="kpi-foot">Ventas − costo − gastos</div></article>
       <article class="kpi-card ${porCobrar > 0 ? "kpi-card--warn" : ""}"><div class="kpi-label">Fiado por cobrar</div><div class="kpi-value">${fmt(porCobrar)}</div><div class="kpi-foot"><a href="#clientes">Ver clientes</a></div></article>
     </section>
 
@@ -264,7 +265,7 @@ views.resumen = main => {
         <div class="hero-amount ${mes.utilidad < 0 ? "is-neg" : ""}">${fmt(mes.utilidad)}</div>
         <ul class="mini-list">
           <li><span>Ventas</span><span class="mono">${fmt(mes.ingresos)}</span></li>
-          <li><span>Costo del pollo vendido</span><span class="mono neg">− ${fmt(mes.costo)}</span></li>
+          <li><span>Costo de lo vendido</span><span class="mono neg">− ${fmt(mes.costo)}</span></li>
           <li><span>Gastos de operación</span><span class="mono neg">− ${fmt(mes.gastos)}</span></li>
           <li class="muted"><span>Pagado al proveedor (informativo)</span><span class="mono">${fmt(mes.compras)}</span></li>
           <li><span>Margen bruto</span><span class="mono">${mes.ingresos ? Math.round((mes.margen / mes.ingresos) * 100) : 0}%</span></li>
@@ -307,7 +308,7 @@ views.vender = main => {
 
   const draw = () => {
     const q = cart.search.toLowerCase();
-    const list = activos.filter(p => (!cart.cat || p.categoria === cart.cat) && (!q || p.nombre.toLowerCase().includes(q)));
+    const list = activos.filter(p => (!cart.cat || p.categoria === cart.cat) && (!q || p.nombre.toLowerCase().includes(q) || (p.codigo || "").toLowerCase() === q));
     const lines = [...cart.items.entries()].map(([id, cantidad]) => ({ p: db.productos.find(x => x.id === id), cantidad })).filter(l => l.p);
     const subtotal = Math.round(lines.reduce((s, l) => s + l.p.precio * l.cantidad, 0) * 100) / 100;
     const total = Math.max(0, subtotal - (Number(cart.descuento) || 0));
@@ -318,7 +319,7 @@ views.vender = main => {
       <div class="pos-layout">
         <section>
           <div class="toolbar-row">
-            <input class="input-field toolbar-search" id="pos-search" placeholder="Buscar producto…" value="${esc(cart.search)}" style="flex:1; min-width:180px" />
+            <input class="input-field toolbar-search" id="pos-search" placeholder="Buscar o escanear código…" autocomplete="off" value="${esc(cart.search)}" style="flex:1; min-width:180px" />
           </div>
           <div class="filter-strip">
             <button class="filter-btn ${!cart.cat ? "is-active" : ""}" data-cat="">Todos</button>
@@ -389,6 +390,21 @@ views.vender = main => {
       const el = $("#pos-search");
       el.focus();
       el.setSelectionRange(pos, pos);
+    });
+    $("#pos-search")?.addEventListener("keydown", e => {
+      if (e.key !== "Enter") return;
+      e.preventDefault();
+      const q = cart.search.trim().toLowerCase();
+      const visibles = activos.filter(p => (p.codigo || "").toLowerCase() === q || p.nombre.toLowerCase().includes(q));
+      const p = activos.find(x => (x.codigo || "").toLowerCase() === q) || (visibles.length === 1 ? visibles[0] : null);
+      if (!p) return toast(q ? "No encontré ese código" : "Escribe o escanea un código", "error");
+      cart.search = "";
+      if (p.unidad === "kg") { draw(); return pedirPeso(p); }
+      const cur = cart.items.get(p.id) || 0;
+      if (p.controlaStock && cur + 1 > p.stock) { draw(); return toast(`Solo hay ${qtyU(p.stock, p.unidad)} de ${p.nombre}`, "error"); }
+      cart.items.set(p.id, cur + 1);
+      draw();
+      $("#pos-search")?.focus();
     });
     $$("[data-cat]").forEach(b => (b.onclick = () => { cart.cat = b.dataset.cat; draw(); }));
     const pedirPeso = p => pesoModal(p, cart.items.get(p.id) || 0, kg => {
@@ -613,7 +629,7 @@ views.inventario = main => {
     const bajos = db.productos.filter(p => p.activo && p.controlaStock && p.stock <= p.minimo).length;
     const q = invState.q.toLowerCase();
     const list = db.productos
-      .filter(p => !q || p.nombre.toLowerCase().includes(q) || p.categoria.toLowerCase().includes(q))
+      .filter(p => !q || p.nombre.toLowerCase().includes(q) || p.categoria.toLowerCase().includes(q) || (p.codigo || "").toLowerCase() === q)
       .filter(p => invState.filtro === "todo" || (invState.filtro === "bajo" ? p.controlaStock && p.stock <= p.minimo : !p.activo))
       .sort((a, b) => a.categoria.localeCompare(b.categoria) || a.nombre.localeCompare(b.nombre));
 
@@ -634,7 +650,7 @@ views.inventario = main => {
       </div>
       ${invState.tab === "productos" ? `
         <div class="toolbar-row">
-          <input class="input-field toolbar-search" id="inv-q" placeholder="Buscar producto o categoría…" value="${esc(invState.q)}" style="flex:1; min-width:180px" />
+          <input class="input-field toolbar-search" id="inv-q" placeholder="Buscar producto, categoría o código…" value="${esc(invState.q)}" style="flex:1; min-width:180px" />
           <div class="filter-strip" style="margin:0">
             ${[["todo", "Todos"], ["bajo", "Stock bajo"], ["inactivo", "Pausados"]].map(([k, l]) => `<button class="filter-btn ${invState.filtro === k ? "is-active" : ""}" data-filtro="${k}">${l}</button>`).join("")}
           </div>
@@ -645,7 +661,7 @@ views.inventario = main => {
             const margen = p.precio ? Math.round(((p.precio - p.costo) / p.precio) * 100) : 0;
             const stockCls = !p.controlaStock ? "stock-text--untracked" : p.stock <= 0 ? "stock-text--out" : p.stock <= p.minimo ? "stock-text--warn" : "";
             return `<tr ${!p.activo ? `style="opacity:.55"` : ""}>
-              <td><strong>${esc(p.nombre)}</strong>${!p.activo ? ` <span class="tag tag--muted">Pausado</span>` : ""}</td>
+              <td><strong>${esc(p.nombre)}</strong>${p.codigo ? ` <span class="sku-tag">${esc(p.codigo)}</span>` : ""}${!p.activo ? ` <span class="tag tag--muted">Pausado</span>` : ""}</td>
               <td><span class="cat-dot" style="display:inline-block;width:9px;height:9px;border-radius:2px;background:${colorFor(p.categoria)};margin-right:6px"></span>${esc(p.categoria)}</td>
               <td class="num">${fmt(p.costo)}</td>
               <td class="num">${fmt(p.precio)}<span class="muted" style="font-size:11px">${p.unidad === "kg" ? "/kg" : ""}</span></td>
@@ -686,8 +702,10 @@ function productoModal(p = null) {
       <form id="f-prod">
         <div class="form-group"><label class="form-label" for="fp-nombre">Nombre</label>
           <input class="input-field" id="fp-nombre" name="nombre" required maxlength="80" value="${esc(p?.nombre)}" /></div>
+        <div class="form-group"><label class="form-label" for="fp-cod">Código de barras o clave (opcional)</label>
+          <input class="input-field" id="fp-cod" name="codigo" value="${esc(p?.codigo)}" placeholder="Escanéalo o escríbelo" autocomplete="off" /></div>
         <div class="form-group"><label class="form-label" for="fp-cat">Categoría</label>
-          <input class="input-field" id="fp-cat" name="categoria" list="cats" value="${esc(p?.categoria || "Pollo fresco")}" />
+          <input class="input-field" id="fp-cat" name="categoria" list="cats" value="${esc(p?.categoria || "Pollo")}" />
           <datalist id="cats">${cats.map(c => `<option value="${esc(c)}">`).join("")}</datalist></div>
         <div class="form-group"><label class="form-label">Se vende por</label>
           <div class="segmented" id="fp-unidad" style="margin:0">
@@ -765,7 +783,7 @@ function stockModal(p) {
         <div class="form-group"><label class="form-label" for="fs-n" id="fs-lbl">Cantidad que entra${p.unidad === "kg" ? " (kg)" : ""}</label>
           <input class="input-field" id="fs-n" name="n" type="number" step="${p.unidad === "kg" ? "0.001" : "1"}" min="0" required /></div>
         <div class="form-group"><label class="form-label" for="fs-nota">Nota (opcional)</label>
-          <input class="input-field" id="fs-nota" name="nota"  placeholder="${p.unidad === "kg" ? "Ej. Surtido del proveedor / merma" : "Ej. Preparados del día"}" /></div>
+          <input class="input-field" id="fs-nota" name="nota"  placeholder="${p.unidad === "kg" ? "Ej. Surtido del proveedor / merma" : "Ej. Compra de abarrotes"}" /></div>
         <div class="inline-actions"><button type="submit" class="btn-primary">Guardar movimiento</button></div>
       </form>`,
     onMount(w, close) {
@@ -819,10 +837,10 @@ views.gastos = main => {
           <div class="hero-amount ${m.utilidad < 0 ? "is-neg" : ""}">${fmt(m.utilidad)}</div>
           <ul class="mini-list">
             <li><span>Ventas</span><span class="mono">${fmt(m.ingresos)}</span></li>
-            <li><span>Costo del pollo vendido</span><span class="mono neg">− ${fmt(m.costo)}</span></li>
+            <li><span>Costo de lo vendido</span><span class="mono neg">− ${fmt(m.costo)}</span></li>
             <li><span>Gastos de operación</span><span class="mono neg">− ${fmt(m.gastos)}</span></li>
           </ul>
-          <p class="form-help" style="margin-top:8px">Las compras al proveedor no se restan dos veces: su costo ya entra en «costo del pollo vendido» conforme vendes.</p>
+          <p class="form-help" style="margin-top:8px">Las compras al proveedor no se restan dos veces: su costo ya entra en «costo de lo vendido» conforme vendes.</p>
         </div></article>
       </section>
       ${list.length ? `<div class="data-table-wrap"><table class="data-table">
