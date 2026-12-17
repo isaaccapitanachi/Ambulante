@@ -1,0 +1,75 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 260 274" fill="none" role="img" aria-label="Amboolante — Insignia arqueada">
+  <defs>
+    <filter id="woodcutArch" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.06" numOctaves="2" seed="14" result="noise"/>
+      <feDisplacementMap in="SourceGraphic" in2="noise" scale="1.25" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+  </defs>
+
+  <path d="M 12 130 A 118 118 0 0 1 248 130 L 248 250 Q 248 262 236 262 L 24 262 Q 12 262 12 250 Z"
+        fill="#FBF8F1" stroke="#1A1715" stroke-width="3"/>
+  <path d="M 20 130 A 110 110 0 0 1 240 130 L 240 246 Q 240 254 232 254 L 28 254 Q 20 254 20 246 Z"
+        fill="none" stroke="#1A1715" stroke-width="1.2"/>
+
+  <path d="M 36 123 L 38.2 127.8 L 43 130 L 38.2 132.2 L 36 137 L 33.8 132.2 L 29 130 L 33.8 127.8 Z" fill="#C83223"/>
+  <path d="M 224 123 L 226.2 127.8 L 231 130 L 226.2 132.2 L 224 137 L 221.8 132.2 L 217 130 L 221.8 127.8 Z" fill="#C83223"/>
+
+  <g filter="url(#woodcutArch)" fill="#1A1715">
+    <!-- A1 -->
+    <g transform="translate(54.61 97.75) rotate(-66.84) scale(0.378) translate(-155.50 -53.25)">
+      <path fill-rule="evenodd" d="M 152 24 L 161 24 L 176 82 L 163 82 L 159.5 67 L 149.5 68 L 146 82 L 135 82 Z M 155.5 39 L 151.5 57 L 158.5 56.5 Z"/>
+    </g>
+    <!-- M -->
+    <g transform="translate(66.38 78.27) rotate(-50.88) scale(0.378) translate(-204.50 -53.25)">
+      <path d="M 182 24 L 195 24 L 204.5 52 L 214.5 23.5 L 227 24 L 228 82 L 216 82 L 215.5 45 L 204.5 72 L 193.5 46 L 192.5 82 L 181 82 Z"/>
+    </g>
+    <!-- B -->
+    <g transform="translate(82.66 63.04) rotate(-35.26) scale(0.378) translate(-254.25 -53.25)">
+      <path fill-rule="evenodd" d="M 236 24 L 257 24 C 267 24, 271 31, 271 38.5 C 271 45, 267 49.5, 261.5 51.5 C 269 53.5, 273.5 59.5, 273.5 67 C 273.5 76.5, 267 82, 256 82 L 235 82 Z M 247.5 34.5 L 247.5 46.5 L 254.5 46.5 C 258 46.5, 259.5 44, 259.5 40.5 C 259.5 36.5, 257.5 34.5, 254 34.5 Z M 247.5 56.5 L 247.5 71 L 255.5 71 C 259.5 71, 261.5 68.5, 261.5 63.8 C 261.5 59, 259.5 56.5, 255 56.5 Z"/>
+    </g>
+    <!-- O1 -->
+    <g transform="translate(100.85 53.36) rotate(-20.83) scale(0.378) translate(-299.00 -53.25)">
+      <path fill-rule="evenodd" d="M 298.5 23.5 C 311.5 23.5, 318.5 31.5, 318 53 C 317.5 75, 311 83, 299 83 C 286.5 83, 280 74.5, 280 53 C 280 31, 286.5 23.5, 298.5 23.5 Z M 299 35 C 293.5 35, 291.5 39.5, 291.5 53 C 291.5 66.5, 293.5 71, 299 71 C 304.5 71, 306.5 66.5, 306.5 53 C 306.5 39.5, 304.5 35, 299 35 Z"/>
+    </g>
+    <!-- O2 -->
+    <g transform="translate(120.78 48.52) rotate(-6.46) scale(0.378) translate(-343.00 -53.25)">
+      <path fill-rule="evenodd" d="M 342.5 23.5 C 355.5 23.5, 362.5 31.5, 362 53 C 361.5 75, 355 83, 343 83 C 330.5 83, 324 74.5, 324 53 C 324 31, 330.5 23.5, 342.5 23.5 Z M 343 35 C 337.5 35, 335.5 39.5, 335.5 53 C 335.5 66.5, 337.5 71, 343 71 C 348.5 71, 350.5 66.5, 350.5 53 C 350.5 39.5, 348.5 35, 343 35 Z"/>
+    </g>
+    <!-- L -->
+    <g transform="translate(140.54 48.68) rotate(7.38) scale(0.378) translate(-387.00 -53.25)">
+      <path d="M 371 24 L 383.5 24 L 383 70 L 404 67.5 L 402.5 82 L 370 82 Z"/>
+    </g>
+    <!-- A2 -->
+    <g transform="translate(160.39 53.84) rotate(21.75) scale(0.378) translate(-426.00 -53.25)">
+      <path fill-rule="evenodd" d="M 422 23.5 L 431.5 24 L 447 82 L 434 82 L 430.5 67.5 L 420 67 L 416.5 82 L 405 82 Z M 426 39.5 L 422 56.5 L 429 57 Z"/>
+    </g>
+    <!-- N -->
+    <g transform="translate(179.40 64.55) rotate(37.04) scale(0.378) translate(-473.00 -53.25)">
+      <path d="M 453 24 L 464.5 24 L 481.5 57 L 481.5 24 L 493.5 24 L 493 82 L 482 82 L 465 48 L 464.5 82 L 452.5 82 Z"/>
+    </g>
+    <!-- T -->
+    <g transform="translate(194.91 79.90) rotate(52.34) scale(0.378) translate(-519.00 -53.25)">
+      <path d="M 498 24.5 L 540 23.5 L 538.5 37 L 525.5 36.5 L 525 82 L 512.5 82 L 513 36.5 L 499.5 37 Z"/>
+    </g>
+    <!-- E -->
+    <g transform="translate(205.61 98.27) rotate(67.23) scale(0.378) translate(-564.00 -53.25)">
+      <path d="M 546 24 L 583 23.5 L 581 39 L 560 36 L 560 47.5 L 576.5 53 L 560 59 L 560 69.5 L 583 66.5 L 582 82 L 545 82 Z"/>
+    </g>
+  </g>
+
+  <g transform="translate(46.1 84) scale(1.19)" filter="url(#woodcutArch)" stroke="#C83223" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M22 28 L17 24 M34 15 L32 10 M54 11 L53 6 M72 10 L72 5 M90 11 L92 6 M108 16 L111 11 M119 28 L124 24" stroke-width="2.6"/>
+    <path d="M 21 53 C 25 40, 30 28, 36 21 C 56 19.5, 84 19.5, 104 21 C 110 29, 115 41, 119 53" fill="#FBF8F1" stroke-width="4.7"/>
+    <path d="M 48 21 L 41 53 M 70 20.5 L 70 53 M 92 21 L 99 53" stroke-width="4.1"/>
+    <path d="M 35 30 L 31 44 M 59 27 L 56 44 M 81 27 L 84 44 M 105 30 L 109 44" stroke-width="2.1" stroke-dasharray="6 4"/>
+    <path d="M 21 53 C 21 63, 39 63, 41 53 C 43 63, 68 63, 70 53 C 72 63, 97 63, 99 53 C 101 63, 119 63, 119 53" fill="#FBF8F1" stroke-width="4.5"/>
+    <g transform="translate(70 89)">
+      <path d="M 0 -29 L 0 -23 M 0 23 L 0 28 M -30 0 L -24 0 M 24 0 L 30 0" stroke-width="3.2"/>
+      <path d="M -21 -20 L -15 -14 M 21 -20 L 15 -14 M -21 20 L -15 14 M 21 20 L 15 14" stroke-width="2.6"/>
+      <path d="M 0 -20 C 2 -11, 5 -5, 20 0 C 6 5, 2 11, 0 20 C -2 11, -6 5, -20 0 C -6 -5, -2 -11, 0 -20 Z" fill="#FBF8F1" stroke-width="4.5"/>
+      <path d="M 0 -13 L 0 13 M -13 0 L 13 0" stroke-width="2.2"/>
+      <circle cx="0" cy="0" r="3.4" fill="#C83223" stroke="none"/>
+    </g>
+    <path d="M 19 124.5 C 46 122.2, 94 122.6, 121 124.8" stroke-width="5.4"/>
+  </g>
+</svg>

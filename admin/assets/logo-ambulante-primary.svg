@@ -1,0 +1,80 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 615 116" fill="none" role="img" aria-label="Amboolante">
+  <defs>
+    <filter id="woodcutEdge" x="-4%" y="-8%" width="108%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.06" numOctaves="2" seed="11" result="noise"/>
+      <feDisplacementMap in="SourceGraphic" in2="noise" scale="1.35" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+  </defs>
+
+  <g transform="translate(6 6.2) scale(0.78)" filter="url(#woodcutEdge)" stroke="#C83223" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M22 28 L17 24 M34 15 L32 10 M54 11 L53 6 M72 10 L72 5 M90 11 L92 6 M108 16 L111 11 M119 28 L124 24" stroke-width="2.9"/>
+    <path d="M 21 53 C 25 40, 30 28, 36 21 C 56 19.5, 84 19.5, 104 21 C 110 29, 115 41, 119 53" fill="#FBF8F1" stroke-width="5.1"/>
+    <path d="M 48 21 L 41 53 M 70 20.5 L 70 53 M 92 21 L 99 53" stroke-width="4.5"/>
+    <path d="M 35 30 L 31 44 M 59 27 L 56 44 M 81 27 L 84 44 M 105 30 L 109 44" stroke-width="2.4" stroke-dasharray="6 4"/>
+    <path d="M 21 53 C 21 63, 39 63, 41 53 C 43 63, 68 63, 70 53 C 72 63, 97 63, 99 53 C 101 63, 119 63, 119 53" fill="#FBF8F1" stroke-width="4.9"/>
+    <g transform="translate(70 89)">
+      <path d="M 0 -29 L 0 -23 M 0 23 L 0 28 M -30 0 L -24 0 M 24 0 L 30 0" stroke-width="3.5"/>
+      <path d="M -21 -20 L -15 -14 M 21 -20 L 15 -14 M -21 20 L -15 14 M 21 20 L 15 14" stroke-width="2.9"/>
+      <path d="M 0 -20 C 2 -11, 5 -5, 20 0 C 6 5, 2 11, 0 20 C -2 11, -6 5, -20 0 C -6 -5, -2 -11, 0 -20 Z" fill="#FBF8F1" stroke-width="4.9"/>
+      <path d="M 0 -13 L 0 13 M -13 0 L 13 0" stroke-width="2.4"/>
+      <circle cx="0" cy="0" r="3.6" fill="#C83223" stroke="none"/>
+    </g>
+    <path d="M 19 124.5 C 46 122.2, 94 122.6, 121 124.8" stroke-width="6"/>
+  </g>
+
+  <g transform="translate(-21.1 -6.96) scale(1.06 1.22)" filter="url(#woodcutEdge)" fill="#1A1715">
+    <!-- A -->
+    <path fill-rule="evenodd" d="
+      M 152 24 L 161 24 L 176 82 L 163 82 L 159.5 67 L 149.5 68 L 146 82 L 135 82 Z
+      M 155.5 39 L 151.5 57 L 158.5 56.5 Z
+    "/>
+    <!-- M -->
+    <path d="
+      M 182 24 L 195 24 L 204.5 52 L 214.5 23.5 L 227 24
+      L 228 82 L 216 82 L 215.5 45 L 204.5 72 L 193.5 46 L 192.5 82 L 181 82 Z
+    "/>
+    <!-- B -->
+    <path fill-rule="evenodd" d="
+      M 236 24 L 257 24 C 267 24, 271 31, 271 38.5 C 271 45, 267 49.5, 261.5 51.5
+      C 269 53.5, 273.5 59.5, 273.5 67 C 273.5 76.5, 267 82, 256 82 L 235 82 Z
+      M 247.5 34.5 L 247.5 46.5 L 254.5 46.5 C 258 46.5, 259.5 44, 259.5 40.5 C 259.5 36.5, 257.5 34.5, 254 34.5 Z
+      M 247.5 56.5 L 247.5 71 L 255.5 71 C 259.5 71, 261.5 68.5, 261.5 63.8 C 261.5 59, 259.5 56.5, 255 56.5 Z
+    "/>
+    <!-- O1 (x: 280..318) -->
+    <path fill-rule="evenodd" d="
+      M 298.5 23.5 C 311.5 23.5, 318.5 31.5, 318 53 C 317.5 75, 311 83, 299 83
+      C 286.5 83, 280 74.5, 280 53 C 280 31, 286.5 23.5, 298.5 23.5 Z
+      M 299 35 C 293.5 35, 291.5 39.5, 291.5 53 C 291.5 66.5, 293.5 71, 299 71
+      C 304.5 71, 306.5 66.5, 306.5 53 C 306.5 39.5, 304.5 35, 299 35 Z
+    "/>
+    <!-- O2 (x: 324..362) -->
+    <path fill-rule="evenodd" d="
+      M 342.5 23.5 C 355.5 23.5, 362.5 31.5, 362 53 C 361.5 75, 355 83, 343 83
+      C 330.5 83, 324 74.5, 324 53 C 324 31, 330.5 23.5, 342.5 23.5 Z
+      M 343 35 C 337.5 35, 335.5 39.5, 335.5 53 C 335.5 66.5, 337.5 71, 343 71
+      C 348.5 71, 350.5 66.5, 350.5 53 C 350.5 39.5, 348.5 35, 343 35 Z
+    "/>
+    <!-- L (+44 shift -> 370..404) -->
+    <path d="
+      M 371 24 L 383.5 24 L 383 70 L 404 67.5 L 402.5 82 L 370 82 Z
+    "/>
+    <!-- A (+44 shift -> 405..447) -->
+    <path fill-rule="evenodd" d="
+      M 422 23.5 L 431.5 24 L 447 82 L 434 82 L 430.5 67.5 L 420 67 L 416.5 82 L 405 82 Z
+      M 426 39.5 L 422 56.5 L 429 57 Z
+    "/>
+    <!-- N (+44 shift -> 452.5..493.5) -->
+    <path d="
+      M 453 24 L 464.5 24 L 481.5 57 L 481.5 24 L 493.5 24
+      L 493 82 L 482 82 L 465 48 L 464.5 82 L 452.5 82 Z
+    "/>
+    <!-- T (+44 shift -> 498..540) -->
+    <path d="
+      M 498 24.5 L 540 23.5 L 538.5 37 L 525.5 36.5 L 525 82 L 512.5 82 L 513 36.5 L 499.5 37 Z
+    "/>
+    <!-- E (+44 shift -> 545..583) -->
+    <path d="
+      M 546 24 L 583 23.5 L 581 39 L 560 36 L 560 47.5 L 576.5 53 L 560 59 L 560 69.5 L 583 66.5 L 582 82 L 545 82 Z
+    "/>
+  </g>
+</svg>
