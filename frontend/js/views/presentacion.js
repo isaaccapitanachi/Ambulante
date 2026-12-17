@@ -8,7 +8,7 @@ export function renderPresentacionView(container, section) {
       <header>
         <nav class="wrap">
           <a href="#inicio">
-            <img src="./assets/logo-ambulante-primary.svg" alt="Amboolante">
+            <img src="./assets/logo-ambulante-primary.svg?v=amboolante" alt="Amboolante">
           </a>
           <div>
             <a href="#beneficios">Beneficios</a>
@@ -29,7 +29,7 @@ export function renderPresentacionView(container, section) {
               <a class="btn btn-primary" href="#bienvenida">Comienza a vender →</a>
             </div>
             <div class="visual">
-              <img class="seal" src="./assets/logo-ambulante-arched.svg" alt="Insignia Amboolante">
+              <img class="seal" src="./assets/logo-ambulante-arched.svg?v=amboolante" alt="Insignia Amboolante">
               <div class="ticket">
                 <div class="mono">N.º 001 · EJEMPLO DE VENTA</div>
                 <p>2 tacos al pastor · 1 jamaica</p>
@@ -134,7 +134,7 @@ export function renderPresentacionView(container, section) {
         <div class="wrap">
           <div class="foot">
             <div>
-              <img src="./assets/logo-ambulante-stacked.svg" alt="Amboolante">
+              <img src="./assets/logo-ambulante-stacked.svg?v=amboolante" alt="Amboolante">
               <p class="mono">DESARROLLADO POR</p>
               <h3 class="red">Equipo QRiosos</h3>
             </div>

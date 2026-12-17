@@ -13,7 +13,7 @@ export function authHeading(id, title) {
           <div class="ob-register-heading">
             <h1 id="${id}" class="ob-auth-title">${title}</h1>
             <a href="#bienvenida" class="ob-register-badge">
-              <img src="./assets/logo-ambulante-arched.svg" alt="Amboolante" width="260" height="274" />
+              <img src="./assets/logo-ambulante-arched.svg?v=amboolante" alt="Amboolante" width="260" height="274" />
             </a>
           </div>
   `;
