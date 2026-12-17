@@ -1,11 +1,21 @@
 # Amboolante Admin (panel personal)
 
-Versión privada de Amboolante para administrar **un** negocio propio. Usa el mismo sistema
+Versión privada de Amboolante para administrar **una pollería** propia. Usa el mismo sistema
 visual que la app pública (`frontend/`: tokens, tipografías, cenefa talavera, sello), pero:
 
 - **Sin registro, sin servidor y sin Pey.** Todos los datos viven en `localStorage` de tu navegador.
 - **PIN opcional** para que nadie más vea tus números (Ajustes → PIN de acceso).
 - **Respaldo** exportable / importable en JSON y exportación de ventas a CSV.
+
+## Pensado para pollería
+
+- **Venta por kilo con báscula:** al tocar un producto por kilo se pide el peso (atajos de 250 g, ½ kg, 1 kg…)
+  o **por pesos** («deme $100 de pechuga» → 0.8 kg). También hay productos por pieza (pollo rostizado).
+- **Surtido del proveedor** como entrada de inventario y gasto en la categoría «Compra de pollo». Esa compra
+  no se resta dos veces: la utilidad usa el costo por kilo de lo vendido y el pago al proveedor se muestra como dato.
+- **Merma** como salida de inventario y **conteo/pesaje** al cierre para cuadrar existencias.
+- **Fiado** para fondas y taquerías que compran a cuenta.
+- Datos de ejemplo: «Pollería La Granja» (pollo entero, pechuga, pierna y muslo, alas, milanesa, menudencias, rostizado, huevo).
 
 ## Módulos
 

@@ -13,7 +13,9 @@ const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
 
 const money = new Intl.NumberFormat("es-MX", { style: "currency", currency: "MXN" });
 const fmt = n => money.format(Number(n) || 0);
-const fmtQty = n => (Number.isInteger(+n) ? String(+n) : (+n).toFixed(2));
+const fmtQty = n => String(Math.round((Number(n) || 0) * 1000) / 1000);
+const qtyU = (n, unidad) => (unidad === "kg" ? `${fmtQty(n)} kg` : `${fmtQty(n)} pz`);
+const unidadDe = l => l.unidad || store.getDb().productos.find(p => p.id === l.productoId)?.unidad || "pza";
 const esc = s =>
   String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 
@@ -35,7 +37,8 @@ const METODOS = {
   codi: "CoDi",
   fiado: "Fiado",
 };
-const GASTO_CATS = ["Insumos", "Renta", "Servicios", "Sueldos", "Transporte", "Mantenimiento", "Impuestos", "Otros"];
+const COMPRAS = "Compra de pollo"; // mercancía: ya se cuenta como costo de lo vendido
+const GASTO_CATS = ["Compra de pollo", "Insumos", "Gas / carbón", "Renta", "Sueldos", "Servicios", "Transporte", "Mantenimiento", "Impuestos", "Otros"];
 const SWATCHES = ["#C63A27", "#1B3B7B", "#1E6B3A", "#C9821E", "#7C4A1F", "#9E2257", "#4A5568"];
 
 function colorFor(text) {
@@ -142,7 +145,9 @@ function metricas(range) {
   const ventas = ventasValidas(range);
   const ingresos = ventas.reduce((s, v) => s + v.total, 0);
   const costo = ventas.reduce((s, v) => s + (v.costo || 0), 0);
-  const gastos = db.gastos.filter(g => inRange(g.fecha, range)).reduce((s, g) => s + g.monto, 0);
+  const delPeriodo = db.gastos.filter(g => inRange(g.fecha, range));
+  const gastos = delPeriodo.filter(g => g.categoria !== COMPRAS).reduce((s, g) => s + g.monto, 0);
+  const compras = delPeriodo.filter(g => g.categoria === COMPRAS).reduce((s, g) => s + g.monto, 0);
   return {
     ventas,
     n: ventas.length,
@@ -150,6 +155,7 @@ function metricas(range) {
     costo,
     margen: ingresos - costo,
     gastos,
+    compras,
     utilidad: ingresos - costo - gastos,
     ticket: ventas.length ? ingresos / ventas.length : 0,
   };
@@ -196,12 +202,12 @@ views.resumen = main => {
         <h2 class="panel-title" style="margin-bottom:6px">Empieza en 3 pasos</h2>
         <ol style="margin:0 0 14px; padding-left:20px; line-height:1.9">
           <li>Pon el nombre de tu negocio en <a href="#ajustes">Ajustes</a>.</li>
-          <li>Da de alta tus productos en <a href="#inventario">Inventario</a>.</li>
-          <li>Registra ventas en <a href="#vender">Vender</a> y tus gastos en <a href="#gastos">Gastos</a>.</li>
+          <li>Da de alta tus productos (pollo entero, pechuga, pierna y muslo…) con su precio por kilo en <a href="#inventario">Inventario</a>.</li>
+          <li>Registra cada venta en <a href="#vender">Vender</a> (por kilo o por pesos) y lo que pagas al proveedor en <a href="#gastos">Gastos</a>.</li>
         </ol>
         <div class="inline-actions" style="justify-content:flex-start">
           <a class="btn-primary" href="#inventario">Agregar productos</a>
-          <button type="button" class="btn-outline" id="btn-demo">Ver con datos de ejemplo</button>
+          <button type="button" class="btn-outline" id="btn-demo">Ver con una pollería de ejemplo</button>
         </div>
       </div></div>`;
     $("#btn-demo").onclick = () => {
@@ -243,8 +249,8 @@ views.resumen = main => {
 
     <section class="kpi-strip kpi-strip--4">
       <article class="kpi-card"><div class="kpi-label">Vendido hoy</div><div class="kpi-value">${fmt(hoy.ingresos)}</div><div class="kpi-foot">${hoy.n} ventas · ticket ${fmt(hoy.ticket)}</div></article>
-      <article class="kpi-card"><div class="kpi-label">Gastos hoy</div><div class="kpi-value">${fmt(hoy.gastos)}</div><div class="kpi-foot">Costo de mercancía ${fmt(hoy.costo)}</div></article>
-      <article class="kpi-card ${hoy.utilidad >= 0 ? "kpi-card--ok" : "kpi-card--danger"}"><div class="kpi-label">Utilidad hoy</div><div class="kpi-value">${fmt(hoy.utilidad)}</div><div class="kpi-foot">Ventas − costo − gastos</div></article>
+      <article class="kpi-card"><div class="kpi-label">Gastos de operación hoy</div><div class="kpi-value">${fmt(hoy.gastos)}</div><div class="kpi-foot">Pagado al proveedor ${fmt(hoy.compras)}</div></article>
+      <article class="kpi-card ${hoy.utilidad >= 0 ? "kpi-card--ok" : "kpi-card--danger"}"><div class="kpi-label">Utilidad hoy</div><div class="kpi-value">${fmt(hoy.utilidad)}</div><div class="kpi-foot">Ventas − costo del pollo − gastos</div></article>
       <article class="kpi-card ${porCobrar > 0 ? "kpi-card--warn" : ""}"><div class="kpi-label">Fiado por cobrar</div><div class="kpi-value">${fmt(porCobrar)}</div><div class="kpi-foot"><a href="#clientes">Ver clientes</a></div></article>
     </section>
 
@@ -258,8 +264,9 @@ views.resumen = main => {
         <div class="hero-amount ${mes.utilidad < 0 ? "is-neg" : ""}">${fmt(mes.utilidad)}</div>
         <ul class="mini-list">
           <li><span>Ventas</span><span class="mono">${fmt(mes.ingresos)}</span></li>
-          <li><span>Costo de lo vendido</span><span class="mono neg">− ${fmt(mes.costo)}</span></li>
+          <li><span>Costo del pollo vendido</span><span class="mono neg">− ${fmt(mes.costo)}</span></li>
           <li><span>Gastos de operación</span><span class="mono neg">− ${fmt(mes.gastos)}</span></li>
+          <li class="muted"><span>Pagado al proveedor (informativo)</span><span class="mono">${fmt(mes.compras)}</span></li>
           <li><span>Margen bruto</span><span class="mono">${mes.ingresos ? Math.round((mes.margen / mes.ingresos) * 100) : 0}%</span></li>
         </ul>
       </div></article>
@@ -267,12 +274,12 @@ views.resumen = main => {
 
     <section class="grid-2">
       <article class="panel-card">
-        <div class="panel-head"><h2 class="panel-title">Más vendidos del mes</h2></div>
-        ${top.length ? `<ul class="mini-list">${top.map(t => `<li><span>${esc(t.nombre)} <span class="muted">· ${fmtQty(t.cantidad)} pzs</span></span><span class="mono">${fmt(t.total)}</span></li>`).join("")}</ul>` : `<p class="muted">Aún no hay ventas este mes.</p>`}
+        <div class="panel-head"><h2 class="panel-title">Lo que más se vende este mes</h2></div>
+        ${top.length ? `<ul class="mini-list">${top.map(t => `<li><span>${esc(t.nombre)} <span class="muted">· ${qtyU(t.cantidad, t.unidad)}</span></span><span class="mono">${fmt(t.total)}</span></li>`).join("")}</ul>` : `<p class="muted">Aún no hay ventas este mes.</p>`}
       </article>
       <article class="panel-card">
         <div class="panel-head"><h2 class="panel-title">Por resurtir</h2><a class="link-btn" href="#inventario">Inventario →</a></div>
-        ${bajos.length ? `<ul class="mini-list">${bajos.slice(0, 6).map(p => `<li><span>${esc(p.nombre)}</span><span class="${p.stock <= 0 ? "tag tag--danger" : "tag tag--warn"}">${p.stock <= 0 ? "Agotado" : `Quedan ${fmtQty(p.stock)}`}</span></li>`).join("")}</ul>` : `<p class="muted" style="margin:0">Todo el inventario está por encima del mínimo. 👌</p>`}
+        ${bajos.length ? `<ul class="mini-list">${bajos.slice(0, 6).map(p => `<li><span>${esc(p.nombre)}</span><span class="${p.stock <= 0 ? "tag tag--danger" : "tag tag--warn"}">${p.stock <= 0 ? "Agotado" : `Quedan ${qtyU(p.stock, p.unidad)}`}</span></li>`).join("")}</ul>` : `<p class="muted" style="margin:0">Todo el inventario está por encima del mínimo. 👌</p>`}
         ${porMetodo.length ? `<h3 class="hero-label" style="margin:16px 0 4px">Cobrado hoy por método</h3><ul class="mini-list">${porMetodo.map(x => `<li><span>${METODOS[x.m]}</span><span class="mono">${fmt(x.total)}</span></li>`).join("")}</ul>` : ""}
       </article>
     </section>`;
@@ -282,7 +289,7 @@ function topProductos(ventas) {
   const map = new Map();
   for (const v of ventas)
     for (const l of v.items) {
-      const cur = map.get(l.productoId) || { nombre: l.nombre, cantidad: 0, total: 0 };
+      const cur = map.get(l.productoId) || { nombre: l.nombre, unidad: unidadDe(l), cantidad: 0, total: 0 };
       cur.cantidad += l.cantidad;
       cur.total += l.cantidad * l.precio;
       map.set(l.productoId, cur);
@@ -302,7 +309,7 @@ views.vender = main => {
     const q = cart.search.toLowerCase();
     const list = activos.filter(p => (!cart.cat || p.categoria === cart.cat) && (!q || p.nombre.toLowerCase().includes(q)));
     const lines = [...cart.items.entries()].map(([id, cantidad]) => ({ p: db.productos.find(x => x.id === id), cantidad })).filter(l => l.p);
-    const subtotal = lines.reduce((s, l) => s + l.p.precio * l.cantidad, 0);
+    const subtotal = Math.round(lines.reduce((s, l) => s + l.p.precio * l.cantidad, 0) * 100) / 100;
     const total = Math.max(0, subtotal - (Number(cart.descuento) || 0));
 
     main.innerHTML = `
@@ -320,13 +327,13 @@ views.vender = main => {
           <div class="pos-products">
             ${list.map(p => {
               const q = cart.items.get(p.id) || 0;
-              const agotado = p.controlaStock && p.stock - q <= 0;
+              const agotado = p.controlaStock && p.stock - q <= (p.unidad === "kg" ? 0.009 : 0);
               return `<button type="button" class="pos-tile" data-add="${p.id}" ${agotado ? "disabled" : ""}>
-                ${q ? `<span class="pos-tile-qty">${fmtQty(q)}</span>` : ""}
+                ${q ? `<span class="pos-tile-qty">${p.unidad === "kg" ? `${fmtQty(q)} kg` : fmtQty(q)}</span>` : ""}
                 <span class="product-monogram" style="background:${colorFor(p.categoria)}; width:32px; height:32px; font-size:14px">${esc(p.nombre[0] || "?")}</span>
                 <span class="product-name">${esc(p.nombre)}</span>
-                <span class="product-meta-line">${p.controlaStock ? (agotado ? `<span class="stock-text--out">Agotado</span>` : `${fmtQty(p.stock - q)} disp.`) : `<span class="stock-text--untracked">Sin control</span>`}</span>
-                <span class="pos-tile-price">${fmt(p.precio)}</span>
+                <span class="product-meta-line">${p.controlaStock ? (agotado ? `<span class="stock-text--out">Agotado</span>` : `${qtyU(p.stock - q, p.unidad)} disp.`) : `<span class="stock-text--untracked">Sin control</span>`}</span>
+                <span class="pos-tile-price">${fmt(p.precio)}${p.unidad === "kg" ? `<small class="muted" style="font-size:12px"> /kg</small>` : ""}</span>
               </button>`;
             }).join("") || `<p class="muted">Sin resultados.</p>`}
           </div>
@@ -338,9 +345,11 @@ views.vender = main => {
             <div class="panel-head" style="margin-bottom:6px"><h2 class="panel-title">Ticket</h2>${lines.length ? `<button class="link-btn link-btn--danger" id="btn-clear">Vaciar</button>` : ""}</div>
             ${lines.length ? `<ul class="ticket-lines">${lines.map(l => `
               <li class="ticket-line">
-                <span><strong>${esc(l.p.nombre)}</strong><span class="muted mono" style="font-size:12px">${fmt(l.p.precio)} c/u</span></span>
-                <span class="qty-ctrl"><button data-dec="${l.p.id}" aria-label="Quitar uno">−</button><span>${fmtQty(l.cantidad)}</span><button data-inc="${l.p.id}" aria-label="Agregar uno">+</button></span>
-                <span class="num">${fmt(l.p.precio * l.cantidad)}</span>
+                <span><strong>${esc(l.p.nombre)}</strong><span class="muted mono" style="font-size:12px">${fmt(l.p.precio)} ${l.p.unidad === "kg" ? "/kg" : "c/u"}</span></span>
+                ${l.p.unidad === "kg"
+                  ? `<span class="qty-ctrl"><button data-dec="${l.p.id}" aria-label="Quitar">×</button><span style="min-width:62px; padding:0 4px">${fmtQty(l.cantidad)} kg</span><button data-peso="${l.p.id}" aria-label="Cambiar peso">✎</button></span>`
+                  : `<span class="qty-ctrl"><button data-dec="${l.p.id}" aria-label="Quitar uno">−</button><span>${fmtQty(l.cantidad)}</span><button data-inc="${l.p.id}" aria-label="Agregar uno">+</button></span>`}
+                <span class="num">${fmt(Math.round(l.p.precio * l.cantidad * 100) / 100)}</span>
               </li>`).join("")}</ul>` : `<p class="muted" style="margin:6px 0 14px">Aún no agregas productos.</p>`}
 
             <div class="form-group" style="margin-bottom:8px">
@@ -382,7 +391,17 @@ views.vender = main => {
       el.setSelectionRange(pos, pos);
     });
     $$("[data-cat]").forEach(b => (b.onclick = () => { cart.cat = b.dataset.cat; draw(); }));
-    $$("[data-add]").forEach(b => (b.onclick = () => { cart.items.set(b.dataset.add, (cart.items.get(b.dataset.add) || 0) + 1); draw(); }));
+    const pedirPeso = p => pesoModal(p, cart.items.get(p.id) || 0, kg => {
+      kg > 0 ? cart.items.set(p.id, kg) : cart.items.delete(p.id);
+      draw();
+    });
+    $$("[data-add]").forEach(b => (b.onclick = () => {
+      const p = db.productos.find(x => x.id === b.dataset.add);
+      if (p.unidad === "kg") return pedirPeso(p);
+      cart.items.set(p.id, (cart.items.get(p.id) || 0) + 1);
+      draw();
+    }));
+    $$("[data-peso]").forEach(b => (b.onclick = () => pedirPeso(db.productos.find(x => x.id === b.dataset.peso))));
     $$("[data-inc]").forEach(b => (b.onclick = () => {
       const p = db.productos.find(x => x.id === b.dataset.inc);
       const q = cart.items.get(p.id) || 0;
@@ -391,7 +410,8 @@ views.vender = main => {
       draw();
     }));
     $$("[data-dec]").forEach(b => (b.onclick = () => {
-      const q = (cart.items.get(b.dataset.dec) || 0) - 1;
+      const prod = db.productos.find(x => x.id === b.dataset.dec);
+      const q = prod?.unidad === "kg" ? 0 : (cart.items.get(b.dataset.dec) || 0) - 1;
       q > 0 ? cart.items.set(b.dataset.dec, q) : cart.items.delete(b.dataset.dec);
       draw();
     }));
@@ -425,6 +445,69 @@ views.vender = main => {
   draw();
 };
 
+function pesoModal(p, actual, done) {
+  const disponible = p.controlaStock ? p.stock : Infinity;
+  openModal({
+    title: p.nombre,
+    sub: `${fmt(p.precio)} por kilo${p.controlaStock ? ` · hay ${qtyU(p.stock, "kg")}` : ""}`,
+    size: "modal-box--sm",
+    body: `
+      <div class="segmented">
+        <button type="button" class="segmented-btn is-active" data-modo="kg">Por kilos</button>
+        <button type="button" class="segmented-btn" data-modo="mxn">Por pesos ($)</button>
+      </div>
+      <form id="f-peso">
+        <div class="form-group">
+          <label class="form-label" for="fpz-n" id="fpz-lbl">Peso en báscula (kg)</label>
+          <input class="input-field pin-input" style="letter-spacing:0" id="fpz-n" type="number" inputmode="decimal" min="0" step="0.001" value="${actual || ""}" placeholder="0.000" required />
+        </div>
+        <div class="filter-strip" id="fpz-quick"></div>
+        <div class="ticket-total" style="margin-top:4px"><span class="hero-label" id="fpz-otro">Importe</span><span class="amount" id="fpz-res" style="font-size:26px">$0.00</span></div>
+        <button type="submit" class="btn-cobrar">${actual ? "Actualizar" : "Agregar al ticket"}</button>
+      </form>`,
+    onMount(w, close) {
+      let modo = "kg";
+      const inp = $("#fpz-n", w);
+      const quick = { kg: [0.25, 0.5, 1, 1.5, 2], mxn: [50, 100, 150, 200, 300] };
+      const kgActual = () => {
+        const n = Number(inp.value) || 0;
+        return Math.round((modo === "kg" ? n : n / p.precio) * 1000) / 1000;
+      };
+      const upd = () => {
+        const kg = kgActual();
+        $("#fpz-otro", w).textContent = modo === "kg" ? "Importe" : "Peso a despachar";
+        $("#fpz-res", w).textContent = modo === "kg" ? fmt(Math.round(kg * p.precio * 100) / 100) : `${fmtQty(kg)} kg`;
+        $("#fpz-res", w).classList.toggle("neg", kg > disponible);
+      };
+      const drawQuick = () => {
+        $("#fpz-quick", w).innerHTML = quick[modo].map(q => `<button type="button" class="filter-btn" data-q="${q}">${modo === "kg" ? (q < 1 ? `${q * 1000} g` : `${q} kg`) : fmt(q)}</button>`).join("");
+        $$("[data-q]", w).forEach(b => (b.onclick = () => { inp.value = b.dataset.q; upd(); }));
+      };
+      $$("[data-modo]", w).forEach(b => (b.onclick = () => {
+        const kg = kgActual();
+        modo = b.dataset.modo;
+        $$("[data-modo]", w).forEach(x => x.classList.toggle("is-active", x === b));
+        $("#fpz-lbl", w).textContent = modo === "kg" ? "Peso en báscula (kg)" : "¿Cuánto quiere el cliente? ($)";
+        inp.step = modo === "kg" ? "0.001" : "1";
+        inp.value = kg ? (modo === "kg" ? kg : Math.round(kg * p.precio * 100) / 100) : "";
+        drawQuick();
+        upd();
+        inp.focus();
+      }));
+      inp.oninput = upd;
+      drawQuick();
+      upd();
+      $("#f-peso", w).onsubmit = e => {
+        e.preventDefault();
+        const kg = kgActual();
+        if (kg > disponible) return toast(`Solo hay ${qtyU(disponible, "kg")} de ${p.nombre}`, "error");
+        close();
+        done(kg);
+      };
+    },
+  });
+}
+
 function ticketModal(v, recien = false) {
   const db = store.getDb();
   const cliente = db.clientes.find(c => c.id === v.clienteId);
@@ -435,7 +518,7 @@ function ticketModal(v, recien = false) {
     body: `
       ${recien && v.metodo === "codi" ? `<div class="sello-wrap"><img class="animate-stamp" src="./assets/sello-pagado.svg" alt="Venta registrada" /></div>` : recien ? `<div class="notice-bar notice-bar--ok">✓ Venta registrada${v.metodo === "fiado" ? " a cuenta del cliente" : ""} · inventario actualizado</div>` : ""}
       ${v.estado === "cancelada" ? `<div class="notice-bar notice-bar--danger">Venta cancelada · el inventario fue devuelto.</div>` : ""}
-      <ul class="mini-list">${v.items.map(l => `<li><span>${fmtQty(l.cantidad)} × ${esc(l.nombre)}</span><span class="mono">${fmt(l.cantidad * l.precio)}</span></li>`).join("")}
+      <ul class="mini-list">${v.items.map(l => `<li><span>${qtyU(l.cantidad, unidadDe(l))} · ${esc(l.nombre)}</span><span class="mono">${fmt(Math.round(l.cantidad * l.precio * 100) / 100)}</span></li>`).join("")}
         ${v.descuento ? `<li><span>Descuento</span><span class="mono neg">− ${fmt(v.descuento)}</span></li>` : ""}
         <li><strong>Total</strong><strong class="mono">${fmt(v.total)}</strong></li>
         <li class="muted"><span>Ganancia sobre costo</span><span class="mono">${fmt(v.total - (v.costo || 0))}</span></li>
@@ -499,7 +582,7 @@ views.ventas = main => {
           <tr ${v.estado === "cancelada" ? `style="opacity:.55"` : ""}>
             <td class="mono">#${v.folio}</td>
             <td>${fmtDateTime(v.fecha)}</td>
-            <td>${esc(v.items.map(l => `${fmtQty(l.cantidad)} ${l.nombre}`).join(", "))}</td>
+            <td>${esc(v.items.map(l => `${qtyU(l.cantidad, unidadDe(l))} ${l.nombre}`).join(", "))}</td>
             <td>${v.estado === "cancelada" ? `<span class="tag tag--danger">Cancelada</span>` : `<span class="tag ${v.metodo === "fiado" ? "tag--warn" : v.metodo === "efectivo" ? "tag--muted" : "tag--info"}">${METODOS[v.metodo] || v.metodo}</span>`}</td>
             <td class="num">${fmt(v.total)}</td>
             <td><button class="link-btn" data-ver="${v.id}">Ver</button></td>
@@ -512,7 +595,7 @@ views.ventas = main => {
     $("#btn-csv").onclick = () => {
       download(`ventas-${today()}.csv`, csv([
         ["Folio", "Fecha", "Estado", "Método", "Productos", "Subtotal", "Descuento", "Total", "Costo"],
-        ...list.map(v => [v.folio, new Date(v.fecha).toLocaleString("es-MX"), v.estado, METODOS[v.metodo], v.items.map(l => `${l.cantidad} ${l.nombre}`).join("; "), v.subtotal, v.descuento, v.total, v.costo]),
+        ...list.map(v => [v.folio, new Date(v.fecha).toLocaleString("es-MX"), v.estado, METODOS[v.metodo], v.items.map(l => `${qtyU(l.cantidad, unidadDe(l))} ${l.nombre}`).join("; "), v.subtotal, v.descuento, v.total, v.costo]),
       ]), "text/csv");
     };
   };
@@ -565,9 +648,9 @@ views.inventario = main => {
               <td><strong>${esc(p.nombre)}</strong>${!p.activo ? ` <span class="tag tag--muted">Pausado</span>` : ""}</td>
               <td><span class="cat-dot" style="display:inline-block;width:9px;height:9px;border-radius:2px;background:${colorFor(p.categoria)};margin-right:6px"></span>${esc(p.categoria)}</td>
               <td class="num">${fmt(p.costo)}</td>
-              <td class="num">${fmt(p.precio)}</td>
+              <td class="num">${fmt(p.precio)}<span class="muted" style="font-size:11px">${p.unidad === "kg" ? "/kg" : ""}</span></td>
               <td class="num ${margen < 20 ? "neg" : ""}">${margen}%</td>
-              <td class="num ${stockCls}">${p.controlaStock ? fmtQty(p.stock) : "—"}</td>
+              <td class="num ${stockCls}">${p.controlaStock ? qtyU(p.stock, p.unidad) : "—"}</td>
               <td><div class="inline-actions">
                 ${p.controlaStock ? `<button class="btn-outline btn-xs" data-stock="${p.id}">Stock</button>` : ""}
                 <button class="btn-outline btn-xs btn-outline--subtle" data-edit="${p.id}">Editar</button>
@@ -604,21 +687,27 @@ function productoModal(p = null) {
         <div class="form-group"><label class="form-label" for="fp-nombre">Nombre</label>
           <input class="input-field" id="fp-nombre" name="nombre" required maxlength="80" value="${esc(p?.nombre)}" /></div>
         <div class="form-group"><label class="form-label" for="fp-cat">Categoría</label>
-          <input class="input-field" id="fp-cat" name="categoria" list="cats" value="${esc(p?.categoria || "General")}" />
+          <input class="input-field" id="fp-cat" name="categoria" list="cats" value="${esc(p?.categoria || "Pollo fresco")}" />
           <datalist id="cats">${cats.map(c => `<option value="${esc(c)}">`).join("")}</datalist></div>
+        <div class="form-group"><label class="form-label">Se vende por</label>
+          <div class="segmented" id="fp-unidad" style="margin:0">
+            <button type="button" class="segmented-btn ${p?.unidad !== "pza" ? "is-active" : ""}" data-u="kg">Kilo (báscula)</button>
+            <button type="button" class="segmented-btn ${p?.unidad === "pza" ? "is-active" : ""}" data-u="pza">Pieza</button>
+          </div>
+          <input type="hidden" name="unidad" value="${p?.unidad === "pza" ? "pza" : "kg"}" /></div>
         <div class="form-grid">
-          <div class="form-group"><label class="form-label" for="fp-costo">Costo ($)</label>
+          <div class="form-group"><label class="form-label" for="fp-costo" data-ul="Costo">Costo ($)</label>
             <input class="input-field" id="fp-costo" name="costo" type="number" min="0" step="0.01" value="${p?.costo ?? ""}" placeholder="0.00" /></div>
-          <div class="form-group"><label class="form-label" for="fp-precio">Precio de venta ($)</label>
+          <div class="form-group"><label class="form-label" for="fp-precio" data-ul="Precio de venta">Precio de venta ($)</label>
             <input class="input-field" id="fp-precio" name="precio" type="number" min="0" step="0.01" required value="${p?.precio ?? ""}" placeholder="0.00" /></div>
           ${p ? "" : `<div class="form-group"><label class="form-label" for="fp-stock">Existencia inicial</label>
-            <input class="input-field" id="fp-stock" name="stock" type="number" min="0" step="1" placeholder="0" /></div>`}
+            <input class="input-field" id="fp-stock" name="stock" type="number" min="0" step="0.001" placeholder="0" /></div>`}
           <div class="form-group"><label class="form-label" for="fp-min">Avisarme cuando queden</label>
-            <input class="input-field" id="fp-min" name="minimo" type="number" min="0" step="1" value="${p?.minimo ?? 5}" /></div>
+            <input class="input-field" id="fp-min" name="minimo" type="number" min="0" step="0.001" value="${p?.minimo ?? 3}" /></div>
         </div>
         <p class="form-help" id="fp-margen"></p>
-        <label class="switch-row" style="display:flex; gap:8px; align-items:center; margin:10px 0"><input type="checkbox" name="controlaStock" ${p?.controlaStock === false ? "" : "checked"} /> Llevar control de existencias</label>
-        <label class="switch-row" style="display:flex; gap:8px; align-items:center; margin:0 0 14px"><input type="checkbox" name="activo" ${p?.activo === false ? "" : "checked"} /> Disponible para vender</label>
+        <label class="switch-row" style="display:flex; justify-content:flex-start; gap:8px; align-items:center; margin:10px 0"><input type="checkbox" name="controlaStock" ${p?.controlaStock === false ? "" : "checked"} /> Llevar control de existencias</label>
+        <label class="switch-row" style="display:flex; justify-content:flex-start; gap:8px; align-items:center; margin:0 0 14px"><input type="checkbox" name="activo" ${p?.activo === false ? "" : "checked"} /> Disponible para vender</label>
         <div class="inline-actions">
           ${p ? `<button type="button" class="link-btn link-btn--danger" data-del style="margin-right:auto">Eliminar</button>` : ""}
           <button type="button" class="btn-outline" data-cancel>Cancelar</button>
@@ -628,9 +717,16 @@ function productoModal(p = null) {
     onMount(w, close) {
       const f = $("#f-prod", w);
       const upd = () => {
+        const u = f.unidad.value;
+        $$("[data-ul]", w).forEach(l => (l.textContent = `${l.dataset.ul} (${u === "kg" ? "$ por kg" : "$ por pieza"})`));
         const c = Number(f.costo.value) || 0, pr = Number(f.precio.value) || 0;
-        $("#fp-margen", w).textContent = pr ? `Ganas ${fmt(pr - c)} por pieza (${Math.round(((pr - c) / pr) * 100)}% de margen).` : "";
+        $("#fp-margen", w).textContent = pr ? `Ganas ${fmt(pr - c)} por ${u === "kg" ? "kilo" : "pieza"} (${Math.round(((pr - c) / pr) * 100)}% de margen).` : "";
       };
+      $$("[data-u]", w).forEach(b => (b.onclick = () => {
+        f.unidad.value = b.dataset.u;
+        $$("[data-u]", w).forEach(x => x.classList.toggle("is-active", x === b));
+        upd();
+      }));
       f.costo.oninput = f.precio.oninput = upd;
       upd();
       $("[data-cancel]", w).onclick = close;
@@ -657,7 +753,7 @@ function productoModal(p = null) {
 function stockModal(p) {
   openModal({
     title: `Existencias · ${p.nombre}`,
-    sub: `Hay <strong class="mono">${fmtQty(p.stock)}</strong> en este momento.`,
+    sub: `Hay <strong class="mono">${qtyU(p.stock, p.unidad)}</strong> en este momento.`,
     size: "modal-box--sm",
     body: `
       <form id="f-stock">
@@ -666,15 +762,16 @@ function stockModal(p) {
           <button type="button" class="segmented-btn" data-t="salida">Salida</button>
           <button type="button" class="segmented-btn" data-t="ajuste">Conteo</button>
         </div>
-        <div class="form-group"><label class="form-label" for="fs-n" id="fs-lbl">Cantidad que entra</label>
-          <input class="input-field" id="fs-n" name="n" type="number" step="1" min="0" required /></div>
+        <div class="form-group"><label class="form-label" for="fs-n" id="fs-lbl">Cantidad que entra${p.unidad === "kg" ? " (kg)" : ""}</label>
+          <input class="input-field" id="fs-n" name="n" type="number" step="${p.unidad === "kg" ? "0.001" : "1"}" min="0" required /></div>
         <div class="form-group"><label class="form-label" for="fs-nota">Nota (opcional)</label>
-          <input class="input-field" id="fs-nota" name="nota" placeholder="Ej. Compra en central de abasto" /></div>
+          <input class="input-field" id="fs-nota" name="nota"  placeholder="${p.unidad === "kg" ? "Ej. Surtido del proveedor / merma" : "Ej. Preparados del día"}" /></div>
         <div class="inline-actions"><button type="submit" class="btn-primary">Guardar movimiento</button></div>
       </form>`,
     onMount(w, close) {
       let tipo = "entrada";
-      const lbl = { entrada: "Cantidad que entra", salida: "Cantidad que sale (merma, uso)", ajuste: "Existencia real contada" };
+      const u = p.unidad === "kg" ? " (kg)" : "";
+      const lbl = { entrada: `Cantidad que entra${u}`, salida: `Cantidad que sale: merma, uso${u}`, ajuste: `Existencia real pesada / contada${u}` };
       $$("[data-t]", w).forEach(b => (b.onclick = () => {
         tipo = b.dataset.t;
         $$("[data-t]", w).forEach(x => x.classList.toggle("is-active", x === b));
@@ -722,9 +819,10 @@ views.gastos = main => {
           <div class="hero-amount ${m.utilidad < 0 ? "is-neg" : ""}">${fmt(m.utilidad)}</div>
           <ul class="mini-list">
             <li><span>Ventas</span><span class="mono">${fmt(m.ingresos)}</span></li>
-            <li><span>Costo de mercancía</span><span class="mono neg">− ${fmt(m.costo)}</span></li>
-            <li><span>Gastos</span><span class="mono neg">− ${fmt(m.gastos)}</span></li>
+            <li><span>Costo del pollo vendido</span><span class="mono neg">− ${fmt(m.costo)}</span></li>
+            <li><span>Gastos de operación</span><span class="mono neg">− ${fmt(m.gastos)}</span></li>
           </ul>
+          <p class="form-help" style="margin-top:8px">Las compras al proveedor no se restan dos veces: su costo ya entra en «costo del pollo vendido» conforme vendes.</p>
         </div></article>
       </section>
       ${list.length ? `<div class="data-table-wrap"><table class="data-table">
@@ -746,7 +844,7 @@ function gastoModal(g = null) {
     body: `
       <form id="f-gasto">
         <div class="form-group"><label class="form-label" for="fg-c">Concepto</label>
-          <input class="input-field" id="fg-c" name="concepto" required maxlength="80" value="${esc(g?.concepto)}" placeholder="Ej. Compra de tortillas" /></div>
+          <input class="input-field" id="fg-c" name="concepto" required maxlength="80" value="${esc(g?.concepto)}" placeholder="Ej. Surtido de pollo del proveedor" /></div>
         <div class="form-grid">
           <div class="form-group"><label class="form-label" for="fg-m">Monto ($)</label>
             <input class="input-field" id="fg-m" name="monto" type="number" min="0" step="0.01" required value="${g?.monto ?? ""}" /></div>

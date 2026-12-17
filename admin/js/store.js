@@ -8,7 +8,7 @@ const KEY = "amboolante_admin_v1";
 
 const EMPTY = () => ({
   version: 1,
-  negocio: { nombre: "Mi negocio", dueno: "", giro: "", telefono: "", direccion: "" },
+  negocio: { nombre: "Mi pollería", dueno: "", giro: "Pollería", telefono: "", direccion: "" },
   pinHash: null,
   productos: [],
   ventas: [],
@@ -92,6 +92,7 @@ export function saveProducto(p) {
     costo: Math.max(0, Number(p.costo) || 0),
     precio: Math.max(0, Number(p.precio) || 0),
     minimo: Math.max(0, Number(p.minimo) || 0),
+    unidad: p.unidad === "kg" ? "kg" : "pza",
     controlaStock: p.controlaStock !== false,
     activo: p.activo !== false,
   };
@@ -138,12 +139,13 @@ export function registrarVenta({ items, metodo, clienteId, nota, descuento = 0, 
     return {
       productoId: it.id,
       nombre: prod?.nombre || it.nombre,
-      cantidad: it.cantidad,
+      unidad: prod?.unidad || "pza",
+      cantidad: Math.round(it.cantidad * 1000) / 1000,
       precio: it.precio ?? prod?.precio ?? 0,
       costo: prod?.costo ?? 0,
     };
   });
-  const subtotal = lineas.reduce((s, l) => s + l.cantidad * l.precio, 0);
+  const subtotal = Math.round(lineas.reduce((s, l) => s + l.cantidad * l.precio, 0) * 100) / 100;
   const desc = Math.min(Math.max(0, Number(descuento) || 0), subtotal);
   db.folio += 1;
   const venta = {
@@ -262,68 +264,95 @@ export function cargarEjemplo() {
   const pin = db.pinHash;
   db = EMPTY();
   db.pinHash = pin;
-  db.negocio = { nombre: "Antojitos La Esquina", dueno: "María López", giro: "Comida y bebidas", telefono: "55 1234 5678", direccion: "Av. Juárez 120, CDMX" };
+  db.negocio = { nombre: "Pollería La Granja", dueno: "Pancho Ramírez", giro: "Pollería", telefono: "55 1234 5678", direccion: "Mercado Morelos, local 14" };
 
+  // [nombre, categoría, unidad, costo, precio, surtido diario, mínimo, peso típico de venta]
   const base = [
-    ["Taco de pastor", "Tacos", 7, 18, 200, 40],
-    ["Taco de suadero", "Tacos", 8, 20, 160, 40],
-    ["Quesadilla", "Antojitos", 12, 35, 80, 15],
-    ["Gordita de chicharrón", "Antojitos", 11, 30, 60, 15],
-    ["Tlacoyo", "Antojitos", 9, 28, 50, 10],
-    ["Agua de horchata 1L", "Bebidas", 8, 25, 40, 10],
-    ["Refresco 600 ml", "Bebidas", 13, 22, 48, 12],
-    ["Café de olla", "Bebidas", 4, 18, 9, 10],
-    ["Orden de guacamole", "Extras", 14, 40, 20, 5],
+    ["Pollo entero", "Pollo fresco", "kg", 46, 62, 45, 8, [1.8, 2, 2.2, 2.5]],
+    ["Pechuga", "Piezas", "kg", 88, 125, 18, 4, [0.5, 1, 1, 1.5]],
+    ["Pierna y muslo", "Piezas", "kg", 52, 75, 16, 4, [0.5, 1, 1, 2]],
+    ["Alas", "Piezas", "kg", 58, 85, 8, 2, [0.5, 1, 1]],
+    ["Milanesa de pechuga", "Preparados", "kg", 112, 160, 6, 2, [0.5, 0.5, 1]],
+    ["Molleja e hígado", "Menudencias", "kg", 34, 55, 4, 1, [0.25, 0.5, 0.5]],
+    ["Patas", "Menudencias", "kg", 18, 32, 4, 1, [0.5, 1]],
+    ["Huacal / carcasa", "Menudencias", "kg", 14, 28, 6, 1, [0.5, 1, 1]],
+    ["Pollo rostizado", "Preparados", "pza", 95, 165, 12, 3, [1, 1, 2]],
+    ["Huevo blanco", "Abarrotes", "kg", 31, 44, 15, 3, [0.5, 1, 1]],
   ];
-  for (const [nombre, categoria, costo, precio, stock, minimo] of base) {
-    const p = { id: uid(), nombre, categoria, costo, precio, minimo, stock: 0, controlaStock: true, activo: true, creado: new Date().toISOString() };
+  const meta = new Map();
+  for (const [nombre, categoria, unidad, costo, precio, diario, minimo, pesos] of base) {
+    const p = { id: uid(), nombre, categoria, unidad, costo, precio, minimo, stock: 0, controlaStock: true, activo: true, creado: new Date().toISOString() };
     db.productos.push(p);
-    movimiento(p, "entrada", stock, "Existencia inicial", daysAgo(15, 8));
+    meta.set(p.id, { diario, pesos });
   }
 
   db.clientes = [
-    { id: uid(), nombre: "Don Beto (taller)", telefono: "55 2222 1111", nota: "" },
-    { id: uid(), nombre: "Lupita — oficina", telefono: "55 3333 4444", nota: "" },
+    { id: uid(), nombre: "Fonda Doña Mary", telefono: "55 2222 1111", nota: "Pide pechuga diario" },
+    { id: uid(), nombre: "Taquería El Güero", telefono: "55 3333 4444", nota: "" },
+    { id: uid(), nombre: "Sra. Lupita (vecina)", telefono: "55 4444 5555", nota: "" },
   ];
 
-  // Ventas de 14 días con patrón determinista
-  let seed = 7;
+  let seed = 11;
   const rnd = () => ((seed = (seed * 9301 + 49297) % 233280) / 233280);
-  const metodos = ["efectivo", "efectivo", "efectivo", "transferencia", "tarjeta", "codi"];
+  const pick = arr => arr[Math.floor(rnd() * arr.length)];
+  const metodos = ["efectivo", "efectivo", "efectivo", "efectivo", "transferencia", "tarjeta", "codi"];
+  // Pesos de venta: el pollo entero y las piezas se mueven más
+  const pesosProducto = [6, 5, 5, 2, 2, 1, 1, 1, 3, 2];
+  const elegir = () => {
+    let r = rnd() * pesosProducto.reduce((a, b) => a + b, 0);
+    for (let i = 0; i < pesosProducto.length; i++) if ((r -= pesosProducto[i]) < 0) return db.productos[i];
+    return db.productos[0];
+  };
+
   for (let d = 13; d >= 0; d--) {
-    const nVentas = 6 + Math.floor(rnd() * 8) + (d % 7 === 1 || d % 7 === 2 ? 5 : 0);
-    for (let i = 0; i < nVentas; i++) {
-      const hour = 8 + Math.floor(rnd() * 12);
-      const items = [];
-      const lines = 1 + Math.floor(rnd() * 3);
-      for (let k = 0; k < lines; k++) {
-        const p = db.productos[Math.floor(rnd() * db.productos.length)];
-        if (items.find(x => x.id === p.id)) continue;
-        items.push({ id: p.id, cantidad: 1 + Math.floor(rnd() * 3) });
+    // Surtido de la mañana: se completa el inventario y se paga al proveedor
+    let compra = 0;
+    for (const p of db.productos) {
+      const { diario } = meta.get(p.id);
+      const falta = Math.max(0, Math.round((diario - p.stock) * 10) / 10);
+      if (falta > 0) {
+        movimiento(p, "entrada", falta, p.unidad === "kg" ? "Surtido del proveedor" : "Preparados del día", daysAgo(d, 7));
+        compra += falta * p.costo;
       }
-      const fiado = rnd() < 0.02;
+    }
+    db.gastos.push({ id: uid(), concepto: "Surtido de pollo y piezas (proveedor)", categoria: "Compra de pollo", monto: Math.round(compra), metodo: "efectivo", fecha: daysAgo(d, 7) });
+
+    // Merma del día anterior (pollo fresco que ya no se vende)
+    if (d % 3 === 0) {
+      const p = db.productos[1];
+      if (p.stock > 0.5) movimiento(p, "salida", -0.5, "Merma", daysAgo(d, 7, 5));
+    }
+
+    const finDeSemana = [0, 6].includes(new Date(daysAgo(d)).getDay());
+    const nVentas = 18 + Math.floor(rnd() * 10) + (finDeSemana ? 10 : 0);
+    for (let i = 0; i < nVentas; i++) {
+      const hour = 8 + Math.floor(rnd() * 9);
+      const items = [];
+      const lines = 1 + Math.floor(rnd() * 2.2);
+      for (let k = 0; k < lines; k++) {
+        const p = elegir();
+        if (items.find(x => x.id === p.id)) continue;
+        items.push({ id: p.id, cantidad: pick(meta.get(p.id).pesos) });
+      }
+      const fiado = rnd() < 0.04;
       registrarVentaRaw({
         items,
-        metodo: fiado ? "fiado" : metodos[Math.floor(rnd() * metodos.length)],
-        clienteId: fiado ? db.clientes[Math.floor(rnd() * 2)].id : null,
+        metodo: fiado ? "fiado" : pick(metodos),
+        clienteId: fiado ? pick(db.clientes.slice(0, 2)).id : null,
         fecha: daysAgo(d, hour, Math.floor(rnd() * 60)),
       });
-    }
-    if (d % 4 === 0) {
-      for (const p of db.productos) {
-        if (p.stock < p.minimo * 2 && p.nombre !== "Café de olla") movimiento(p, "entrada", p.minimo * 4, "Resurtido", daysAgo(d, 7));
-      }
     }
   }
 
   const gastos = [
-    [13, "Renta del local (quincena)", "Renta", 1500],
-    [10, "Gas", "Servicios", 520],
-    [7, "Luz CFE", "Servicios", 310],
-    [5, "Ayudante (semana)", "Sueldos", 1400],
-    [3, "Desechables", "Insumos", 260],
-    [1, "Servilletas y salsas", "Insumos", 180],
-    [0, "Hielo", "Insumos", 60],
+    [13, "Renta del local (quincena)", "Renta", 2200],
+    [12, "Gas del rostizador", "Gas / carbón", 650],
+    [10, "Bolsas y papel encerado", "Insumos", 320],
+    [7, "Luz CFE", "Servicios", 480],
+    [6, "Ayudante (semana)", "Sueldos", 1600],
+    [5, "Gas del rostizador", "Gas / carbón", 650],
+    [4, "Hielo y sal", "Insumos", 140],
+    [3, "Afilado de cuchillos", "Mantenimiento", 150],
   ];
   for (const [d, concepto, categoria, monto] of gastos) {
     db.gastos.push({ id: uid(), concepto, categoria, monto, metodo: "efectivo", fecha: daysAgo(d, 9) });
@@ -331,7 +360,7 @@ export function cargarEjemplo() {
   db.gastos.sort((a, b) => b.fecha.localeCompare(a.fecha));
   db.ventas.sort((a, b) => b.fecha.localeCompare(a.fecha));
   db.movimientos.sort((a, b) => b.fecha.localeCompare(a.fecha));
-  db.abonos.push({ id: uid(), clienteId: db.clientes[0].id, monto: 50, metodo: "efectivo", fecha: daysAgo(2, 18) });
+  db.abonos.push({ id: uid(), clienteId: db.clientes[0].id, monto: 300, metodo: "efectivo", fecha: daysAgo(2, 18) });
   persist();
 }
 
@@ -340,9 +369,9 @@ function registrarVentaRaw({ items, metodo, clienteId, fecha }) {
   if (!items.length) return null;
   const lineas = items.map(it => {
     const prod = db.productos.find(p => p.id === it.id);
-    return { productoId: prod.id, nombre: prod.nombre, cantidad: it.cantidad, precio: prod.precio, costo: prod.costo };
+    return { productoId: prod.id, nombre: prod.nombre, unidad: prod.unidad, cantidad: it.cantidad, precio: prod.precio, costo: prod.costo };
   });
-  const total = lineas.reduce((s, l) => s + l.cantidad * l.precio, 0);
+  const total = Math.round(lineas.reduce((s, l) => s + l.cantidad * l.precio, 0) * 100) / 100;
   db.folio += 1;
   const venta = {
     id: uid(), folio: db.folio, fecha, items: lineas, subtotal: total, descuento: 0, total,
