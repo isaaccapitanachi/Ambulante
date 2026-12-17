@@ -216,16 +216,19 @@
 
 /* Modal Horario del negocio (Vista 27a) */
 .modal-box--schedule {
-  max-width: 640px;
+  max-width: 560px;
   overflow-x: hidden;
 }
 
-.schedule-col-heads {
+.schedule-toolbar {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 14px;
-  padding: 0 12px 6px;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+
+.schedule-toolbar-title {
   font-family: var(--font-mono);
   font-size: 11px;
   font-weight: 700;
@@ -234,27 +237,16 @@
   color: var(--tinta-suave);
 }
 
-.schedule-col-heads > span {
-  width: 214px;
-  flex-shrink: 0;
+.schedule-toolbar .link-btn {
+  font-size: 12.5px;
+  min-height: 0;
 }
 
-.schedule-col-heads-times {
-  flex: 1;
-  min-width: 0;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 16px minmax(0, 1fr);
-  gap: 8px;
-}
-
-.schedule-col-heads-times span:last-child {
-  grid-column: 3;
-}
-
-.schedule-list {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
+.schedule-sheet {
+  border: 1.5px solid var(--borde-suave);
+  border-radius: var(--radius-sm);
+  background: var(--papel-base);
+  overflow: hidden;
   margin-bottom: 16px;
 }
 
@@ -262,12 +254,14 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 14px;
-  padding: 9px 12px;
-  border: 1.5px solid var(--borde-suave);
-  border-radius: var(--radius-xs);
-  background: var(--papel-base);
+  gap: 12px;
+  padding: 9px 14px;
+  border-bottom: 1px solid var(--borde-suave);
   min-width: 0;
+}
+
+.schedule-row:last-child {
+  border-bottom: none;
 }
 
 .schedule-row.is-closed {
@@ -279,7 +273,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  width: 214px;
+  width: 204px;
   flex-shrink: 0;
 }
 
@@ -298,44 +292,58 @@
   color: var(--tinta-sec);
   cursor: pointer;
   white-space: nowrap;
-  min-width: 102px;
+  min-width: 98px;
 }
 
 .schedule-times {
-  flex: 1;
-  min-width: 0;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  display: flex;
   align-items: center;
-  gap: 8px;
+  justify-content: flex-end;
+  gap: 6px;
+  min-width: 0;
 }
 
 .schedule-row.is-closed .schedule-times {
-  opacity: 0.45;
+  opacity: 0.4;
 }
 
-.schedule-time-field {
-  display: block;
-  min-width: 0;
-}
-
-.schedule-time-lbl {
-  display: none;
-}
-
-.schedule-time-sep {
-  font-family: var(--font-mono);
-  font-weight: 700;
+.schedule-time-prep {
+  font-size: 12px;
+  font-weight: 600;
   color: var(--tinta-suave);
-  text-align: center;
+  flex-shrink: 0;
 }
 
-.schedule-row .input-field {
-  width: 100%;
+.schedule-time-select {
+  width: auto;
   min-width: 0;
-  padding: 7px 9px;
-  font-size: 13.5px;
+  max-width: 100%;
+  height: 34px;
+  min-height: 34px;
+  padding: 4px 24px 4px 9px;
+  border: 1.5px solid var(--borde-suave);
+  border-radius: var(--radius-xs);
+  background: var(--papel-card)
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%231c1612' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")
+    right 8px center / 10px 6px no-repeat;
+  -webkit-appearance: none;
+  appearance: none;
   font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--tinta);
+  line-height: 1.2;
+  cursor: pointer;
+}
+
+.schedule-time-select:focus {
+  outline: none;
+  border-color: var(--talavera);
+}
+
+.schedule-time-select:disabled {
+  cursor: not-allowed;
+  background-color: var(--papel-hundido);
 }
 
 /* Filas clicables de tabla Historial */
@@ -396,15 +404,16 @@
 }
 
 @media (max-width: 640px) {
-  .schedule-col-heads {
-    display: none;
+  .schedule-toolbar {
+    flex-wrap: wrap;
+    gap: 4px 10px;
   }
 
   .schedule-row {
     flex-direction: column;
     align-items: stretch;
-    gap: 8px;
-    padding: 10px 12px;
+    gap: 6px;
+    padding: 9px 12px;
   }
 
   .schedule-day-head {
@@ -416,31 +425,19 @@
   }
 
   .schedule-times {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    gap: 8px;
+    justify-content: flex-start;
+    gap: 6px;
   }
 
   .schedule-row.is-closed .schedule-times {
     display: none;
   }
 
-  .schedule-time-field {
-    display: flex;
-    flex-direction: column;
-    gap: 3px;
-  }
-
-  .schedule-time-lbl {
-    display: block;
-    font-family: var(--font-mono);
-    font-size: 11px;
-    font-weight: 700;
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
-    color: var(--tinta-suave);
-  }
-
-  .schedule-time-sep {
-    display: none;
+  .schedule-time-select {
+    height: 36px;
+    min-height: 36px;
+    padding: 4px 22px 4px 8px;
+    font-size: 16px;
+    letter-spacing: -0.02em;
   }
 }

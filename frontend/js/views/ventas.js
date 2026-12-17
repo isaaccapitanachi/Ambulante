@@ -11,6 +11,29 @@ import { api, escapeHtml, formatDateTime, formatMoney, formatQty } from "../api.
 import { showToast } from "../components/toast.js";
 
 const DAY_NAMES = ["Domingo", "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado"];
+const HALF_HOUR_SLOTS = Array.from({ length: 48 }, (_, i) => {
+  const hh = String(Math.floor(i / 2)).padStart(2, "0");
+  const mm = i % 2 === 0 ? "00" : "30";
+  return `${hh}:${mm}`;
+});
+
+function formatTime12h(hhmm) {
+  const [hStr, mStr] = (hhmm || "09:00").split(":");
+  const h24 = Number(hStr);
+  const period = h24 >= 12 ? "pm" : "am";
+  const h12 = h24 % 12 === 0 ? 12 : h24 % 12;
+  return `${h12}:${mStr} ${period}`;
+}
+
+function buildTimeOptionsHtml(selectedVal) {
+  const norm = /^\d{2}:\d{2}$/.test(selectedVal) ? selectedVal : "09:00";
+  const slots = HALF_HOUR_SLOTS.includes(norm)
+    ? HALF_HOUR_SLOTS
+    : [...HALF_HOUR_SLOTS, norm].sort();
+  return slots
+    .map((val) => `<option value="${val}" ${val === norm ? "selected" : ""}>${formatTime12h(val)}</option>`)
+    .join("");
+}
 
 export async function renderVentasView(container, ctx) {
   const state = {
@@ -450,14 +473,11 @@ export async function openScheduleModal() {
         </div>
 
         <form id="form-schedule">
-          <div class="schedule-col-heads" aria-hidden="true">
-            <span>Día y estado</span>
-            <div class="schedule-col-heads-times">
-              <span>Apertura</span>
-              <span>Cierre</span>
-            </div>
+          <div class="schedule-toolbar">
+            <span class="schedule-toolbar-title">Días y horarios de atención</span>
+            <button type="button" id="btn-copy-monday" class="link-btn">Copiar horario de Lunes</button>
           </div>
-          <div class="schedule-list">
+          <div class="schedule-sheet">
             ${orderedDays
               .map((d) => {
                 const rec = byDay.get(d);
@@ -474,15 +494,14 @@ export async function openScheduleModal() {
                       </label>
                     </div>
                     <div class="schedule-times">
-                      <label class="schedule-time-field">
-                        <span class="schedule-time-lbl">Abre</span>
-                        <input type="time" class="input-field" aria-label="Apertura ${DAY_NAMES[d]}" data-day-start="${d}" value="${openTime}" ${open ? "" : "disabled"} />
-                      </label>
-                      <span class="schedule-time-sep" aria-hidden="true">–</span>
-                      <label class="schedule-time-field">
-                        <span class="schedule-time-lbl">Cierra</span>
-                        <input type="time" class="input-field" aria-label="Cierre ${DAY_NAMES[d]}" data-day-end="${d}" value="${closeTime}" ${open ? "" : "disabled"} />
-                      </label>
+                      <span class="schedule-time-prep">De</span>
+                      <select class="schedule-time-select" aria-label="Apertura ${DAY_NAMES[d]}" data-day-start="${d}" ${open ? "" : "disabled"}>
+                        ${buildTimeOptionsHtml(openTime)}
+                      </select>
+                      <span class="schedule-time-prep">a</span>
+                      <select class="schedule-time-select" aria-label="Cierre ${DAY_NAMES[d]}" data-day-end="${d}" ${open ? "" : "disabled"}>
+                        ${buildTimeOptionsHtml(closeTime)}
+                      </select>
                     </div>
                   </div>
                 `;
@@ -498,6 +517,27 @@ export async function openScheduleModal() {
   root.querySelector("[data-close]")?.addEventListener("click", close);
   root.querySelector("#modal-sched-bg")?.addEventListener("click", (e) => {
     if (e.target.id === "modal-sched-bg") close();
+  });
+
+  root.querySelector("#btn-copy-monday")?.addEventListener("click", () => {
+    const monStart = root.querySelector('[data-day-start="1"]')?.value || "09:00";
+    const monEnd = root.querySelector('[data-day-end="1"]')?.value || "18:00";
+    let copied = 0;
+    orderedDays.forEach((d) => {
+      if (d === 1) return;
+      if (!root.querySelector(`[data-day-open="${d}"]`)?.checked) return;
+      const startSel = root.querySelector(`[data-day-start="${d}"]`);
+      const endSel = root.querySelector(`[data-day-end="${d}"]`);
+      if (startSel && endSel) {
+        startSel.value = monStart;
+        endSel.value = monEnd;
+        copied += 1;
+      }
+    });
+    showToast(
+      copied > 0 ? "Horario de Lunes aplicado a los días abiertos" : "Activa otro día para copiar el horario",
+      copied > 0 ? "ok" : ""
+    );
   });
 
   root.querySelectorAll("[data-day-open]").forEach((chk) => {
